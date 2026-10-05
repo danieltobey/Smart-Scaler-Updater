@@ -1,0 +1,25 @@
+# SSU specs
+
+## Process
+
+1. **Spec first.** A new feature starts as a spec in this folder, copied from [`00-template.md`](00-template.md): the problem, numbered required behaviour, settings and defaults, and how it will be verified. It is reviewed and approved before any code is written.
+2. **Build to the spec.** Changes to a feature's behaviour update its spec in the same commit.
+3. **Verify against the spec.** Each spec's *Verification* steps are run (automated tests where possible, by hand otherwise), then its status is updated here and in the spec.
+
+Specs are numbered in the order they're started; numbers are never reused. Decisions that span specs live in [`../decisions.md`](../decisions.md).
+
+## Status key
+
+| Status | Meaning |
+|---|---|
+| ✅ Verified | Built, and every verification step passed |
+| 🟡 Built | Implemented, not yet (fully) verified |
+| 🟢 Approved | Spec approved; ready to build |
+| 📝 Draft | Being written; open questions remain |
+| ⬜ To be specified | Identified, nothing written yet |
+
+## Specs
+
+| Spec | Status |
+|---|---|
+| [01 Product overview](01-product-overview.md) | 📝 Draft (outline only; to be written together) |
