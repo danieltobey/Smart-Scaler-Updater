@@ -22,4 +22,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 
 | Spec | Status |
 |---|---|
-| [01 Product overview](01-product-overview.md) | 📝 Draft (outline only; to be written together) |
+| [01 Product overview](01-product-overview.md) | 📝 Draft (answers recorded; proposals P1–P7 awaiting decision) |
