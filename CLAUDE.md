@@ -2,6 +2,14 @@
 
 Applies to all work under `~/Documents/SSU`.
 
+## Guiding principle (overrides convenience; read first)
+
+**SSU is a streamlined, simple process that asks as little of the user as possible.** Every decision, from product scope to a single button, is judged by this principle: fewer steps, fewer choices to make, sensible automatic defaults, nothing the user has to understand to get the good result.
+
+- This applies to Daniel's own requests too. If something he asks for (now or later) works against the principle, or another option would serve it better, **say so and suggest the alternative** before building it. Earlier decisions are not exempt: re-raise one if the principle argues against it.
+- Prefer the app deciding over the user deciding. Choices still matter, so expose them as overridable defaults rather than as required steps.
+- Reason: the existing tools are either unavailable on Bazzite (DLSS Swapper) or have an unintuitive workflow and UI (DLSS Updater). Simplicity is what sets SSU apart. Recorded as decision D2 in `docs/decisions.md`.
+
 ## Rules
 
 1. **Spec-driven development.** Every feature starts as a spec in `docs/specs/` (problem, numbered required behaviour, settings/defaults, verification, status). Get Daniel's approval before writing code. Update the spec in the same commit as any behaviour change. Verify against the spec and update its status.
