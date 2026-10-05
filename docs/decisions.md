@@ -9,6 +9,9 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D3 | 2026-10-05 | Bazzite is the primary platform; others only where nearly free | Accepted |
 | D4 | 2026-10-05 | GUI first, run on demand; CLI if nearly free | Accepted |
 | D5 | 2026-10-05 | Scope: every upscaler brand and feature | Accepted |
+| D6 | 2026-10-05 | SSU runs as a background service; the GUI configures it (supersedes D4's "on demand") | Accepted |
+| D7 | 2026-10-05 | Every automatic choice is a default the user can override | Accepted |
+| D8 | 2026-10-05 | Discover games in Steam and other launchers' usual locations | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -28,7 +31,7 @@ Why: DLSS Swapper doesn't run on Bazzite. DLSS Updater, the main alternative, ha
 Bazzite is the primary target: the best experience must be on Bazzite, and it is what we test on. Other Linux distros, Steam Deck/SteamOS, Steam Frame, Windows and Mac are considered only where support follows almost for free from the Bazzite build. They never cost Bazzite anything.
 
 ## D4: Interface and run model
-**Date:** 2026-10-05. **Status:** Accepted (run model open to revision under D2).
+**Date:** 2026-10-05. **Status:** Accepted; the run model is superseded by D6.
 
 The GUI is the primary, and Daniel's only, use case. A CLI is added if it falls out of the design cheaply (for example, a thin front end on the same core). SSU runs on demand.
 
@@ -37,5 +40,22 @@ The GUI is the primary, and Daniel's only, use case. A CLI is added if it falls 
 
 All upscaler brands (NVIDIA DLSS, AMD FSR, Intel XeSS) and all their features (super resolution, frame generation, ray reconstruction, …). Build order may be phased; scope is not reduced.
 
-<!-- Still to decide with Daniel: library sources (user picks from suggested
-     sources), implementation language and UI toolkit, packaging, backup model. -->
+## D6: Background service
+**Date:** 2026-10-05. **Status:** Accepted. **Supersedes** the "runs on demand" part of D4.
+
+SSU runs as a service that keeps installed games upgraded without the user starting anything. The GUI configures the service and shows what it has done. *Upgrade all* remains as "run a pass now".
+
+Why: D2. On-demand use means the user has to remember to run it, and a game update can undo an upgrade without anyone noticing. A service removes both problems. How it starts (Flatpak background portal or a `systemd --user` unit) is decided in spec 01 / P6.
+
+## D7: Overridable defaults
+**Date:** 2026-10-05. **Status:** Accepted.
+
+SSU decides automatically (source, upgrade method, which games and features), and every one of those choices can be overridden by the user, globally or per game. An override is never a required step.
+
+## D8: Game discovery beyond Steam
+**Date:** 2026-10-05. **Status:** Accepted.
+
+Steam is the main case, but SSU also looks in the usual locations used by other launchers (Heroic, Lutris, Bottles, …), even though Daniel doesn't use them much.
+
+<!-- Still to decide with Daniel: implementation language and UI toolkit,
+     packaging/service start-up, backup model (spec 01 P1-P7). -->
