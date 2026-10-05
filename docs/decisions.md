@@ -12,6 +12,7 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D6 | 2026-10-05 | SSU runs as a background service; the GUI configures it (supersedes D4's "on demand") | Accepted |
 | D7 | 2026-10-05 | Every automatic choice is a default the user can override | Accepted |
 | D8 | 2026-10-05 | Discover games in Steam and other launchers' usual locations | Accepted |
+| D9 | 2026-10-05 | The user chooses service or on-demand at first launch; service is the default (amends D6) | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -56,6 +57,13 @@ SSU decides automatically (source, upgrade method, which games and features), an
 **Date:** 2026-10-05. **Status:** Accepted.
 
 Steam is the main case, but SSU also looks in the usual locations used by other launchers (Heroic, Lutris, Bottles, …), even though Daniel doesn't use them much.
+
+## D9: Service or on demand, chosen at first launch
+**Date:** 2026-10-05. **Status:** Accepted. **Amends** D6.
+
+The first-launch confirmation also asks whether SSU runs as a background service or only on demand. Service is the default, so accepting the default takes no extra step. In on-demand mode, **Update All** and the Settings **Run now** buttons do the work.
+
+Why: Daniel wants users who don't want a background process to be able to opt out. It is consistent with D7 (overridable defaults) and costs D2 nothing as long as the question shares the first-launch screen.
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->
