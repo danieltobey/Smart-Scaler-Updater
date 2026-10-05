@@ -3,8 +3,8 @@
 **Status:** 📝 Draft (YYYY-MM-DD). <!-- ⬜ / 📝 / 🟢 / 🟡 / ✅, see README -->
 **Depends on:** <!-- other specs, decisions (D#) -->
 
-## Problem
-What is wrong or missing today, and for whom. Why it matters.
+## Summary
+What the feature does and how it works, in one or two sentences. Describe the solution, not the user's problem. Every function mentioned here is also stated in full below.
 
 ## Scope
 In: …
