@@ -19,6 +19,7 @@ On Bazzite, DLSS Swapper doesn't run, and DLSS Updater works but its workflow an
 **P1. Upgrade mechanism: SSU picks it.** Linux has two ways to upgrade a Proton game:
   - *A. Swap the files* in the game folder (works with any Proton, and for native games). A game update silently reverts it.
   - *B. Proton upgrade options* (`PROTON_DLSS_UPGRADE`, `PROTON_FSR4_UPGRADE`, `PROTON_XESS_UPGRADE`, set in the game's Steam launch options). Proton downloads and loads the newer DLLs itself, and a game update doesn't undo it. Needs GE-Proton or Proton-CachyOS. Whether Valve's own Proton supports these options is **to verify**.
+  - *C. NVIDIA's own updater (NGX) plus driver overrides* (`PROTON_ENABLE_NGX_UPDATER=1`, `DXVK_NVAPI_DRS_NGX_DLSS_*_OVERRIDE`). This is what Bazzite's built-in `dlss-swapper` script sets (taken from CachyOS). The NVIDIA driver fetches the newest DLSS itself and forces the latest model preset. It covers DLSS only, and only on NVIDIA cards.
   Recommendation: the user never chooses between A and B. SSU uses whichever works for each game, and the user sees only "upgraded".
 
 **P2. Sources: a default that works, with the choice in Settings.** Being asked to pick a source before anything happens is a step the user can't judge (D2). Recommendation: default to the vendors' official releases (NVIDIA, AMD and Intel publish their SDK DLLs). The list of suggested sources lives in Settings for anyone who wants another. Candidate sources and their licensing will be researched for a later spec.
@@ -45,9 +46,13 @@ To be written once P1–P7 are settled. Themes: discover games (Steam first, the
 Game discovery · Library detection and versioning · Library sources and integrity · Upgrade mechanisms (file swap / Proton options) · Backup and undo · Main window and flow · Settings · Packaging (Flatpak).
 
 ## Open questions
-1. Which GPU is in Daniel's machine, and which Bazzite desktop does he use (KDE or GNOME)? These affect P4 and P7.
-2. Which launchers does he use besides Steam (Heroic, Lutris, …)?
-3. Which Proton does he normally run: Valve's, GE-Proton or Proton-CachyOS? This affects P1.
+1. Which launchers does Daniel use besides Steam (Heroic, Lutris, …)?
+2. Which Proton does he run by default? GE-Proton (10-34, 11-3, 11-7) and Proton-CachyOS are installed. If SSU switches a game to GE-Proton or CachyOS to make P1 B work, the game's compatibility could change. Should SSU do that automatically, or only use B when the game already runs on a Proton that supports it?
+
+## Facts from Daniel's machine (2026-10-05)
+- GPU: NVIDIA RTX 4080 SUPER (plus the AMD Raphael integrated GPU in the CPU). Desktop: KDE.
+- Custom Proton builds installed: GE-Proton10-34, GE-Proton11-3, GE-Proton11-7, Proton-CachyOS Latest, plus SteamTinkerLaunch.
+- Bazzite's `/usr/bin/dlss-swapper` and `dlss-swapper-dll` are launch-option wrappers (`dlss-swapper %command%`) that set the variables listed in P1 C. They need no files and no download step.
 
 ## References
 - Proton upgrade options: [proton-cachyos](https://github.com/CachyOS/proton-cachyos); GE-Proton 10-26 notes.
