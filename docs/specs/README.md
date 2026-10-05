@@ -22,4 +22,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 
 | Spec | Status |
 |---|---|
-| [01 Product overview](01-product-overview.md) | 📝 Draft (answers recorded; round 2: service model; P1, P3–P7 awaiting decision) |
+| [01 Product overview](01-product-overview.md) | 📝 Draft (round 3: P1, P3, P5, P6 approved; P4a anti-cheat, P5a notifications open; P7 after UX/UI discussion) |
