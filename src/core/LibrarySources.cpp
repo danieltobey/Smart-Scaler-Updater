@@ -66,6 +66,25 @@ public:
         return run(makeRequest(url), out, received);
     }
 
+    HttpReply getRange(const QUrl &url, qint64 from, qint64 length) override
+    {
+        QNetworkRequest request = makeRequest(url);
+        request.setRawHeader("Range", "bytes=" + QByteArray::number(from) + '-' + QByteArray::number(from + length - 1));
+        HttpReply reply = run(request, nullptr, {});
+        if (reply.status == 206) {
+            // "bytes 0-65535/54779504"
+            const qsizetype slash = m_contentRange.lastIndexOf('/');
+            bool ok = false;
+            const qint64 total = slash >= 0 ? m_contentRange.mid(slash + 1).toLongLong(&ok) : -1;
+            reply.totalSize = ok ? total : -1;
+        } else if (reply.status == 200) {
+            reply.totalSize = reply.body.size();
+            reply.body = reply.body.mid(from, length);
+            reply.status = 206;
+        }
+        return reply;
+    }
+
 private:
     static QNetworkRequest makeRequest(const QUrl &url)
     {
@@ -93,7 +112,7 @@ private:
                 return;
             }
             if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200)
-                return; // an error page isn't the file
+                return; // an error page isn't the file (ranged reads have no `out`)
             if (out->write(block) != block.size()) {
                 writeFailed = true;
                 reply->abort();
@@ -106,6 +125,7 @@ private:
         loop.exec();
         result.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         result.etag = reply->rawHeader("ETag");
+        m_contentRange = reply->rawHeader("Content-Range");
         result.rateLimited = (result.status == 403 || result.status == 429)
                              && reply->rawHeader("x-ratelimit-remaining") == "0";
         if (writeFailed)
@@ -119,9 +139,17 @@ private:
     }
 
     QNetworkAccessManager m_nam;
+    QByteArray m_contentRange; // of the last reply
 };
 
 } // namespace
+
+HttpReply Http::getRange(const QUrl &, qint64, qint64)
+{
+    HttpReply reply;
+    reply.error = u"ranged requests aren't supported here"_s;
+    return reply;
+}
 
 std::unique_ptr<Http> makeNetworkHttp()
 {
@@ -199,6 +227,23 @@ namespace {
 
 QUrl apiUrl(const QString &repository, const QString &path, const QList<std::pair<QString, QString>> &query = {})
 {
+    return githubApiUrl(repository, path, query);
+}
+
+QUrl rawUrl(const QString &repository, const QString &tag, const QString &path)
+{
+    return githubRawUrl(repository, tag, path);
+}
+
+QString describe(const QString &name, const std::optional<Version> &version)
+{
+    return describeLibrary(name, version);
+}
+
+} // namespace
+
+QUrl githubApiUrl(const QString &repository, const QString &path, const QList<std::pair<QString, QString>> &query)
+{
     QUrl url(u"https://api.github.com/repos/%1/%2"_s.arg(repository, path));
     QUrlQuery q;
     for (const auto &[key, value] : query)
@@ -207,17 +252,16 @@ QUrl apiUrl(const QString &repository, const QString &path, const QList<std::pai
     return url;
 }
 
-QUrl rawUrl(const QString &repository, const QString &tag, const QString &path)
+QUrl githubRawUrl(const QString &repository, const QString &ref, const QString &path)
 {
     QUrl url;
     url.setScheme(u"https"_s);
     url.setHost(u"raw.githubusercontent.com"_s);
-    url.setPath(u"/%1/%2/%3"_s.arg(repository, tag, path));
+    url.setPath(u"/%1/%2/%3"_s.arg(repository, ref, path));
     return url;
 }
 
-// The library's name for messages: "DLSS frame generation 310.9.1".
-QString describe(const QString &name, const std::optional<Version> &version)
+QString describeLibrary(const QString &name, const std::optional<Version> &version)
 {
     const CatalogueEntry *entry = Catalogue::builtIn().match(name);
     QString text = entry ? u"%1 %2"_s.arg(entry->brand, entry->feature) : name;
@@ -225,6 +269,8 @@ QString describe(const QString &name, const std::optional<Version> &version)
         text += u' ' + (entry ? entry->shortVersion(*version) : version->toString());
     return text;
 }
+
+namespace {
 
 struct SharedProgress {
     std::atomic<qint64> received = 0;

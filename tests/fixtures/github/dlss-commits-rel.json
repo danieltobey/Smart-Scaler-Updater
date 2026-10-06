@@ -1,0 +1,209 @@
+[
+ {
+  "sha": "374959484e79a640feaba44c93ac8cfb0a03f5b5",
+  "commit": {
+   "committer": {
+    "date": "2026-09-08T14:59:02Z"
+   },
+   "message": "DLSS 310.9.1 SDK"
+  }
+ },
+ {
+  "sha": "a291cc7d2cc642a51566f3dfd5376f635cd1b284",
+  "commit": {
+   "committer": {
+    "date": "2026-06-23T16:00:25Z"
+   },
+   "message": "DLSS 310.7.0 SDK"
+  }
+ },
+ {
+  "sha": "d1bef2006b41eefd9d44b0a05f123993f3acbf3c",
+  "commit": {
+   "committer": {
+    "date": "2026-04-16T17:17:36Z"
+   },
+   "message": "DLSS 310.6.0 SDK"
+  }
+ },
+ {
+  "sha": "982b0d19f9e35fef8e1b3109efa6b95470563866",
+  "commit": {
+   "committer": {
+    "date": "2026-01-26T22:13:25Z"
+   },
+   "message": "DLSS 310.5.3 SDK"
+  }
+ },
+ {
+  "sha": "c653f2eafe2297dece8c8f76af39f73cf39f1bac",
+  "commit": {
+   "committer": {
+    "date": "2026-01-05T17:09:55Z"
+   },
+   "message": "DLSS 310.5.0 SDK"
+  }
+ },
+ {
+  "sha": "9a6b48a79d5ae41bf1481d0c83d73859ec481bd2",
+  "commit": {
+   "committer": {
+    "date": "2025-08-25T21:48:27Z"
+   },
+   "message": "DLSS 310.4.0 SDK"
+  }
+ },
+ {
+  "sha": "a8ed84e2d1cc1efa7bef63fb9394be6cb06c0d74",
+  "commit": {
+   "committer": {
+    "date": "2025-06-24T16:09:48Z"
+   },
+   "message": "DLSS Super Resolution and Ray Reconstruction SDK 310.3.0"
+  }
+ },
+ {
+  "sha": "af199869c51cf2d71cc64d3db5064788ff38eb02",
+  "commit": {
+   "committer": {
+    "date": "2025-04-09T06:44:52Z"
+   },
+   "message": "DLSS Super Resolution and Ray Reconstruction SDK 310.2.1"
+  }
+ },
+ {
+  "sha": "01e4efdcf4bd4e47820f4917ef7b26237ba4b006",
+  "commit": {
+   "committer": {
+    "date": "2025-01-30T19:19:54Z"
+   },
+   "message": "DLSS Super Resolution and Ray Reconstruction SDK 310.1.0"
+  }
+ },
+ {
+  "sha": "a11125971f4d5f19ce17ca8cbe6f703eaa16de76",
+  "commit": {
+   "committer": {
+    "date": "2024-09-06T20:11:55Z"
+   },
+   "message": "DLSS Super Resolution SDK 3.7.20"
+  }
+ },
+ {
+  "sha": "ec405c6443583977a50d5842b244d3e498728f86",
+  "commit": {
+   "committer": {
+    "date": "2024-06-04T06:08:08Z"
+   },
+   "message": "DLSS Super Resolution SDK 3.7.10"
+  }
+ },
+ {
+  "sha": "feaec421d9740e5dcf227b90c59eadcf9b9f7216",
+  "commit": {
+   "committer": {
+    "date": "2024-04-02T17:30:31Z"
+   },
+   "message": "DLSS Super Resolution SDK 3.7.0"
+  }
+ },
+ {
+  "sha": "2aa0b2c9d07995f517561ab6bbef60308bc7eb3a",
+  "commit": {
+   "committer": {
+    "date": "2023-10-17T17:05:52Z"
+   },
+   "message": "DLSS Super Sampling SDK 3.5.10"
+  }
+ },
+ {
+  "sha": "83e10e77c8ea0bd7ac8c4884c1aa4facad5910c2",
+  "commit": {
+   "committer": {
+    "date": "2023-08-25T17:05:15Z"
+   },
+   "message": "DLSS Super Sampling SDK 3.5.0"
+  }
+ },
+ {
+  "sha": "5853d08b4ac30e02c19d140574c2fa7790df1c6f",
+  "commit": {
+   "committer": {
+    "date": "2023-07-26T01:54:08Z"
+   },
+   "message": "DLSS Super Resolution SDK v3.1.30"
+  }
+ },
+ {
+  "sha": "373d741fb9edbbda4d1d1e13cb90a914298fb0f9",
+  "commit": {
+   "committer": {
+    "date": "2023-06-06T22:05:02Z"
+   },
+   "message": "DLSS 3.1.13 SDK"
+  }
+ },
+ {
+  "sha": "024e327ac1ccef75cc6dc1aeec704d77a6c70c63",
+  "commit": {
+   "committer": {
+    "date": "2023-03-21T03:59:44Z"
+   },
+   "message": "DLSS SR SDK 3.1.10 Release"
+  }
+ },
+ {
+  "sha": "7150beb500e52888317aad54b093cfa8b6d24d5c",
+  "commit": {
+   "committer": {
+    "date": "2023-02-10T18:43:52Z"
+   },
+   "message": "DLSS Super Resolution SDK v3.1 Release"
+  }
+ },
+ {
+  "sha": "b3559040f968d26b2edbe37e8e3ceda4b8d1275a",
+  "commit": {
+   "committer": {
+    "date": "2022-03-23T04:50:28Z"
+   },
+   "message": "DLSS SDK 2.4 Update"
+  }
+ },
+ {
+  "sha": "ce0ecd4ade9edadae72381ec6b5190c8d270b1a7",
+  "commit": {
+   "committer": {
+    "date": "2022-02-25T00:08:13Z"
+   },
+   "message": "DLSS 2.3.3 SDK Update"
+  }
+ },
+ {
+  "sha": "d1d96d81ead17833f8604d41e68a9fab0e966370",
+  "commit": {
+   "committer": {
+    "date": "2021-10-04T18:23:02Z"
+   },
+   "message": "NGX DLSS SDK v2.3.1 Update"
+  }
+ },
+ {
+  "sha": "60a82446c330cdd3339ea602a6ef0f928288a021",
+  "commit": {
+   "committer": {
+    "date": "2021-09-28T22:12:45Z"
+   },
+   "message": "DLSS SDK 2.3.0 Update"
+  }
+ },
+ {
+  "sha": "d9e7cb7bb99e4e31e6d8f14ed43aabd16b59fc52",
+  "commit": {
+   "committer": {
+    "date": "2021-08-18T05:02:04Z"
+   },
+   "message": "DLSS SDK 2.2.1"
+  }
+ }
+]

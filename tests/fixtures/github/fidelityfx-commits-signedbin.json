@@ -1,0 +1,47 @@
+[
+ {
+  "sha": "60f4ea81909200d8542eca14dccb2628b763a9a3",
+  "commit": {
+   "committer": {
+    "date": "2026-06-24T10:20:22Z"
+   },
+   "message": "AMD FSR SDK 2.3.0"
+  }
+ },
+ {
+  "sha": "e236f2304dcda35f282fdddd085f41e2ff48c86a",
+  "commit": {
+   "committer": {
+    "date": "2026-03-23T09:29:24Z"
+   },
+   "message": "AMD FSR SDK 2.2.0"
+  }
+ },
+ {
+  "sha": "8f7498a4b42d06d1daf64b3961ddcaedc07ccaf0",
+  "commit": {
+   "committer": {
+    "date": "2026-02-17T15:07:25Z"
+   },
+   "message": "AMD FSR SDK 2.1.1"
+  }
+ },
+ {
+  "sha": "0836aa7f24058b3f8d035a88c0774457d78fc98e",
+  "commit": {
+   "committer": {
+    "date": "2025-12-10T09:12:52Z"
+   },
+   "message": "AMD FSR SDK 2.1.0"
+  }
+ },
+ {
+  "sha": "f4c1da8e92f3fe563b5c28c44e6267ce6b6b8eb2",
+  "commit": {
+   "committer": {
+    "date": "2025-08-20T17:07:05Z"
+   },
+   "message": "AMD FidelityFX SDK 2.0.0"
+  }
+ }
+]
