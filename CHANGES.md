@@ -84,3 +84,17 @@ Automated tests on fixture folders only. No real game folder is touched until ph
 | Vendor release lists: every DLSS, FSR and XeSS release read from the repositories with 4 API requests plus partial downloads, cached; a chosen release is downloaded through spec 05's checks | 🟡 |
 | Applying choices: Latest never goes below the game's own version; a missing release is asked for before anything changes; waits while the launcher updates the game; a game update's file becomes the new original and the choice is re-applied; restore all games to their originals | 🟡 |
 
+
+## Version choice in the window (spec 06, phase 2, 2026-10-06)
+Automated tests pass (18 suites, also under sanitizers). The by-hand check on copies of game folders is still to do; no real game folder has been changed.
+
+| Change | Status |
+|---|---|
+| Game panel *Versions* section: one selector per upscaler (DLSS, DLSS FG, DLSS RR, FSR, XeSS, XeSS FG) listing *Latest*, vendor releases down to the game's launch version and *Original*, with downloaded, original, note and thumb marks | 🟡 |
+| Picking acts at once: downloads and checks the version if needed, swaps it in, and locks it; a failure puts the previous choice back with an Important error | 🟡 |
+| Thumbs up/down and a note per game, upscaler and version, saved as you type | 🟡 |
+| Picks during a scan or download wait for it; choices for a game Steam is updating are applied after a later scan finds it idle | 🟡 |
+| After each scan: a game update's files become the new originals and the choice is re-applied; an uninstalled game's originals and choices are removed (kept while its drive is unmounted) | 🟡 |
+| *Download newer libraries* also refreshes the vendor release lists, and keeps every version a game is locked to | 🟡 |
+| FSR FG column removed (six library columns); frame-generation version in the FSR cell's tooltip; old saved table layouts reset once | 🟡 |
+| Settings: *Restore all games to original upscaler versions*, with one confirmation | 🟡 |

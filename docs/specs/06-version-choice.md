@@ -1,6 +1,6 @@
 # 06 Version choice and originals
 
-**Status:** 🟡 Built, phase 1 (core, 2026-10-06); phase 2 (game panel) to build. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
+**Status:** 🟡 Built, phases 1 (core) and 2 (game panel), 2026-10-06; verification 1-5 automated and passing, 6 (by hand) pending. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
 **Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (folder lines, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
 
 ## Summary
@@ -90,6 +90,26 @@ Phase 1 is the core, with no window changes. It was built by three agents in par
   - `libxess` and `libxess_dx11` are both XeSS leads. Each follows its own newest version under *Latest*. Under a locked version, `libxess_dx11` follows the lead's release.
 - **Never while busy (V3):** phase 1 waits while the launcher is installing or updating the game. Steam's "running" flag isn't reliable (a game showed as running for hours while closed). On Linux, replacing a DLL while a game runs is safe: the running game keeps the old file until it restarts. A real running check stays with the upgrade spec, as spec 02 R9 planned.
 - **Restoring Original copies the kept file back** rather than linking it. The kept file then stays independent of whatever later writes into the game folder.
+
+## Build notes (phase 2, 2026-10-06)
+Built by three agents in parallel (CLAUDE.md rule 7): the panel, the controller and window wiring, and the columns and Settings button.
+
+- **Code:**
+  - `VersionSelector` (app): one row per selector in the panel's *Versions* section, above *Upscaler libraries*. Line 1 is the name and the list; line 2 is thumbs up/down and the note box. A status line appears when there is something to say. Marks (downloaded, original, note, thumb) are drawn after each label.
+  - `ChoiceController` (app): builds the selector rows, runs picks, waiting choices, game updates, uninstalls and *Restore all* on its own thread. It owns `game-choices.json`, `originals/`, `vendor-versions.json` and `game-folders.json` (each game key's folder, for V9).
+  - `SelectorRows.h`: the rows the controller builds and the panel shows.
+- **List rules:**
+  - When the original is also a vendor release, it is one release entry with the original mark, and no separate *Original* follows. Picking it sets *Original*: the exact bytes, no download. Otherwise *Original* ends the list, even when its version is unknown.
+  - *Latest* shows what it would give: the newest stored version above the game's own, else the game's own version.
+  - Before any release list is fetched, stored versions at or above the launch version are listed. A locked version missing from the list is added so it still shows.
+- **Network (D13):** *Download newer libraries* also refreshes the release lists. A pick is the permission to download what it needs, including the release list if a picked release isn't cached.
+- **One task at a time:** a pick made while a scan or download runs is held (*Queued until the current task has finished*) and runs afterwards. Update All waits for held picks. The scan and the picks share one set of library records.
+- **After each scan:** game updates become the new originals and choices are re-applied (V8); waiting choices are applied to games now idle (V3). A waiting choice that fails stays waiting and is retried at the next scan, with an Important error each time.
+- **Failed pick:** the previous choice comes back, the row reads *Couldn't change it: …*, and an Important error is logged with the game as source.
+- **Uninstall (V9):** a game's data is removed when the game is missing from the scan, its folder is gone, and the folder that held it still exists. If that folder is gone too (drive not mounted) or SSU never knew the game's folder, everything is kept.
+- **FSR FG column removed:** the table has six library columns. The FSR cell's tooltip names the frame-generation version. A table layout saved with seven columns is dropped once (otherwise the hidden FSR FG column would hide XeSS).
+- **Settings:** *Leaving SSU* group with **Restore all games to original upscaler versions**. One confirmation names the number of games; with none, an information message and nothing happens.
+- **Test fixture note:** the fixture `dlss-310.9.1.dll` doesn't match the size in the recorded 310.9.1 listing, so the automated pick-and-swap test uses DLSS FG.
 
 ## Required behaviour
 Draft, follows V1-V12; renumbered once agreed.

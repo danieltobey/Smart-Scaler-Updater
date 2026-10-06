@@ -41,7 +41,7 @@ Applies to all work under `~/Documents/SSU`.
 | `README.md` | What SSU is, for someone landing on the repo |
 | `AGENTS.md` | Entry point for other coding agents (Codex): points here and adds what lives only in Claude's memory |
 | `src/core/` | `ssucore` library: game discovery, library detection, the shared scan pass and saved last scan (`Scan.h`), structured logging (`Log.h`); spec 05's library sources, checks and download pass (`LibrarySources.h`), library store (`LibraryStore.h`; the scan's file records are `LibraryRecords.h`), code signature check (`Authenticode.h`, OpenSSL); spec 06's kept originals (`Originals.h`), the only writer into game folders (`GameWriter.h`), per-game choices (`GameChoices.h`), vendor release lists (`VendorVersions.h`) and applying choices (`ChoiceApplier.h`) |
-| `src/app/` | `ssugui` library (window, tabs, models) and the `ssu` executable (spec 04) |
+| `src/app/` | `ssugui` library (window, tabs, models) and the `ssu` executable (spec 04); spec 06's game panel selectors (`VersionSelector.h`, rows in `SelectorRows.h`) and `ChoiceController.h`, which runs picks, waiting choices, game updates, uninstalls and Restore all off the GUI thread |
 | `src/cli/` | `ssu-scan`, the command-line front end (spec 04 W12); takes discovery options as arguments, never the window's settings. `--download <dir>` runs a library download pass into that store (needs `--share=network`) |
 | `tests/` | QtTest tests. Fixtures in `tests/fixtures/`, recorded GitHub responses in `tests/fixtures/github/`; real DLLs copied (and a few downloaded from the SDKs) by `tests/fetch-real-dlls.sh` into a git-ignored folder. Tests never use the network |
 | `data/catalogue.json` | The built-in catalogue of known upscaler libraries (spec 03 L1) |
