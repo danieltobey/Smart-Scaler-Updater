@@ -22,4 +22,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 
 | Spec | Status |
 |---|---|
-| [01 Product overview](01-product-overview.md) | 📝 Draft (round 9: nothing runs without permission, presets, run options (D13); next: Q11 presets, Q12) |
+| [01 Product overview](01-product-overview.md) | 🟢 Approved (round 10; built through follow-on specs) |
