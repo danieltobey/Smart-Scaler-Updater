@@ -39,3 +39,7 @@ Automated tests pass; a read-only scan of Daniel's machine was rendered offscree
 | Scan runs off the GUI thread; Update All disabled while it runs | 🟡 |
 | Log tab: every message with time, type, source; type, source and text filters; Important area with Open game and Dismiss; unread mark on the tab; kept 30 days on disk | 🟡 |
 | Settings tab: Scan for games (Manual, Run now), extra game folders, compatibility mode; changes apply at once | 🟡 |
+
+## Approved refinements awaiting implementation
+
+- 2026-10-06: Daniel approved *Update pending* for queued Steam updates (`StateFlags` 6), distinct from active *Installing or updating*. Specs 02 R9 and 04 updated; code and additional verification are pending.
