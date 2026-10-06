@@ -15,7 +15,8 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D9 | 2026-10-05 | The user chooses service or on-demand at first launch; service is the default (amends D6) | Superseded by D11 |
 | D10 | 2026-10-05 | C++ and Qt 6 Widgets on the KDE Flatpak runtime | Accepted |
 | D11 | 2026-10-05 | Service vs on demand is the "Run at startup" switch in Settings and the tray menu (replaces D9's first-launch question) | Accepted |
-| D12 | 2026-10-05 | Run at startup is on by default | Accepted |
+| D12 | 2026-10-05 | Run at startup is on by default | Superseded by D13 |
+| D13 | 2026-10-05 | Nothing runs without the user's permission; update presets; three run options that follow the permission | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -88,11 +89,23 @@ Risk: C++ memory errors. Mitigated by Qt's object ownership, avoiding manual mem
 First launch opens on the Settings tab (Daniel). Whether SSU runs as a service is the **Run at startup** switch, in Settings and in the tray menu. When it is off, SSU works only while it's open. It uses the desktop's background portal. If the desktop doesn't allow that, the switch opens a dialog explaining how to turn autostart on or off by hand.
 
 ## D12: Run at startup defaults to on
-**Date:** 2026-10-05. **Status:** Accepted. **Completes** D11.
+**Date:** 2026-10-05. **Status:** Superseded by D13. **Completes** D11.
 
 Run at startup is on by default (Daniel, on recommendation).
 
 Why: D2 and D6. With it off, the default schedules only run while the window is open, so most users would never get automatic upkeep, and a game update could silently undo an upgrade. Turning it off is one click in Settings or the tray menu (D7). Cost: the first launch may show the desktop's background-permission prompt once (whether KDE prompts is to verify).
+
+## D13: Nothing runs without permission
+**Date:** 2026-10-05. **Status:** Accepted. **Supersedes** D12, **amends** D11.
+
+From Daniel, for the end user's peace of mind: SSU does nothing automatically until the user allows it. Before that it doesn't even read game folders (the Games table starts empty).
+- An **Update preset** dropdown at the top of Settings gives reasonable presets in one choice. The default is *Manual only*. Each task has its own **Automatic** box (with a frequency) and **Manual** box (included in Update All).
+- Three **run options**: *Run at startup*, *Run at startup in the background* (only when both others are on), *Run in the background* (close to tray). They start off and turn on together when the user first makes a task automatic.
+- A pause lasts across restarts.
+
+Options considered: a single master "Automatic updates" switch, or per-task boxes starting unticked; Daniel chose presets. D12 (startup on from first launch) was itself an action taken without permission.
+
+Why it still serves D2: one dropdown choice gives the permission and sets everything, the run options follow by themselves, and the user never has to wonder what SSU is doing behind their back.
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->
