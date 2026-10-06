@@ -53,22 +53,22 @@ Automated tests pass; a read-only scan of Daniel's machine was rendered offscree
 - Timestamp check: no upscaler library in any Steam game folder changed since the app was first run; the files that did change are Steam's own (runtimes, Proton, game updates).
 
 ## Library sources and integrity (spec 05, phase 1, 2026-10-06)
-Automated tests pass, also under sanitizers. A real pass from the command line against GitHub fetched and checked every library Daniel's games use, with no game folder changed. Still to check by hand: the same in the window.
+Automated tests pass, also under sanitizers. A real pass from the command line against GitHub fetched and checked every library Daniel's games use, with no game folder changed. Daniel checked it in the window (2026-10-06).
 
 | Change | Status |
 |---|---|
-| *Download newer libraries* task: in Settings' *When Update All is pressed:* (ticked by default) and the arrow menu; runs after the scan in Update All; nothing fetched before | 🟡 |
-| Sources: NVIDIA's, AMD's and Intel's GitHub SDK repositories, newest release found by number; only the newest version of libraries a game has in an older version is fetched, and nothing for a brand no game uses | 🟡 |
-| Each download checked before it is kept: size and git checksum as listed, the vendor's own code signature (with timestamp, against bundled roots), version readable, not an NVIDIA development build. A rejected file is deleted and logged as an Important error | 🟡 |
-| Library store in SSU's data folder: verified files by name and version, kept whole or not at all; FSR SDK 2.x files as one set; older versions pruned after each pass | 🟡 |
-| Status line shows download progress; the game panel's *Newest* column shows a newer stored version | 🟡 |
-| `ssu-scan --download <dir>`: runs a pass from the command line | 🟡 |
+| *Download newer libraries* task: in Settings' *When Update All is pressed:* (ticked by default) and the arrow menu; runs after the scan in Update All; nothing fetched before | ✅ |
+| Sources: NVIDIA's, AMD's and Intel's GitHub SDK repositories, newest release found by number; only the newest version of libraries a game has in an older version is fetched, and nothing for a brand no game uses | ✅ |
+| Each download checked before it is kept: size and git checksum as listed, the vendor's own code signature (with timestamp, against bundled roots), version readable, not an NVIDIA development build. A rejected file is deleted and logged as an Important error | ✅ |
+| Library store in SSU's data folder: verified files by name and version, kept whole or not at all; FSR SDK 2.x files as one set; older versions pruned after each pass | ✅ |
+| Status line shows download progress; the game panel's *Newest* column shows a newer stored version | ✅ |
+| `ssu-scan --download <dir>`: runs a pass from the command line | ✅ |
 | First real pass on Daniel's machine: 9 files, 291 MB, 7 GitHub requests, all checks passed; second pass: 3 requests, nothing downloaded | ✅ |
 | Found: Enshrouded's DLSS and Darktide's DLSS frame generation are NVIDIA's development builds (put there by DLSS Updater); proposed for the upgrade spec | — |
 
 ## Games list and Settings wording (2026-10-06, Daniel's requests)
 | Change | Status |
 |---|---|
-| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered | 🟡 |
-| *Show all games* removed: the table lists only games with an upscaler library | 🟡 |
-| Shorter explanations under *Extra game folders* and *Compatibility mode* | 🟡 |
+| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered | ✅ |
+| *Show all games* removed: the table lists only games with an upscaler library | ✅ |
+| Shorter explanations under *Extra game folders* and *Compatibility mode* | ✅ |

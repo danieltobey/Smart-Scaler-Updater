@@ -1,6 +1,6 @@
 # 05 Library sources and integrity
 
-**Status:** 🟡 Built (2026-10-06): phase 1 built on `feature/library-sources-build`; automated verification 1-5 passes (also under sanitizers), and a real pass against GitHub fetched and checked every library Daniel's games use. Verification 6 (by hand, in the window) remains. Approved 2026-10-06 (round 2).
+**Status:** ✅ Verified (phase 1, 2026-10-06): automated verification 1-5 passes (also under sanitizers); a real pass against GitHub fetched and checked every library Daniel's games use; Daniel checked it in the window (verification 6). Approved 2026-10-06 (round 2).
 **Depends on:** spec 01 item 3 and the *Library sources* line of its Decided section; spec 03 L1, L3, R5 (catalogue, version reader, deferred catalogue check); spec 04 W1, W5, W10 (tasks, Update All, Settings); D2, D5, D7, D13.
 
 ## Summary
