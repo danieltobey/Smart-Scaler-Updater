@@ -15,6 +15,8 @@
 #include "TestSupport.h"
 
 #include <QAction>
+#include <QHeaderView>
+#include <QStandardItemModel>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -172,6 +174,38 @@ private Q_SLOTS:
         MainWindow w(m_paths, &log, offline());
         QCOMPARE(w.gamesTab()->expandButton()->text(), u"Expand all"_s);
         w.gamesTab()->expandButton()->click();
+        w.close();
+    }
+
+    // Spec 06 V1: a table layout saved with the old seven library columns
+    // (FSR FG) is dropped rather than hiding the wrong column; the new one is kept.
+    void oldHeaderState()
+    {
+        AppPaths paths = m_paths;
+        paths.settings = m_dir.filePath(u"config/header.ini"_s);
+        {
+            QStandardItemModel old(0, 10); // Game, Launcher, 7 library columns, Status
+            QHeaderView header(Qt::Horizontal);
+            header.setModel(&old);
+            header.setSectionHidden(6, true); // FSR FG, where XeSS is now
+            AppSettings settings(paths.settings);
+            settings.setState(u"gamesHeader"_s, header.saveState());
+        }
+        LogModel log(m_dir.filePath(u"data/log5.jsonl"_s));
+        const int xess = GamesModel::libraryColumn(int(Catalogue::columns().indexOf(u"XeSS"_s)));
+        QCOMPARE(xess, 6);
+        {
+            MainWindow w(paths, &log, offline());
+            QHeaderView *header = w.gamesTab()->view()->header();
+            QCOMPARE(header->count(), GamesModel::columnTotal());
+            QVERIFY(!header->isSectionHidden(xess));
+            header->setSectionHidden(GamesModel::libraryColumn(0), true); // DLSS
+            w.close();
+        }
+        MainWindow w(paths, &log, offline());
+        QHeaderView *header = w.gamesTab()->view()->header();
+        QVERIFY(header->isSectionHidden(GamesModel::libraryColumn(0)));
+        QVERIFY(!header->isSectionHidden(xess));
         w.close();
     }
 

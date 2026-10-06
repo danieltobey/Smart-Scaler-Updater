@@ -59,10 +59,11 @@ public:
     const QList<CatalogueEntry> &entries() const { return m_entries; }
     QString version() const { return m_version; }
 
-    // The Games table library columns in display order (spec 03 L9).
+    // The Games table library columns in display order (spec 03 L9): one per
+    // selector, so FSR's frame generation has no column of its own (spec 06 V1).
     static const QStringList &columns();
     // The game panel's version selectors in display order (spec 06 V1):
-    // paired files share one, so there is none for FSR FG.
+    // paired files share one. The same list as columns().
     static const QStringList &selectors();
 
 private:

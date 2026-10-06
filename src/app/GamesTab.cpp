@@ -262,7 +262,10 @@ void GamesTab::showColumnMenu(const QPoint &pos)
 void GamesTab::restoreState()
 {
     QHeaderView *header = m_view->header();
-    if (header->restoreState(m_settings->state(u"gamesHeader"_s))) {
+    // A layout saved with other columns (before spec 06 V1 removed FSR FG)
+    // would put widths and hidden flags on the wrong columns: start afresh.
+    const bool sameColumns = m_settings->state(u"gamesHeaderColumns"_s).toInt() == GamesModel::columnTotal();
+    if (sameColumns && header->restoreState(m_settings->state(u"gamesHeader"_s))) {
         m_view->sortByColumn(header->sortIndicatorSection(), header->sortIndicatorOrder());
     } else {
         m_view->sortByColumn(GamesModel::GameColumn, Qt::AscendingOrder);
@@ -277,6 +280,7 @@ void GamesTab::restoreState()
 void GamesTab::saveState()
 {
     m_settings->setState(u"gamesHeader"_s, m_view->header()->saveState());
+    m_settings->setState(u"gamesHeaderColumns"_s, QByteArray::number(GamesModel::columnTotal()));
     m_settings->setState(u"gamesSplitter"_s, m_splitter->saveState());
     m_settings->setState(u"gamesPanelFolder"_s, m_panelFolder.toUtf8());
     m_settings->setFlag(u"gamesExpanded"_s, m_expanded);

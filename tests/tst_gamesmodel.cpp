@@ -111,6 +111,32 @@ private Q_SLOTS:
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
     }
 
+    // Spec 06 V1: six library columns, no FSR FG; the FSR cell shows the
+    // upscaler, with the SDK 2.x frame generation in its tooltip.
+    void fsrFrameGeneration()
+    {
+        QCOMPARE(cols(), (QStringList{u"DLSS"_s, u"DLSS FG"_s, u"DLSS RR"_s, u"FSR"_s, u"XeSS"_s, u"XeSS FG"_s}));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        test::writeDll(dir.filePath(u"Fox/amd_fidelityfx_upscaler_dx12.dll"_s), ver(4, 0, 2, 0));
+        test::writeDll(dir.filePath(u"Fox/amd_fidelityfx_framegeneration_dx12.dll"_s), ver(3, 1, 4, 0));
+        test::writeDll(dir.filePath(u"Fox/amd_fidelityfx_loader_dx12.dll"_s), ver(1, 0, 0, 0));
+        Game g;
+        g.name = u"Fox"_s;
+        g.folder = QFileInfo(dir.filePath(u"Fox"_s)).canonicalFilePath();
+        GamesModel model;
+        model.setGames({ScannedGame{g, LibraryScanner(Catalogue::builtIn(), nullptr).scan(g.folder)}}, true);
+        QCOMPARE(model.columnCount(), 2 + 6 + 1);
+        QCOMPARE(model.headerData(col(u"FSR"_s), Qt::Horizontal, Qt::DisplayRole).toString(), u"FSR"_s);
+        QCOMPARE(model.headerData(col(u"XeSS"_s), Qt::Horizontal, Qt::DisplayRole).toString(), u"XeSS"_s);
+        QCOMPARE(model.index(0, col(u"FSR"_s)).data().toString(), u"4.0.2"_s);
+        const QString tip = model.index(0, col(u"FSR"_s)).data(Qt::ToolTipRole).toString();
+        QVERIFY2(tip.contains(u"Frame generation: 3.1.4"_s), qPrintable(tip));
+        QVERIFY(!tip.contains(u"1.0.0"_s)); // the loader isn't listed
+        // FSR 3.1's single file: no separate frame generation line.
+        QVERIFY(!model.index(0, col(u"XeSS"_s)).data(Qt::ToolTipRole).isValid());
+    }
+
     // Items 5, 7, 8 (verification 2): only games with libraries, name filter, numeric version sort.
     void proxy()
     {

@@ -34,7 +34,7 @@ Out (and why): downloading libraries and knowing the newest version (library sou
   - In the default places (compatibility mode), the game is the folder directly under the searched place (`steamapps/common/<game>`, `~/Games/<game>`), never the deep folder the DLL sits in.
   - For an extra game folder: if it has an `.exe` at its top level, it is one game; otherwise each folder directly under it that holds a library is a game. This covers both "one game's folder" and "a folder of games" without asking the user which it is.
   - The game's name is the folder's name.
-- **L9. What the Games table shows** (spec 02 hand-off). The table lists only games with at least one catalogue library. *(A Show all games switch listing the rest was built and removed on 2026-10-06 at Daniel's request, spec 04 W2; `ssu-scan --all` lists them.)* Library columns, each hideable: **DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **FSR FG**, **XeSS**, **XeSS FG**, each the version found (L4, L5), with the original version in its tooltip when it differs. Streamline, XeLL and shown-only items appear only in the panel. Recommended because one column per brand would hide that frame generation is often on an older version than super resolution.
+- **L9. What the Games table shows** (spec 02 hand-off). The table lists only games with at least one catalogue library. *(A Show all games switch listing the rest was built and removed on 2026-10-06 at Daniel's request, spec 04 W2; `ssu-scan --all` lists them.)* Library columns, each hideable: **DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **XeSS**, **XeSS FG**, each the version found (L4, L5), with the original version in its tooltip when it differs. *(The FSR FG column was removed by spec 06 V1: FSR's frame generation moves with its upscaler, so the FSR cell shows the upscaler's version and the frame-generation version is in its tooltip.)* Streamline, XeLL, FSR SDK 2.x's frame generation and loader, and shown-only items appear only in the panel. Recommended because one column per brand would hide that frame generation is often on an older version than super resolution.
 
 ## Refinements found while building (2026-10-05, build phase 1)
 Agreed with Daniel (round 3).
@@ -70,7 +70,7 @@ Draft, follows L1-L9.
 ## Settings
 | Setting | Values | Default |
 |---|---|---|
-| Library columns (DLSS, DLSS FG, DLSS RR, FSR, FSR FG, XeSS, XeSS FG) | shown / hidden each | all shown |
+| Library columns (DLSS, DLSS FG, DLSS RR, FSR, XeSS, XeSS FG) | shown / hidden each | all shown |
 
 ## Design notes
 - Version reader: parse the DOS and PE headers, find the `.rsrc` section through the resource data directory, walk `RT_VERSION` (type 16) → first name → first language, check the `VS_VERSION_INFO` key and the `0xFEEF04BD` signature, read the four version numbers. Bounds-check every offset (a damaged or hostile file must not crash SSU). Unit-tested against real DLLs from the survey, a truncated file and a file without resources. Works for 32- and 64-bit DLLs.

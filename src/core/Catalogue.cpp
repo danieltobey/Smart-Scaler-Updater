@@ -22,8 +22,7 @@ QString CatalogueEntry::familyFor(const Version &v) const
 
 const QStringList &Catalogue::columns()
 {
-    static const QStringList list{u"DLSS"_s, u"DLSS FG"_s, u"DLSS RR"_s, u"FSR"_s,
-                                  u"FSR FG"_s, u"XeSS"_s, u"XeSS FG"_s};
+    static const QStringList list{u"DLSS"_s, u"DLSS FG"_s, u"DLSS RR"_s, u"FSR"_s, u"XeSS"_s, u"XeSS FG"_s};
     return list;
 }
 
