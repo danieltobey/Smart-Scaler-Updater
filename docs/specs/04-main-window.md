@@ -1,6 +1,6 @@
 # 04 Main window and settings
 
-**Status:** 📝 Draft (2026-10-05, round 1). Proposals W1-W12 are recommendations awaiting Daniel.
+**Status:** 🟢 Approved (2026-10-06, round 1). W1-W12 agreed by Daniel as proposed. Ready to build phase 1.
 **Depends on:** spec 01 items 13-15, 17, 20-23 (window, tabs, permission, first launch); spec 02 (games, discovery settings); spec 03 L4, L5, L9 and items 8, 13 (what the table and panel show); D2, D7, D10, D11, D13.
 
 ## Summary
@@ -10,7 +10,7 @@ SSU's one window, with the **Games**, **Log** and **Settings** tabs from spec 01
 In: the window, its three tabs, the game panel, the Settings layout and storage, the log's model and storage, remembering what was last scanned, the permission gate (spec 01 item 13) in the app.
 Out (and why): the tray icon, run options and scheduling of automatic tasks (background service spec: they only make sense once SSU can run without its window); what upgrade, download, anti-cheat and undo controls *do* (their own specs; this spec only reserves their place, W1); notifications (background service spec); Game Mode / controller UI (spec 01: desktop only for now).
 
-## Proposals
+## Proposals (agreed)
 - **W1. Build in phases; show only controls that work.** Phase 1 builds the window around what exists today: scanning, the Games table, the game panel's facts, the Log tab, and the settings that already have an effect (the *Scan for games* task, extra game folders, compatibility mode, watch searched folders, library columns, show all games). Each later spec adds its own controls to the window as it is built (preset entries, other tasks, method, pin, undo, sources, anti-cheat, GPU-aware). Controls for unbuilt features are **left out, not greyed out**: a disabled button the user can't use is something to wonder about (D2), and greyed-out placeholders would mislead anyone testing the window. The layout below is the full one, so later specs slot in without rearranging it.
 - **W2. Games table: a tree with one top-level row per game** (spec 03 L5). Columns, left to right: **Game**, **Launcher** (the launcher, or *Shared* with the list in its tooltip, spec 02 R5), the seven library columns (**DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **FSR FG**, **XeSS**, **XeSS FG**, spec 03 L9), **Status** (empty, or *Installing or updating*, *Version went down*, later *Upgrade available*, *Skipped: anti-cheat*, …). A game with libraries in several folders (Darktide) gets one child row per folder, each showing its folder (relative to the game folder) in the Game column and its versions in the library columns; the game's own row shows the highest version of each column. Such games start expanded. *Platform* and *Store* are in the panel, not the table, to keep it narrow; they can be added as hidden-by-default columns if Daniel wants them.
   - Library cells: the short version (L4), the original version in the tooltip when it differs (*Original: 310.6.0, from DLSS Updater's backup*). A version that went down (spec 03 L7) is shown in the warning colour of the desktop theme, with the reason in the tooltip.
@@ -35,8 +35,6 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
 - **W12. Keep `ssu-scan`** as the command-line front end (D4: a CLI where nearly free; it already exists and has tests). It and the window share `ssucore`; the CLI keeps taking discovery options as arguments rather than reading the window's settings, so tests and scripts stay independent of the user's settings.
 
 ## Required behaviour
-Draft: to finalise once W1-W12 are agreed.
-
 **Window**
 1. **Tabs.** One window with **Games**, **Log** and **Settings** tabs. First launch opens on Settings; later launches on Games (W7).
 2. **Permission.** The window must not read any game folder or launcher record until the user presses Update All or Run now, or makes a task automatic (spec 01 item 13). Showing the saved last scan (W4) is allowed.
@@ -95,11 +93,4 @@ Window state (W7, W2) is remembered, not a setting.
 6. By hand on Daniel's machine: first launch opens on Settings with an empty Games table and the W6 line; Update All lists the 18 games with libraries with the versions from spec 03's by-hand check, Darktide with two folder lines, DLSS Updater originals in tooltips; the window stays responsive during the scan; restart shows the same list at once and opens on Games; hiding columns and sorting survive a restart; the Log tab shows the scan's messages; game folder modification times are unchanged (items 1-20). This also completes spec 03 verification 9 and spec 02 verification 7.
 
 ## Open questions
-1. W1: leave out controls for unbuilt features (recommended), or show them greyed out?
-2. W2: Platform and Store columns: panel only (recommended), or hidden-by-default columns?
-3. W3: side pane (recommended), or a dialog / a page replacing the table?
-4. W4: show the last scan at start (recommended), or start empty each time?
-5. W7: always reopen on Games (recommended), or remember the last tab?
-6. W9: 30 days of log kept (recommended), or a different length?
-7. W10: settings apply at once with no OK/Apply (recommended)?
-8. Is the Games table's *Status* column worth having in phase 1, when its only values are *Installing or updating* and *Version went down*? Recommended yes: those two matter (don't touch the game; something reverted it) and later specs fill it further.
+None. Settled in round 1 (2026-10-06), all as recommended: unbuilt controls left out (W1); Platform and Store in the panel only (W2); side pane (W3); last scan shown at start (W4); always reopen on Games (W7); log kept 30 days (W9); settings apply at once (W10); Status column kept in phase 1.
