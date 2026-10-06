@@ -7,6 +7,8 @@
 #include "DiscoveryWatcher.h"
 #include "LibraryScanner.h"
 #include "LibraryRecords.h"
+#include "LibrarySources.h"
+#include "LibraryStore.h"
 #include "Scan.h"
 
 #include <QCommandLineParser>
@@ -90,7 +92,10 @@ int main(int argc, char *argv[])
     const QCommandLineOption storeOpt(u"store"_s, u"Library records file for change tracking."_s, u"file"_s);
     const QCommandLineOption watchOpt(u"watch"_s, u"Keep running and re-scan when launcher records change."_s);
     const QCommandLineOption watchSearchOpt(u"watch-searched"_s, u"With --watch, also watch searched folders."_s);
-    parser.addOptions({homeOpt, compatOpt, extraOpt, allOpt, filesOpt, storeOpt, watchOpt, watchSearchOpt});
+    const QCommandLineOption downloadOpt(
+        u"download"_s, u"After the scan, download newer libraries the games use into this library store (spec 05)."_s,
+        u"dir"_s);
+    parser.addOptions({homeOpt, compatOpt, extraOpt, allOpt, filesOpt, storeOpt, watchOpt, watchSearchOpt, downloadOpt});
     parser.process(app);
 
     DiscoveryOptions options;
@@ -121,6 +126,30 @@ int main(int argc, char *argv[])
     timer.start();
     const QList<Game> games = discovery.scan();
     out() << "Discovery: " << games.size() << " games in " << timer.elapsed() << " ms\n\n";
+    if (parser.isSet(downloadOpt)) {
+        const QList<ScannedGame> rows = scanLibraries(games, catalogue, tracking ? &store : nullptr);
+        print(rows, all, files);
+        LibraryStore libraries(parser.value(downloadOpt));
+        libraries.load();
+        const AuthenticodeVerifier verifier;
+        LibraryDownloader downloader(libraries, verifier, makeNetworkHttp);
+        timer.restart();
+        qint64 shown = -1;
+        const DownloadSummary s = downloader.run(oldestInGames(rows), {}, [&](qint64 received, qint64 total) {
+            if (received / 10000000 == shown && received != total)
+                return; // every 10 MB
+            shown = received / 10000000;
+            out() << "  " << received / 1000000 << " of " << total / 1000000 << " MB\n" << Qt::flush;
+        });
+        out() << "\nDownloaded " << s.downloaded.size() << " (" << s.downloaded.join(u", "_s) << "), "
+              << s.failedChecks << " rejected, " << s.unreachable << " unreachable, " << s.requests
+              << " API requests, " << timer.elapsed() << " ms\n";
+        for (const StoredLibrary &e : libraries.entries())
+            out() << "  " << e.name << " " << e.version.toString() << " " << e.repository << "@" << e.tag << " "
+                  << e.sha << "\n";
+        out().flush();
+        return s.failedChecks || s.unreachable ? 1 : 0;
+    }
     scanAndPrint(games);
 
     if (!parser.isSet(watchOpt))

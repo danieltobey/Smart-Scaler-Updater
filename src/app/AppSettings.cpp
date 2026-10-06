@@ -75,6 +75,19 @@ void AppSettings::setScanManual(bool on)
     Q_EMIT scanManualChanged(on);
 }
 
+bool AppSettings::downloadManual() const
+{
+    return m_settings.value(u"tasks/download/manual"_s, true).toBool();
+}
+
+void AppSettings::setDownloadManual(bool on)
+{
+    if (on == downloadManual())
+        return;
+    m_settings.setValue(u"tasks/download/manual"_s, on);
+    Q_EMIT downloadManualChanged(on);
+}
+
 QDateTime AppSettings::logReadUpTo() const
 {
     return m_settings.value(u"log/readUpTo"_s).toDateTime();

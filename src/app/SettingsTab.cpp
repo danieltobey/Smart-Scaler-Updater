@@ -51,6 +51,12 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     manual->setChecked(m_settings->scanManual());
     connect(manual, &QCheckBox::toggled, m_settings, &AppSettings::setScanManual);
     tasksLayout->addWidget(manual);
+    auto *download = new QCheckBox(u"Download newer libraries"_s);
+    download->setToolTip(u"Update All downloads newer versions of the upscaler libraries your games use, from "
+                         "NVIDIA, AMD and Intel, and checks they are the vendors' own files"_s);
+    download->setChecked(m_settings->downloadManual());
+    connect(download, &QCheckBox::toggled, m_settings, &AppSettings::setDownloadManual);
+    tasksLayout->addWidget(download);
     layout->addWidget(tasks);
 
     // Games (spec 02 items 12-13).

@@ -529,7 +529,7 @@ DownloadSummary LibraryDownloader::run(const QHash<QString, Version> &needed,
         for (qsizetype i = 0; i < m_sources.size(); ++i) {
             threads.emplace_back([&, i] {
                 const std::unique_ptr<Http> http = m_http();
-                VendorPass pass(m_sources[i], m_store, m_verifier, *http, needed, shared);
+                VendorPass pass(m_sources.at(i), m_store, m_verifier, *http, needed, shared);
                 results[size_t(i)] = pass.run();
             });
         }

@@ -105,6 +105,8 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
     auto *menu = new QMenu(m_taskMenu);
     m_scanAction = menu->addAction(u"Scan for games"_s);
     connect(m_scanAction, &QAction::triggered, this, &GamesTab::runScanRequested);
+    m_downloadAction = menu->addAction(u"Download newer libraries"_s);
+    connect(m_downloadAction, &QAction::triggered, this, &GamesTab::downloadRequested);
     m_taskMenu->setMenu(menu);
     actions->addWidget(m_taskMenu);
     bottom->addLayout(actions);
@@ -136,10 +138,21 @@ void GamesTab::setUpdateAllEnabled(bool enabled, const QString &toolTip)
     m_updateAll->setToolTip(toolTip);
 }
 
-void GamesTab::setScanRunning(bool running)
+void GamesTab::setTaskRunning(bool running)
 {
     m_taskMenu->setEnabled(!running);
     m_scanAction->setEnabled(!running);
+    m_downloadAction->setEnabled(!running);
+}
+
+void GamesTab::setNewestLibraries(const QHash<QString, Version> &newest)
+{
+    m_panel->setNewest(newest);
+    if (m_panel->isVisible() && !m_panelFolder.isEmpty()) {
+        const QModelIndex index = m_proxy->mapFromSource(m_model->indexOfFolder(m_panelFolder));
+        if (index.isValid())
+            showPanelFor(index);
+    }
 }
 
 void GamesTab::setScanned(bool scanned)

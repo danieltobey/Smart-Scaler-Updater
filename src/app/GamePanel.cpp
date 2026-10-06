@@ -63,7 +63,8 @@ GamePanel::GamePanel(QWidget *parent) : QWidget(parent)
     layout->addSpacing(8);
     layout->addWidget(filesLabel);
     m_files = new QTreeWidget;
-    m_files->setHeaderLabels({u"File"_s, u"Version"_s, u"Library"_s, u"Original"_s});
+    m_files->setHeaderLabels({u"File"_s, u"Version"_s, u"Newest"_s, u"Library"_s, u"Original"_s});
+    m_files->headerItem()->setToolTip(FileNewest, u"A newer version SSU has downloaded and checked"_s);
     m_files->header()->setStretchLastSection(false);
     m_files->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     layout->addWidget(m_files, 1);
@@ -107,6 +108,7 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
     // Grouped by folder, the version next to the name, so the pane can stay narrow.
     m_files->clear();
     QHash<QString, QTreeWidgetItem *> folders;
+    bool anyNewest = false;
     for (const LibraryFile &f : s.libraries.files) {
         QTreeWidgetItem *&parent = folders[f.folder()];
         if (!parent) {
@@ -122,15 +124,21 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
             if (!family.isEmpty())
                 library += u" ("_s + family + u')';
         }
+        QString newest;
+        if (const auto it = m_newest.constFind(f.entry->name); it != m_newest.cend() && f.version && *it > *f.version) {
+            newest = f.entry->shortVersion(*it);
+            anyNewest = true;
+        }
         auto *item = new QTreeWidgetItem(
-            parent, {f.relativePath.section(u'/', -1), f.version ? versionText(f.version) : u"unknown"_s, library,
-                     f.original ? u"%1 (%2)"_s.arg(versionText(f.original), f.originalSource) : QString()});
+            parent, {f.relativePath.section(u'/', -1), f.version ? versionText(f.version) : u"unknown"_s, newest,
+                     library, f.original ? u"%1 (%2)"_s.arg(versionText(f.original), f.originalSource) : QString()});
         item->setToolTip(0, f.relativePath);
         if (!f.version && !f.versionError.isEmpty())
             item->setToolTip(1, f.versionError);
         if (f.wentDownFrom)
             item->setToolTip(1, u"Went down from %1, probably a game update"_s.arg(f.wentDownFrom->toString()));
     }
+    m_files->setColumnHidden(FileNewest, !anyNewest);
     m_files->expandAll();
     m_files->setVisible(!s.libraries.files.isEmpty());
     m_noFiles->setVisible(s.libraries.files.isEmpty());
