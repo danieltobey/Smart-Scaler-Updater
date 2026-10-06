@@ -129,7 +129,7 @@ Why: D2. Because every file must be vendor-signed whatever its source, another s
 ## D16: Version choice replaces undo; only originals are kept
 **Date:** 2026-10-06. **Status:** Accepted as a direction (Daniel, spec 06 round 1). **Supersedes** D14, **amends** spec 01 items 10 and 12 and its *Backup* line.
 
-Instead of *Undo this game* and a history of every version, each upscaler in a game's panel has a version selector: *Latest* (default, follows the newest version), any vendor release down to and including the game's launch version, and *Original*. Picking a version locks the game to it, downloading it if needed. Notes and thumbs up/down sit beside the selector, per game and version. The only files SSU keeps from a game are its original upscaler files, removed when the game is uninstalled. SSU never deletes, moves or changes other tools' files.
+Instead of *Undo this game* and a history of every version, each upscaler in a game's panel has a version selector: *Latest* (default, follows the newest version), any vendor release down to and including the game's launch version, and *Original*. Picking a version locks the game to it, downloading it if needed. Notes and thumbs up/down sit beside the selector, per game and version, for reference only (they never change what SSU does). Files that must be paired share one selector (no FSR FG column). The only files SSU keeps from a game are its original upscaler files, removed when the game is uninstalled. SSU never deletes, moves or changes other tools' files.
 
 Options considered: D14's full version history with Undo (spec 06 round 1). Daniel: versions older than the game's launch version have no use, and a history of every file the game ever had is more than is needed.
 
