@@ -26,4 +26,6 @@ sdk=https://raw.githubusercontent.com/NVIDIA/DLSS/v310.9.1/lib/Windows_x86_64
 for kind in rel dev; do
     [ -f "$out/dlssg-310.9.1-$kind.dll" ] || curl -sSfL -o "$out/dlssg-310.9.1-$kind.dll" "$sdk/$kind/nvngx_dlssg.dll"
 done
+ffx=https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.3.0/Kits/FidelityFX/signedbin
+[ -f "$out/fsr-loader-2.3.0.dll" ] || curl -sSfL -o "$out/fsr-loader-2.3.0.dll" "$ffx/amd_fidelityfx_loader_dx12.dll"
 ls -l "$out"

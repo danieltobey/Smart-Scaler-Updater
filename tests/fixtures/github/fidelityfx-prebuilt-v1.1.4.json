@@ -1,0 +1,30 @@
+[
+ {
+  "name": "amd_fidelityfx_dx12.dll",
+  "path": "PrebuiltSignedDLL/amd_fidelityfx_dx12.dll",
+  "sha": "9bd0fbbf687888cceafd8ffb4ec3c91d66939a26",
+  "size": 6675664,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_dx12.lib",
+  "path": "PrebuiltSignedDLL/amd_fidelityfx_dx12.lib",
+  "sha": "aede3d79ee6231c73688538adad095faa80bdeda",
+  "size": 2760,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_vk.dll",
+  "path": "PrebuiltSignedDLL/amd_fidelityfx_vk.dll",
+  "sha": "6efacc57a9ec40aa49067535df402e371730e996",
+  "size": 9332432,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_vk.lib",
+  "path": "PrebuiltSignedDLL/amd_fidelityfx_vk.lib",
+  "sha": "38c3ae9d99a47a01e2d2bb00f9a1984ab357bf12",
+  "size": 2726,
+  "type": "file"
+ }
+]

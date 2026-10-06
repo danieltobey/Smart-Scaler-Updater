@@ -1,0 +1,44 @@
+[
+ {
+  "name": "amd_fidelityfx_denoiser_dx12.dll",
+  "path": "Kits/FidelityFX/signedbin/amd_fidelityfx_denoiser_dx12.dll",
+  "sha": "40aabaae229139298d1858b4310bae9b22f36d94",
+  "size": 13782280,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_framegeneration_dx12.dll",
+  "path": "Kits/FidelityFX/signedbin/amd_fidelityfx_framegeneration_dx12.dll",
+  "sha": "1a06b72761086cb5561f8984ce0dc6a24a370e9e",
+  "size": 40085776,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_loader_dx12.dll",
+  "path": "Kits/FidelityFX/signedbin/amd_fidelityfx_loader_dx12.dll",
+  "sha": "144916ba922c2a66149ad5cb1037a4f86d2b6491",
+  "size": 26376,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_loader_dx12.lib",
+  "path": "Kits/FidelityFX/signedbin/amd_fidelityfx_loader_dx12.lib",
+  "sha": "596854c7642297fd6f7a8fe41cbbbd2b412b3700",
+  "size": 2880,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_radiancecache_dx12.dll",
+  "path": "Kits/FidelityFX/signedbin/amd_fidelityfx_radiancecache_dx12.dll",
+  "sha": "16286736ffe8500550f28d1944b29bf08e50e12d",
+  "size": 798992,
+  "type": "file"
+ },
+ {
+  "name": "amd_fidelityfx_upscaler_dx12.dll",
+  "path": "Kits/FidelityFX/signedbin/amd_fidelityfx_upscaler_dx12.dll",
+  "sha": "199de3a500a1d153b7e73fa5ca0adbd2a4ac1229",
+  "size": 28761864,
+  "type": "file"
+ }
+]

@@ -7,6 +7,8 @@ qt_add_library(ssucore STATIC
     KeyValues.cpp KeyValues.h
     LauncherReader.cpp LauncherReader.h
     LibraryScanner.cpp LibraryScanner.h
+    LibrarySources.cpp LibrarySources.h
+    LibraryStore.cpp LibraryStore.h
     LibraryRecords.cpp LibraryRecords.h
     Log.cpp Log.h
     OtherReaders.cpp OtherReaders.h
@@ -21,4 +23,4 @@ qt_add_resources(ssucore catalogue
     FILES ${PROJECT_SOURCE_DIR}/data/catalogue.json ${PROJECT_SOURCE_DIR}/data/authenticode-roots.pem
 )
 target_include_directories(ssucore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ssucore PUBLIC Qt6::Core Qt6::Sql Qt6::Concurrent PRIVATE OpenSSL::Crypto)
+target_link_libraries(ssucore PUBLIC Qt6::Core Qt6::Network Qt6::Sql Qt6::Concurrent PRIVATE OpenSSL::Crypto)
