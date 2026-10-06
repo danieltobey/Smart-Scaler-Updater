@@ -1,6 +1,6 @@
 # 03 Library detection and versioning
 
-**Status:** 📝 Draft (2026-10-05, round 1). Proposals L1-L9 await Daniel's review.
+**Status:** 📝 Draft (2026-10-05, round 2). L1-L9 agreed by Daniel; L5 changed to one line per folder. Awaiting approval.
 **Depends on:** spec 01 items 2, 9 and 22; spec 02 (games, items 12-13 hand folder recognition to this spec); D2, D5, D7, D13.
 
 ## Summary
@@ -8,7 +8,7 @@ SSU looks through each game's folder for upscaler libraries it knows by exact fi
 
 ## Scope
 In: which files are upscaler libraries; finding them in a game folder; reading their version; comparing versions; what is recorded and shown per game; recognising a game folder during folder search; other tools' backups; noticing that a game update changed a library (input to re-apply, spec 01 item 9).
-Out (and why): downloading libraries and knowing the newest version (library sources spec); deciding whether to upgrade, GPU-aware and anti-cheat skipping (upgrade and anti-cheat specs); restoring files (backup spec); the full Games table and game panel layout (main window spec; this spec only fixes what library data they show).
+Out (and why): downloading libraries and knowing the newest version (library sources spec); deciding whether to upgrade, GPU-aware and anti-cheat skipping (upgrade and anti-cheat specs); restoring files (backup spec, which also restores from other tools' backups, L6); native Linux DLSS (`libnvidia-ngx-dlss.so.*`), since none of Daniel's games ship it (Daniel, round 2: left out until a game needs it); the full Games table and game panel layout (main window spec; this spec only fixes what library data they show).
 
 ## Facts from Daniel's machine (2026-10-05, read-only survey)
 - 27 of 79 folders in Steam's `common` hold an upscaler library. 513,000 files in 20,500 folders; listing them all takes 0.08 s when the disk cache is warm.
@@ -27,8 +27,8 @@ Out (and why): downloading libraries and knowing the newest version (library sou
 - **L2. Search the whole game folder.** Libraries can be 11 folders deep, so SSU walks the entire install folder, following no links that lead out of it. Each copy is found and tracked separately (Darktide's two copies). The walk lists names only and opens just the files that match, so it stays cheap (0.08 s for all of your Steam games with a warm cache; a cold disk will be slower, to measure).
 - **L3. Version from the version resource.** SSU reads `VS_FIXEDFILEINFO` with its own small reader for the Windows file format, walking the resource tree (no Wine, no extra library, nothing run). The four numbers are the version and the order used for comparing (310.9.1.0 > 310.7.128.0). A file without a version resource, or one SSU can't read, shows *unknown version*, is logged as a warning, and is never treated as older than anything (so it is never upgraded by mistake).
 - **L4. Show versions as the vendor numbers them, short.** The table and panel show the file version without trailing zeros: *DLSS 310.9.1*, *FSR 4.1.1*, *XeSS 2.0.2*. The fourth number is dropped when it's a build number (FSR's `.2740`, XeSS's `.68`) and shown in the panel. Marketing names (*DLSS 4*, *FSR 4*) aren't used as versions because they don't change with each release; the panel can show them as a family label next to the version, from the catalogue.
-- **L5. One version per brand and feature for each game.** The panel lists every file (path, version, feature). The table shows one value per column: if copies in one game differ, it shows the **oldest** with a mark, because that's the one that still needs upgrading.
-- **L6. Other tools' backups give the original version.** When a known library has a DLSS Updater backup (`<name>.dlsss` beside it), SSU reads the backup's version and shows it as the game's original (*DLSS 310.6.0 → 310.9.1*), so a user coming from DLSS Updater sees the true history. A `.dlsss` with no live file next to it is logged (info) and otherwise ignored. Backups are never counted as libraries, and SSU never changes or deletes them here. Whether *Undo this game* can restore from them is for the backup spec. Other tools' formats (DLSS Swapper on Windows) are added when we know them.
+- **L5. One line per library folder** (from Daniel, round 2). A game whose libraries sit in one folder is one line in the table. A game with libraries in several folders (Darktide) shows the game once, with one line under it per folder, each with that folder's versions in the library columns. The game is still one game: an upgrade, pin or undo applies to every folder. The panel lists every file (path, version, feature).
+- **L6. Other tools' backups give the original version.** When a known library has a DLSS Updater backup (`<name>.dlsss` beside it), SSU reads the backup's version and shows it as the game's original (*DLSS 310.6.0 → 310.9.1*), so a user coming from DLSS Updater sees the true history. A `.dlsss` with no live file next to it is logged (info) and otherwise ignored. Backups are never counted as libraries, and SSU never changes or deletes them here. *Undo this game* must also restore from them (Daniel, round 2), so games upgraded by DLSS Updater can go back to their originals without it. How is decided in the backup spec. Other tools' formats (DLSS Swapper on Windows) are added when we know them.
 - **L7. Remember what was found; re-read only what changed.** SSU saves each library's path, size, modification time and version. A scan re-reads a version only when size or time changed. When a launcher record says a game was updated (spec 02 item 11) or the scan finds a library whose version went down or whose file changed, SSU marks the game *library changed by game update*, which is the input for re-apply (spec 01 item 9).
 - **L8. Recognising a game during folder search** (spec 02 items 12-13). A folder holding a catalogue library (L1, upgradable or shown only) anywhere inside it is a game. Which folder is the game:
   - In the default places (compatibility mode), the game is the folder directly under the searched place (`steamapps/common/<game>`, `~/Games/<game>`), never the deep folder the DLL sits in.
@@ -47,7 +47,7 @@ Draft, follows L1-L9.
 6. **Version.** SSU must read each library's version from its `VS_FIXEDFILEINFO`, found by walking the resource tree (L3). A missing or unreadable version is recorded as *unknown*, logged as a warning, and never compared as older.
 7. **Comparison.** Versions compare by their four numbers in order.
 8. **Display.** Versions are shown short, as in L4. The panel lists every file with its path, feature, full version and family label.
-9. **Per-game value.** The table shows one version per brand and feature; when copies differ it shows the oldest, marked (L5).
+9. **One line per folder.** A game with libraries in more than one folder must show one line per folder under the game, each with its own versions; actions on the game apply to every folder (L5).
 10. **Other tools' backups.** A DLSS Updater backup (`<name>.dlsss`) beside a library gives that library's original version (L6). Backups are never counted as libraries and never changed. A backup with no library beside it is logged (info).
 11. **Change tracking.** SSU must save each library's path, size, modification time and version, re-read a version only when size or time changed, and mark a game whose library went to a lower version or changed while SSU's upgrade was in place as *changed by game update* (L7).
 12. **Folder search recognition.** A searched folder is a game when it holds a catalogue library, with the game folder chosen as in L8.
@@ -71,15 +71,13 @@ Draft, follows L1-L9.
 2. Automated: a fixture game tree with libraries at depth 1 and 11, a duplicated copy and a link pointing outside the folder gives every copy and nothing outside (item 4).
 3. Automated: the version reader on real DLSS, FSR, XeSS and Streamline DLLs gives the versions in the survey (including DLSS 310.9.1.0, not the false `46863…` match); a truncated file and one without resources give *unknown* without crashing (items 6, 14). Run under sanitizers.
 4. Automated: version comparison and short display (items 7, 8).
-5. Automated: a fixture with differing copies shows the oldest, marked (item 9).
+5. Automated: a fixture game with libraries in two folders gives one game with two folder lines, each with its own versions (item 9).
 6. Automated: `.dlsss` beside a library gives the original version; a lone `.dlsss` is logged and ignored; neither file is modified (items 5, 10).
 7. Automated: changing a fixture library's time triggers a re-read; replacing it with a lower version marks the game *changed by game update* (item 11).
 8. Automated: folder search on fixtures: `common/<game>` chosen as the game folder; an extra folder with a top-level `.exe` is one game; one without is a folder of games (item 12).
-9. By hand on Daniel's machine: the Games table lists the 27 games with libraries, versions match the survey above, the DLSS Updater originals appear in tooltips, and *Show all games* lists the other launcher games (item 13). File modification times in the game folders are unchanged afterwards (item 5).
+9. By hand on Daniel's machine: the Games table lists the 27 games with libraries, versions match the survey above, the DLSS Updater originals appear in tooltips, Darktide shows two folder lines, and *Show all games* lists the other launcher games (item 13). File modification times in the game folders are unchanged afterwards (item 5).
 
 ## Open questions
-1. **L1-L9 as a whole:** agree, or change?
-2. **L6:** should SSU also use DLSS Updater's backups for *Undo* (backup spec), so your 19 already-upgraded games can be returned to their originals? Recommended yes: you'd otherwise need DLSS Updater to undo them.
-3. **L9:** seven library columns by default, or only DLSS / FSR / XeSS with frame generation and ray reconstruction in the panel? Recommended seven, hideable.
-4. **Native Linux games** may ship Linux DLSS (`libnvidia-ngx-dlss.so.*`). None of your games do. Leave out until a game needs it? Recommended yes.
-5. To measure when built: a cold-disk scan of a large library.
+None. Settled in round 2: L1-L9 agreed; L5 shows one line per folder instead of the oldest version; DLSS Updater backups are used by Undo (backup spec); seven library columns; native Linux DLSS left out.
+
+To measure when built: a cold-disk scan of a large library.
