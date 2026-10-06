@@ -23,6 +23,6 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 | Spec | Status |
 |---|---|
 | [01 Product overview](01-product-overview.md) | 🟢 Approved (round 10; built through follow-on specs) |
-| [02 Game discovery](02-game-discovery.md) | 🟡 Built (phase 1: core and ssu-scan; round 4; queued-update refinement approved, not built) |
+| [02 Game discovery](02-game-discovery.md) | 🟡 Built (phase 1: core and ssu-scan; round 4; queued-update refinement built) |
 | [03 Library detection and versioning](03-library-detection.md) | 🟡 Built (phase 1: core and ssu-scan; round 3) |
-| [04 Main window and settings](04-main-window.md) | 🟡 Built (phase 1; by-hand check partly complete; task-controls refinement built, by-hand check to do; queued-update refinement approved, not built) |
+| [04 Main window and settings](04-main-window.md) | 🟡 Built (phase 1; by-hand check partly complete; task-controls refinement built, by-hand check to do; queued-update refinement built, automated check passes) |

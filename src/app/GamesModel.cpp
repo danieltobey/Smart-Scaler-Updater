@@ -40,8 +40,8 @@ QList<const LibraryFile *> columnFiles(const GameLibraries &libs, const QString 
 
 QString statusText(const ScannedGame &s, bool checked)
 {
-    if (checked && s.game.installState == InstallState::Busy)
-        return u"Installing or updating"_s;
+    if (checked && s.game.installState != InstallState::Installed)
+        return installStateName(s.game.installState);
     if (std::ranges::any_of(s.libraries.files, [](const LibraryFile &f) { return f.wentDownFrom.has_value(); }))
         return u"Version went down"_s;
     if (s.libraries.changedByGameUpdate)

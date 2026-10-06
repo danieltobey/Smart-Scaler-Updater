@@ -91,6 +91,19 @@ Platform platformFromFolder(const QString &folder)
 
 } // namespace
 
+InstallState steamInstallState(const QString &stateFlags)
+{
+    // Steam's EAppState bits. Only these three describe a game Steam isn't
+    // working on; every other bit (downloading, staging, validating, paused,
+    // files missing, ...) and anything unreadable counts as busy.
+    constexpr qulonglong UpdateRequired = 2, FullyInstalled = 4, AppRunning = 64;
+    bool ok = false;
+    const qulonglong flags = stateFlags.toULongLong(&ok);
+    if (!ok || !(flags & FullyInstalled) || (flags & ~(UpdateRequired | FullyInstalled | AppRunning)))
+        return InstallState::Busy;
+    return (flags & UpdateRequired) ? InstallState::UpdatePending : InstallState::Installed;
+}
+
 QList<Game> SteamReader::read()
 {
     m_watch.clear();
@@ -171,9 +184,7 @@ void SteamReader::readLibrary(const QString &library, const SteamCompatTools &to
             qCWarning(lcDiscovery).noquote() << "Steam:" << g.name << "folder missing:" << g.folder;
             continue;
         }
-        // StateFlags 4 is "fully installed"; anything else means Steam is
-        // installing, updating or has an update waiting (spec 02 item 9).
-        g.installState = state->valueOf(u"StateFlags") == u"4" ? InstallState::Installed : InstallState::Busy;
+        g.installState = steamInstallState(state->valueOf(u"StateFlags"));
 
         // Definitely Windows: a Proton tool chosen for it, or a Proton prefix
         // (it has run under Proton). Otherwise the folder's programs decide.

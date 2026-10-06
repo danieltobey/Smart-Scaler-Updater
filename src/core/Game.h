@@ -29,8 +29,14 @@ enum class Platform {
 
 QString platformName(Platform platform);
 
-// Installing or updating: kept in memory only, never saved (spec 02 G6).
-enum class InstallState { Installed, Busy };
+// Install state: kept in memory only, never saved (spec 02 G6, R9).
+enum class InstallState {
+    Installed,
+    UpdatePending, // an update is queued; the launcher isn't working on it yet
+    Busy,          // the launcher is installing or updating it right now
+};
+
+QString installStateName(InstallState state);
 
 // One installed game (spec 02 G6).
 struct Game {

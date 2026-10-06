@@ -31,6 +31,16 @@ QString platformName(Platform platform)
     return {};
 }
 
+QString installStateName(InstallState state)
+{
+    switch (state) {
+    case InstallState::Installed: return u"Installed"_s;
+    case InstallState::UpdatePending: return u"Update pending"_s;
+    case InstallState::Busy: return u"Installing or updating"_s;
+    }
+    return {};
+}
+
 QString Game::launcherLabel() const
 {
     return alsoIn.isEmpty() ? launcherName(launcher) : u"Shared"_s;

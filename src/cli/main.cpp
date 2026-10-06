@@ -44,7 +44,7 @@ void print(const QList<ScannedGame> &rows, bool all, bool files)
         const QString launchers = g.alsoIn.isEmpty() ? g.launcherLabel()
                                                       : g.launcherLabel() + u" ("_s + g.launchersText() + u')';
         out() << g.name << "  [" << launchers << " | " << platformText(g)
-              << (g.installState == InstallState::Busy ? u" | installing or updating"_s : QString())
+              << (g.installState != InstallState::Installed ? u" | "_s + installStateName(g.installState).toLower() : QString())
               << (r.libraries.changedByGameUpdate ? u" | changed by game update"_s : QString()) << "]\n";
         out() << "    " << g.folder << "\n";
         for (const QString &folder : r.libraries.folders()) {

@@ -20,6 +20,8 @@ public:
     // `checked`: the install state is current (W4).
     void showGame(const ScannedGame &game, bool checked);
     QString folder() const { return m_folder; }
+    // The text of a fact row, e.g. fact(u"State:"); empty if there is none.
+    QString fact(const QString &label) const;
 
 Q_SIGNALS:
     void closeRequested();

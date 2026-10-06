@@ -98,10 +98,15 @@ private Q_SLOTS:
         QVERIFY(model.index(1, col(u"DLSS"_s)).data(Qt::ToolTipRole).toString().contains(u"Went down from 310.9.2"_s));
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
 
-        // Installing or updating comes first, but only when the state is current.
+        // Install state comes first, but only when it is current (spec 02 R9).
         games[1].game.installState = InstallState::Busy;
         model.setGames(games, true);
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Installing or updating"_s);
+        model.setGames(games, false);
+        QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
+        games[1].game.installState = InstallState::UpdatePending;
+        model.setGames(games, true);
+        QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Update pending"_s);
         model.setGames(games, false);
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
     }

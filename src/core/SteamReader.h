@@ -15,6 +15,10 @@ struct SteamCompatTools {
     static SteamCompatTools read(const QString &steamRoot);
 };
 
+// A manifest's StateFlags read as flags (spec 02 R9). Unrecognised or
+// incomplete states count as installing or updating.
+InstallState steamInstallState(const QString &stateFlags);
+
 // Steam games: libraryfolders.vdf -> every library -> appmanifest_*.acf.
 class SteamReader : public LauncherReader {
 public:

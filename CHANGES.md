@@ -40,12 +40,14 @@ Automated tests pass; a read-only scan of Daniel's machine was rendered offscree
 | Log tab: every message with time, type, source; type, source and text filters; Important area with Open game and Dismiss; unread mark on the tab; kept 30 days on disk | 🟡 |
 | Settings tab: Scan for games (Manual, Run now), extra game folders, compatibility mode; changes apply at once | 🟡 |
 
-## Approved refinements awaiting implementation
-
-- 2026-10-06: Daniel approved *Update pending* for queued Steam updates (`StateFlags` 6), distinct from active *Installing or updating*. Specs 02 R9 and 04 updated; code and additional verification are pending.
+## Update pending (2026-10-06, specs 02 R9 and 04)
+| Change | Status |
+|---|---|
+| Steam's `StateFlags` read as flags: a queued update shows *Update pending*, active work *Installing or updating*, anything unrecognised stays *Installing or updating*. Table, game panel and `ssu-scan` agree. Automated tests pass; on Daniel's machine the 5 games with a queued update show *Update pending* | 🟡 |
+| A game Steam marks as running (`StateFlags` 68, seen on MWR Multiplayer) no longer shows as installing | 🟡 |
 
 ## Task controls and compact Settings (2026-10-06)
 - Settings now configures inclusion with *Include Scan for games in Update All*, with no Run now button. Games has an arrow menu beside Update All to run the scan independently. The folder list is about three rows high; the empty Games message no longer mentions an unavailable preset.
 - Daniel checked first-launch Settings, game results, saved layout/results after restart, and Log messages. Responsiveness was inconclusive because scanning was fast; game-folder timestamp verification remains pending.
-- Source and fixture test updated by Codex without building (Flatpak can't run in its sandbox). Built and tested afterwards by Claude: builds cleanly, all 9 test suites pass. By-hand look at the new controls still to do. Queued-update distinction remains unimplemented.
+- Source and fixture test updated by Codex without building (Flatpak can't run in its sandbox). Built and tested afterwards by Claude: builds cleanly, all 9 test suites pass. By-hand look at the new controls still to do.
 - Timestamp check: no upscaler library in any Steam game folder changed since the app was first run; the files that did change are Steam's own (runtimes, Proton, game updates).

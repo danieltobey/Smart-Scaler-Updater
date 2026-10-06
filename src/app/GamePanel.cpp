@@ -91,9 +91,7 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
     m_facts->addRow(u"Platform:"_s, valueLabel(platformName(g.platform)));
     if (!g.compatTool.isEmpty())
         m_facts->addRow(u"Proton/Wine:"_s, valueLabel(g.compatTool));
-    const QString state = !checked ? u"Not checked since the last scan"_s
-                          : g.installState == InstallState::Busy ? u"Installing or updating"_s
-                                                                 : u"Installed"_s;
+    const QString state = checked ? installStateName(g.installState) : u"Not checked since the last scan"_s;
     m_facts->addRow(u"State:"_s, valueLabel(state));
 
     auto *folderRow = new QWidget;
@@ -136,6 +134,18 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
     m_files->expandAll();
     m_files->setVisible(!s.libraries.files.isEmpty());
     m_noFiles->setVisible(s.libraries.files.isEmpty());
+}
+
+QString GamePanel::fact(const QString &label) const
+{
+    for (int row = 0; row < m_facts->rowCount(); ++row) {
+        const auto *name = qobject_cast<QLabel *>(m_facts->itemAt(row, QFormLayout::LabelRole)->widget());
+        if (name && name->text() == label) {
+            if (const auto *value = qobject_cast<QLabel *>(m_facts->itemAt(row, QFormLayout::FieldRole)->widget()))
+                return value->text();
+        }
+    }
+    return {};
 }
 
 } // namespace ssu

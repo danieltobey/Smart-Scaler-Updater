@@ -1,6 +1,7 @@
 // The main window against the fixture home (spec 04 items 1, 2, 9-11, 16; verification 5).
 
 #include "AppSettings.h"
+#include "GamePanel.h"
 #include "GamesModel.h"
 #include "GamesTab.h"
 #include "Log.h"
@@ -74,7 +75,9 @@ private Q_SLOTS:
             QVERIFY(QFile::exists(m_paths.data + u"/last-scan.json"_s));
             QVERIFY(QFile::exists(m_paths.data + u"/libraries.json"_s));
             QCOMPARE(w.gamesModel()->index(1, GamesModel::statusColumn()).data().toString(),
-                     u"Installing or updating"_s); // Bravo, StateFlags 6
+                     u"Update pending"_s); // Bravo, StateFlags 6
+            w.gamesTab()->panel()->showGame(w.gamesModel()->games().at(1), true);
+            QCOMPARE(w.gamesTab()->panel()->fact(u"State:"_s), u"Update pending"_s);
             w.close();
         }
         {
@@ -85,6 +88,8 @@ private Q_SLOTS:
             QCOMPARE(shownGames(w), (QStringList{u"Alpha Strike"_s, u"Bravo Racing"_s}));
             QVERIFY(!w.gamesModel()->installStateChecked());
             QCOMPARE(w.gamesModel()->index(1, GamesModel::statusColumn()).data().toString(), QString());
+            w.gamesTab()->panel()->showGame(w.gamesModel()->games().at(1), false);
+            QCOMPARE(w.gamesTab()->panel()->fact(u"State:"_s), u"Not checked since the last scan"_s);
 
             // Update All runs only the tasks ticked Manual.
             w.settings()->setScanManual(false);
