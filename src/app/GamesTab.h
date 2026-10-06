@@ -2,6 +2,8 @@
 
 #include <QWidget>
 
+class QAction;
+class QToolButton;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -23,6 +25,8 @@ public:
 
     void setStatus(const QString &text);
     void setUpdateAllEnabled(bool enabled, const QString &toolTip = {});
+    void setScanRunning(bool running);
+    QAction *scanAction() const { return m_scanAction; }
     // Whether any scan result exists, for the placeholder line (W6).
     void setScanned(bool scanned);
     void saveState();
@@ -37,6 +41,7 @@ public:
 
 Q_SIGNALS:
     void updateAllRequested();
+    void runScanRequested();
     void openSettingsRequested();
 
 protected:
@@ -60,6 +65,8 @@ private:
     QLabel *m_placeholder;
     QLabel *m_status;
     QPushButton *m_updateAll;
+    QToolButton *m_taskMenu;
+    QAction *m_scanAction;
     QString m_panelFolder; // the game shown in the panel, kept across rescans
     bool m_scanned = false;
     bool m_fitColumns = false;

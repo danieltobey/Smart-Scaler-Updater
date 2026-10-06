@@ -46,10 +46,10 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, QWidget *parent)
 
     connect(m_games, &GamesTab::updateAllRequested, this, &MainWindow::updateAll);
     connect(m_games, &GamesTab::openSettingsRequested, this, [this] { m_tabs->setCurrentIndex(SettingsTabIndex); });
-    connect(m_settingsTab, &SettingsTab::runScanRequested, this, &MainWindow::runScan);
+    connect(m_games, &GamesTab::runScanRequested, this, &MainWindow::runScan);
     connect(m_logTab, &LogTab::openGameRequested, this, &MainWindow::openGame);
     connect(m_scanner, &ScanController::started, this, [this] {
-        m_settingsTab->setScanRunning(true);
+        m_games->setScanRunning(true);
         updateStatus();
     });
     connect(m_scanner, &ScanController::finished, this, &MainWindow::onScanFinished);
@@ -93,7 +93,7 @@ void MainWindow::onScanFinished(const LastScan &result)
     m_settingsChanged = false;
     m_gamesModel->setGames(result.games, true);
     m_games->setScanned(true);
-    m_settingsTab->setScanRunning(false);
+    m_games->setScanRunning(false);
     qCInfo(lcApp).noquote() << u"Scan finished: %1 games, %2 with upscaler libraries"_s.arg(result.games.size())
                                    .arg(m_gamesModel->gamesWithLibraries());
     updateStatus();
@@ -104,7 +104,7 @@ void MainWindow::updateStatus()
     const bool running = m_scanner->isRunning();
     const bool anyManual = m_settings->scanManual();
     m_games->setUpdateAllEnabled(!running && anyManual,
-                                 anyManual ? QString() : u"No task is ticked Manual in Settings"_s);
+                                 anyManual ? QString() : u"No tasks are included in Update All. Choose tasks in Settings, or run one from the arrow menu"_s);
     if (running) {
         m_games->setStatus(u"Scanning…"_s);
         return;

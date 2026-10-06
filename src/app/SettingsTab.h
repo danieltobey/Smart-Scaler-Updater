@@ -16,19 +16,12 @@ class SettingsTab : public QWidget {
 public:
     SettingsTab(AppSettings *settings, QWidget *parent = nullptr);
 
-    void setScanRunning(bool running);
-    QPushButton *runScanButton() const { return m_runScan; }
-
-Q_SIGNALS:
-    void runScanRequested();
-
 private:
     void addFolder();
     void removeFolder();
     void saveFolders();
 
     AppSettings *m_settings;
-    QPushButton *m_runScan;
     QListWidget *m_folders;
     QPushButton *m_remove;
 };

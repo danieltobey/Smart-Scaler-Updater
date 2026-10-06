@@ -1,6 +1,6 @@
 # 04 Main window and settings
 
-**Status:** 🟡 Built (phase 1, 2026-10-06). W1-W12 agreed by Daniel as proposed (round 1). Automated verification 1-5 passes; by-hand verification 6 awaits Daniel. Queued-update refinement approved 2026-10-06; implementation and verification 7 pending.
+**Status:** 🟡 Built (phase 1, 2026-10-06). W1-W12 agreed by Daniel as proposed (round 1). Automated verification 1-5 passes; by-hand verification 6 partly complete: Daniel confirmed launch, results, restart/layout persistence and Log; responsiveness and timestamp checks remain pending. Queued-update refinement approved 2026-10-06; implementation and verification 7 pending. Task-controls and compact Settings refinement implemented; build/runtime verification 8 pending.
 **Depends on:** spec 01 items 13-15, 17, 20-23 (window, tabs, permission, first launch); spec 02 (games, discovery settings); spec 03 L4, L5, L9 and items 8, 13 (what the table and panel show); D2, D7, D10, D11, D13.
 
 ## Summary
@@ -35,6 +35,13 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
 - **W11. Settings storage: `QSettings` in an INI file** in SSU's config folder (`~/.var/app/<app id>/config/` under Flatpak). Human-readable, standard, and it holds the window state from W7 too. Not a setting of its own.
 - **W12. Keep `ssu-scan`** as the command-line front end (D4: a CLI where nearly free; it already exists and has tests). It and the window share `ssucore`; the CLI keeps taking discovery options as arguments rather than reading the window's settings, so tests and scripts stay independent of the user's settings.
 
+## Task controls and compact Settings refinement (approved 2026-10-06)
+- Settings contains configuration only: replace *Manual* with *Include Scan for games in Update All* and remove *Run now*. Below Tasks: *Run the selected tasks with Update All on the Games tab.* Later tasks follow the same inclusion wording.
+- Games holds Update All and an adjacent arrow menu offering *Scan for games*. The menu action runs independently of inclusion. While scanning, disable both actions. When no task is included, disable Update All with an explanation but keep the individual-task menu available. Later built tasks join the menu.
+- First launch still opens Settings. The empty Games message is *No games scanned yet. Press Update All to find games.* It does not refer to an unbuilt preset.
+- Keep native theme spacing and compact groups; reduce the extra-folders list to about three text rows with scrolling and reduce the extra gap before Compatibility mode.
+- This supersedes the *Manual* label, *Run now* placement and first-launch placeholder in W5, W6 and W10. Implementation is present; build and runtime verification are pending.
+
 ## Required behaviour
 **Window**
 1. **Tabs.** One window with **Games**, **Log** and **Settings** tabs. First launch opens on Settings; later launches on Games (W7).
@@ -47,7 +54,7 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
 6. **Cells.** Library cells show the short version (spec 03 L4), the original in the tooltip when it differs, and a version that went down in the warning colour (W2).
 7. **Columns.** Every column but Game can be hidden from the header's right-click menu; sorting by any column, versions numerically.
 8. **Filter.** Typing in the filter box shows only games whose name contains the text (case-insensitive).
-9. **Update All** runs every task ticked Manual (phase 1: the scan), is disabled while it runs, and updates the status line (W5).
+9. **Update All** runs every task included in Update All (phase 1: the scan), is disabled while it runs, and updates the status line (W5).
 10. **Last scan.** The last scan's games are saved and shown at start, with the time of the scan (W4).
 11. **Empty table** shows the placeholder lines from W6.
 
@@ -103,6 +110,8 @@ Window state (W7, W2) is remembered, not a setting.
 5. Automated: before Update All, starting the window reads no fixture launcher record (item 2; checked with a fixture home whose records would be found).
 6. By hand on Daniel's machine: first launch opens on Settings with an empty Games table and the W6 line; Update All lists the 18 games with libraries with the versions from spec 03's by-hand check, Darktide with two folder lines, DLSS Updater originals in tooltips; the window stays responsive during the scan; restart shows the same list at once and opens on Games; hiding columns and sorting survive a restart; the Log tab shows the scan's messages; game folder modification times are unchanged (items 1-20). This also completes spec 03 verification 9 and spec 02 verification 7.
 7. Automated (queued-update refinement; pending): the table and panel show *Update pending* for a current queued-update state and *Installing or updating* for active work. Saved results show neither as a current state; the panel says *not checked since last scan*.
+
+8. Task controls refinement (pending): automated window test verifies the individual scan action runs when excluded from Update All, both actions disable during scanning, and the menu re-enables after completion. By hand: check compact Settings, labelled inclusion checkbox, arrow-menu discoverability and keyboard access, and scan status/results on Games.
 
 ## Open questions
 None. Settled in round 1 (2026-10-06), all as recommended: unbuilt controls left out (W1); Platform and Store in the panel only (W2); side pane (W3); last scan shown at start (W4); always reopen on Games (W7); log kept 30 days (W9); settings apply at once (W10); Status column kept in phase 1.

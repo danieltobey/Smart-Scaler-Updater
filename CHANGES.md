@@ -43,3 +43,8 @@ Automated tests pass; a read-only scan of Daniel's machine was rendered offscree
 ## Approved refinements awaiting implementation
 
 - 2026-10-06: Daniel approved *Update pending* for queued Steam updates (`StateFlags` 6), distinct from active *Installing or updating*. Specs 02 R9 and 04 updated; code and additional verification are pending.
+
+## Task controls and compact Settings (2026-10-06)
+- Settings now configures inclusion with *Include Scan for games in Update All*, with no Run now button. Games has an arrow menu beside Update All to run the scan independently. The folder list is about three rows high; the empty Games message no longer mentions an unavailable preset.
+- Daniel checked first-launch Settings, game results, saved layout/results after restart, and Log messages. Responsiveness was inconclusive because scanning was fast; game-folder timestamp verification remains pending.
+- Source and fixture test updated; build/runtime verification pending because Flatpak cannot run in the Codex sandbox and outside-sandbox execution is unavailable in this session. Queued-update distinction remains unimplemented.

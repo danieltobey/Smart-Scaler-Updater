@@ -10,6 +10,7 @@
 #include "ScanController.h"
 #include "TestSupport.h"
 
+#include <QAction>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -64,6 +65,7 @@ private Q_SLOTS:
             QSignalSpy finished(w.scanner(), &ScanController::finished);
             w.gamesTab()->updateAllButton()->click();
             QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled()); // disabled while it runs
+            QVERIFY(!w.gamesTab()->scanAction()->isEnabled());
             QVERIFY(finished.wait(10000));
             QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
             QCOMPARE(w.scanner()->scansStarted(), 1);
@@ -89,6 +91,15 @@ private Q_SLOTS:
             QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled());
             w.updateAll();
             QCOMPARE(w.scanner()->scansStarted(), 0);
+            // The individual task bypasses Update All inclusion, but is disabled while scanning.
+            QVERIFY(w.gamesTab()->scanAction()->isEnabled());
+            QSignalSpy finished(w.scanner(), &ScanController::finished);
+            w.gamesTab()->scanAction()->trigger();
+            QCOMPARE(w.scanner()->scansStarted(), 1);
+            QVERIFY(!w.gamesTab()->scanAction()->isEnabled());
+            QVERIFY(finished.wait(10000));
+            QVERIFY(w.gamesTab()->scanAction()->isEnabled());
+            QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled());
             w.settings()->setScanManual(true);
         }
         installLogHandler(nullptr);

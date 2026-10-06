@@ -40,9 +40,9 @@ public:
     ScanController *scanner() const { return m_scanner; }
     AppSettings *settings() const { return m_settings; }
 
-    // Update All (W5): runs every task ticked Manual (phase 1: the scan).
+    // Update All (W5): runs every included task (phase 1: the scan).
     void updateAll();
-    // Run now for Scan for games: runs whatever its boxes say.
+    // Individual Scan for games action: runs whatever its boxes say.
     void runScan();
 
 protected:

@@ -3,6 +3,7 @@
 #include "GamePanel.h"
 #include "GamesModel.h"
 
+#include <QAction>
 #include <QCheckBox>
 #include <QEvent>
 #include <QHBoxLayout>
@@ -13,6 +14,7 @@
 #include <QPushButton>
 #include <QShortcut>
 #include <QSplitter>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -91,7 +93,21 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
     m_updateAll = new QPushButton(QIcon::fromTheme(u"view-refresh"_s), u"Update All"_s);
     m_updateAll->setDefault(true);
     connect(m_updateAll, &QPushButton::clicked, this, &GamesTab::updateAllRequested);
-    bottom->addWidget(m_updateAll);
+    auto *actions = new QHBoxLayout;
+    actions->setSpacing(0);
+    actions->addWidget(m_updateAll);
+    m_taskMenu = new QToolButton;
+    m_taskMenu->setMinimumHeight(m_updateAll->sizeHint().height());
+    m_taskMenu->setArrowType(Qt::DownArrow);
+    m_taskMenu->setPopupMode(QToolButton::InstantPopup);
+    m_taskMenu->setToolTip(u"Run an individual task"_s);
+    m_taskMenu->setAccessibleName(u"Run an individual task"_s);
+    auto *menu = new QMenu(m_taskMenu);
+    m_scanAction = menu->addAction(u"Scan for games"_s);
+    connect(m_scanAction, &QAction::triggered, this, &GamesTab::runScanRequested);
+    m_taskMenu->setMenu(menu);
+    actions->addWidget(m_taskMenu);
+    bottom->addLayout(actions);
     layout->addLayout(bottom);
 
     connect(m_view->selectionModel(), &QItemSelectionModel::currentRowChanged, this,
@@ -120,6 +136,12 @@ void GamesTab::setUpdateAllEnabled(bool enabled, const QString &toolTip)
     m_updateAll->setToolTip(toolTip);
 }
 
+void GamesTab::setScanRunning(bool running)
+{
+    m_taskMenu->setEnabled(!running);
+    m_scanAction->setEnabled(!running);
+}
+
 void GamesTab::setScanned(bool scanned)
 {
     m_scanned = scanned;
@@ -131,8 +153,7 @@ void GamesTab::updatePlaceholder()
     const bool empty = m_proxy->rowCount() == 0;
     QString text;
     if (!m_scanned)
-        text = u"No games scanned yet. Press <b>Update All</b> to look for games, or choose an update preset in "
-               "<a href=\"settings\">Settings</a>."_s;
+        text = u"No games scanned yet. Press <b>Update All</b> to find games."_s;
     else if (!m_filter->text().isEmpty())
         text = u"No game names contain “%1”."_s.arg(m_filter->text().toHtmlEscaped());
     else if (!m_proxy->showAll())

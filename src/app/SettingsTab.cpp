@@ -3,7 +3,7 @@
 
 #include <QCheckBox>
 #include <QFileDialog>
-#include <QGridLayout>
+#include <QFontMetrics>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -44,21 +44,13 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
 
     // Tasks: one row per task (W10). Automatic arrives with the background service spec.
     auto *tasks = new QGroupBox(u"Tasks"_s);
-    auto *grid = new QGridLayout(tasks);
-    grid->addWidget(new QLabel(u"<b>Task</b>"_s), 0, 0);
-    auto *manualHeader = new QLabel(u"<b>Manual</b>"_s);
-    manualHeader->setToolTip(u"Run by Update All"_s);
-    grid->addWidget(manualHeader, 0, 1, Qt::AlignHCenter);
-    grid->addWidget(new QLabel(u"Scan for games"_s), 1, 0);
-    auto *manual = new QCheckBox;
+    auto *tasksLayout = new QVBoxLayout(tasks);
+    auto *manual = new QCheckBox(u"Include Scan for games in Update All"_s);
     manual->setToolTip(u"Update All scans for games and their upscaler libraries"_s);
     manual->setChecked(m_settings->scanManual());
     connect(manual, &QCheckBox::toggled, m_settings, &AppSettings::setScanManual);
-    grid->addWidget(manual, 1, 1, Qt::AlignHCenter);
-    m_runScan = new QPushButton(QIcon::fromTheme(u"media-playback-start"_s), u"Run now"_s);
-    connect(m_runScan, &QPushButton::clicked, this, &SettingsTab::runScanRequested);
-    grid->addWidget(m_runScan, 1, 2);
-    grid->setColumnStretch(3, 1);
+    tasksLayout->addWidget(manual);
+    tasksLayout->addWidget(explanation(u"Run the selected tasks with Update All on the Games tab."_s));
     layout->addWidget(tasks);
 
     // Games (spec 02 items 12-13).
@@ -68,7 +60,7 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     auto *foldersRow = new QHBoxLayout;
     m_folders = new QListWidget;
     m_folders->addItems(m_settings->extraFolders());
-    m_folders->setMaximumHeight(120);
+    m_folders->setFixedHeight(3 * (m_folders->fontMetrics().height() + 4) + 2 * m_folders->frameWidth());
     foldersRow->addWidget(m_folders, 1);
     auto *buttons = new QVBoxLayout;
     auto *add = new QPushButton(QIcon::fromTheme(u"list-add"_s), u"Add…"_s);
@@ -86,7 +78,7 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     m_remove->setEnabled(false);
     connect(m_folders, &QListWidget::currentRowChanged, this, [this](int row) { m_remove->setEnabled(row >= 0); });
 
-    gamesLayout->addSpacing(8);
+    gamesLayout->addSpacing(4);
     auto *compat = new QCheckBox(u"Compatibility mode"_s);
     compat->setChecked(m_settings->compatibilityMode());
     connect(compat, &QCheckBox::toggled, m_settings, &AppSettings::setCompatibilityMode);
@@ -97,11 +89,6 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     layout->addWidget(games);
 
     layout->addStretch(1);
-}
-
-void SettingsTab::setScanRunning(bool running)
-{
-    m_runScan->setEnabled(!running);
 }
 
 void SettingsTab::addFolder()
