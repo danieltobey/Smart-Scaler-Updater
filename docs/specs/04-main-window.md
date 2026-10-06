@@ -1,0 +1,105 @@
+# 04 Main window and settings
+
+**Status:** 📝 Draft (2026-10-05, round 1). Proposals W1-W12 are recommendations awaiting Daniel.
+**Depends on:** spec 01 items 13-15, 17, 20-23 (window, tabs, permission, first launch); spec 02 (games, discovery settings); spec 03 L4, L5, L9 and items 8, 13 (what the table and panel show); D2, D7, D10, D11, D13.
+
+## Summary
+SSU's one window, with the **Games**, **Log** and **Settings** tabs from spec 01. The Games tab shows the scanned games in a table with one hideable column per library kind, and a game panel beside it. The Log tab lists every message with filters and an *Important* area at the top. The Settings tab holds the update preset, the tasks and every other setting. The window replaces `ssu-scan` as the way to see what SSU found.
+
+## Scope
+In: the window, its three tabs, the game panel, the Settings layout and storage, the log's model and storage, remembering what was last scanned, the permission gate (spec 01 item 13) in the app.
+Out (and why): the tray icon, run options and scheduling of automatic tasks (background service spec: they only make sense once SSU can run without its window); what upgrade, download, anti-cheat and undo controls *do* (their own specs; this spec only reserves their place, W1); notifications (background service spec); Game Mode / controller UI (spec 01: desktop only for now).
+
+## Proposals
+- **W1. Build in phases; show only controls that work.** Phase 1 builds the window around what exists today: scanning, the Games table, the game panel's facts, the Log tab, and the settings that already have an effect (the *Scan for games* task, extra game folders, compatibility mode, watch searched folders, library columns, show all games). Each later spec adds its own controls to the window as it is built (preset entries, other tasks, method, pin, undo, sources, anti-cheat, GPU-aware). Controls for unbuilt features are **left out, not greyed out**: a disabled button the user can't use is something to wonder about (D2), and greyed-out placeholders would mislead anyone testing the window. The layout below is the full one, so later specs slot in without rearranging it.
+- **W2. Games table: a tree with one top-level row per game** (spec 03 L5). Columns, left to right: **Game**, **Launcher** (the launcher, or *Shared* with the list in its tooltip, spec 02 R5), the seven library columns (**DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **FSR FG**, **XeSS**, **XeSS FG**, spec 03 L9), **Status** (empty, or *Installing or updating*, *Version went down*, later *Upgrade available*, *Skipped: anti-cheat*, …). A game with libraries in several folders (Darktide) gets one child row per folder, each showing its folder (relative to the game folder) in the Game column and its versions in the library columns; the game's own row shows the highest version of each column. Such games start expanded. *Platform* and *Store* are in the panel, not the table, to keep it narrow; they can be added as hidden-by-default columns if Daniel wants them.
+  - Library cells: the short version (L4), the original version in the tooltip when it differs (*Original: 310.6.0, from DLSS Updater's backup*). A version that went down (spec 03 L7) is shown in the warning colour of the desktop theme, with the reason in the tooltip.
+  - Sorting by clicking any column header (versions sort numerically, empty last); default sort by Game. A **filter box** above the table narrows rows by game name as you type. Right-click on the header lists every column with a tick box to show or hide it (the Qt/KDE convention; the Game column can't be hidden). Column widths, order, visibility and sort are remembered.
+  - Above the table, right-aligned: **Show all games** (spec 03 item 13). Below it: **Update All**, and to its left a one-line status (*Last scanned 14:32, 18 games with libraries* or *Scanning…*).
+- **W3. The game panel is a side pane, not a dialog.** Selecting a game opens its panel to the right of the table (a splitter, so the user can widen it); selecting another game switches it; a close button or Esc hides it. A dialog would cover the table and need closing before looking at the next game. Phase 1 contents (read-only facts): name, launcher(s), store and store ID, platform, Proton/Wine build, install state, folder (with **Open folder**), and every library file: path relative to the game folder, feature, full version, family label, original version and where it came from (spec 03 item 8). Later specs add the per-game settings (method, version/pin, upgrade on/off, anti-cheat override, DLSS preset, **Undo this game**) in a *Settings for this game* group under the facts.
+- **W4. Remember the last scan.** SSU saves the game list after each scan (beside the library records it already saves, spec 03 L7), and on start shows it at once with *Last scanned* in the status line. Without this, a *Manual only* user would see an empty table every time they open SSU until they press Update All, which is work for nothing (D2). Showing saved results reads no game folder, so it stays within D13. Install state is not saved (spec 02 item 8); a game shown from the saved list is *not checked since last scan* until the next scan, which is said in the panel, not the table.
+- **W5. Update All in phase 1 runs *Scan for games*** (the only task built), plus re-reading library versions (part of the scan, spec 03 L7). It is disabled while a scan runs, and the scan runs off the GUI thread so the window stays responsive. Pressing it is the permission for that run (spec 01 item 13). As each later task is built it joins Update All.
+- **W6. Before the first scan the Games table shows one centred line**: *No games scanned yet. Press Update All to look for games, or choose an update preset in Settings.* (with *Settings* a link to that tab). This is the empty table's placeholder, not a banner, so it doesn't conflict with spec 01's "no banner or wizard". After a scan that finds nothing with libraries: *No games with upscaler libraries found. Show all games lists every game found.*
+- **W7. Tabs and first launch.** The window opens on Settings the first time (spec 01 item 23) and on Games every time after (spec 01: Games is the default tab). The last-used tab is not remembered: Games is where the useful information is. Window size and position, splitter position and panel open/closed are remembered.
+- **W8. The Log tab: a table of messages, newest first.** Columns: **Time**, **Type** (icon and word: info, notification, warning, error), **Source** (a game's name, *All games*, or the feature: *Scan*, *Libraries*, later *Downloads*, *Upgrade*, …), **Message**. Above it: a **Type** filter (tick boxes, all ticked), a **Source** filter (dropdown: *All*, each feature, each game with messages) and a text filter. **Important** messages (spec 01 item 20) also appear in a separate area above the filters, one row each with its buttons (e.g. *Open game*), and stay there until they no longer apply (the error is fixed, the update finishes) or the user dismisses them. The tab title shows a warning or error icon while there are unread warnings or errors; opening the tab marks them read.
+  - Every `ssucore` message that today goes to the Qt logging categories (`lcDiscovery`, `lcLibraries`) reaches the Log tab through one log model, so `ssu-scan` keeps printing them and the window shows the same ones. Debug messages are not shown in the tab.
+- **W9. The log is kept for 30 days, on disk.** One JSON-lines file in SSU's data folder, read at start, trimmed of entries older than 30 days. Restarting SSU (or it crashing) must not lose what it did. 30 days covers "what did SSU do to this game last week" without the file growing without limit; a fixed number, not a setting (D2).
+- **W10. Settings tab: one scrolling page of groups, in this order** (spec 01 order, extended with spec 02's settings):
+  1. **Update preset** (dropdown; later phases).
+  2. **Tasks**: a grid, one row per task: name, **Automatic** box and frequency, **Manual** box, **Run now**. Phase 1: only *Scan for games*, with Automatic unavailable until the background service spec (so phase 1 shows only Manual and Run now for it, per W1).
+  3. **Run options** (background service spec).
+  4. **Games**: *Extra game folders* (a list with **Add…** and **Remove**; Add opens the KDE folder picker), *Compatibility mode*, *Watch searched folders* (enabled only when *Scan for games* is automatic on *When something changes*, so it arrives with the service spec), each with a one-line explanation under it.
+  5. **Upscaler library sources**, **Anti-cheat**, **GPU-aware**, **Notifications**, **Undo everything** (their specs).
+  Changes apply at once, no OK or Apply button (KDE's System Settings has one; SSU has nothing a user would want to try and cancel, and one less click, D2). A changed discovery setting takes effect at the next scan, and the status line says *Settings changed: Update All to rescan* until then.
+- **W11. Settings storage: `QSettings` in an INI file** in SSU's config folder (`~/.var/app/<app id>/config/` under Flatpak). Human-readable, standard, and it holds the window state from W7 too. Not a setting of its own.
+- **W12. Keep `ssu-scan`** as the command-line front end (D4: a CLI where nearly free; it already exists and has tests). It and the window share `ssucore`; the CLI keeps taking discovery options as arguments rather than reading the window's settings, so tests and scripts stay independent of the user's settings.
+
+## Required behaviour
+Draft: to finalise once W1-W12 are agreed.
+
+**Window**
+1. **Tabs.** One window with **Games**, **Log** and **Settings** tabs. First launch opens on Settings; later launches on Games (W7).
+2. **Permission.** The window must not read any game folder or launcher record until the user presses Update All or Run now, or makes a task automatic (spec 01 item 13). Showing the saved last scan (W4) is allowed.
+3. **Responsive.** Scanning must not block the window: the window keeps redrawing and stays usable while a scan runs (W5).
+4. **Window state.** Size, position, splitter, panel open/closed, column widths, order, visibility and sort are remembered across restarts (W2, W7).
+
+**Games tab**
+5. **Table.** Games as in W2: one top-level row per game, one child row per library folder when there are several, columns Game, Launcher, seven library columns, Status. Only games with a catalogue library unless *Show all games* is on (spec 03 item 13).
+6. **Cells.** Library cells show the short version (spec 03 L4), the original in the tooltip when it differs, and a version that went down in the warning colour (W2).
+7. **Columns.** Every column but Game can be hidden from the header's right-click menu; sorting by any column, versions numerically.
+8. **Filter.** Typing in the filter box shows only games whose name contains the text (case-insensitive).
+9. **Update All** runs every task ticked Manual (phase 1: the scan), is disabled while it runs, and updates the status line (W5).
+10. **Last scan.** The last scan's games are saved and shown at start, with the time of the scan (W4).
+11. **Empty table** shows the placeholder lines from W6.
+
+**Game panel**
+12. **Panel.** Selecting a game shows its panel beside the table with the facts and file list from W3, and **Open folder** opens the game folder in the file manager.
+
+**Log tab**
+13. **Messages.** Every message `ssucore` logs (info and above) appears in the Log tab with time, type, source and text (W8).
+14. **Filters.** Type, source and text filters as in W8.
+15. **Important area.** Important messages appear above the filters until they no longer apply or are dismissed.
+16. **Unread mark.** The tab shows a mark while there are unread warnings or errors; opening the tab clears it.
+17. **Kept 30 days.** The log survives restarts and drops entries older than 30 days (W9).
+
+**Settings tab**
+18. **Layout** as in W10, with only working controls shown (W1).
+19. **Discovery settings.** Extra game folders, compatibility mode and watch searched folders change what the next scan does (spec 02 items 12-14).
+20. **Applies at once.** No OK/Apply; changes are saved immediately (W10, W11).
+
+## Settings
+| Setting | Values | Default |
+|---|---|---|
+| Show all games (Games tab) | on / off | off (spec 03) |
+| Library columns, Launcher, Status | shown / hidden each | all shown |
+| Extra game folders | list of folders | empty (spec 02) |
+| Compatibility mode | on / off | off (spec 02) |
+| Watch searched folders | on / off | off (spec 02) |
+| Scan for games: Manual | on / off | on (spec 01) |
+
+Window state (W7, W2) is remembered, not a setting.
+
+## Design notes
+- Qt Widgets (D10): `QTabWidget`; Games tab is a `QTreeView` over a `QAbstractItemModel` of games with a `QSortFilterProxyModel` for sorting, filtering and *Show all games*; game panel in a `QSplitter`. Log tab is a `QTableView` over a log model with its own proxy. No custom styling: Breeze, following the system's light or dark theme.
+- Scans run on a worker thread (`QtConcurrent::run` or a `QThread` owning `Discovery`), results handed back by signal, so `Discovery` is never touched from two threads at once.
+- Log model: a Qt message handler installed by the app turns `qCInfo/qCWarning/qCCritical` from `ssucore` categories into log entries (time, type, source from the category, text). Game-specific messages need the game as source: `ssucore` adds it as a structured field rather than in the text (small change to the core's logging, done in phase 1). Important flag is set by the code that logs, through the same field.
+- Saved last scan: a JSON file beside `LibraryStore`'s, holding the merged `Game` list without install state.
+- App ID, icon and `.desktop` file are the packaging spec's; phase 1 runs from the build folder with a placeholder name *Smart Scaler Updater*.
+
+## Verification
+1. Automated: the games model gives one row per game, child rows per folder, the highest version on the game row, and empty library cells for games without that library (items 5-6), from fixture scan results.
+2. Automated: the proxy hides games without libraries unless *Show all games* is on, filters by name, and sorts versions numerically (items 5, 7, 8).
+3. Automated: the log model receives `ssucore` warnings with type and source; entries older than 30 days are dropped on load (items 13, 17).
+4. Automated: saved last scan round-trips without install state (item 10).
+5. Automated: before Update All, starting the window reads no fixture launcher record (item 2; checked with a fixture home whose records would be found).
+6. By hand on Daniel's machine: first launch opens on Settings with an empty Games table and the W6 line; Update All lists the 18 games with libraries with the versions from spec 03's by-hand check, Darktide with two folder lines, DLSS Updater originals in tooltips; the window stays responsive during the scan; restart shows the same list at once and opens on Games; hiding columns and sorting survive a restart; the Log tab shows the scan's messages; game folder modification times are unchanged (items 1-20). This also completes spec 03 verification 9 and spec 02 verification 7.
+
+## Open questions
+1. W1: leave out controls for unbuilt features (recommended), or show them greyed out?
+2. W2: Platform and Store columns: panel only (recommended), or hidden-by-default columns?
+3. W3: side pane (recommended), or a dialog / a page replacing the table?
+4. W4: show the last scan at start (recommended), or start empty each time?
+5. W7: always reopen on Games (recommended), or remember the last tab?
+6. W9: 30 days of log kept (recommended), or a different length?
+7. W10: settings apply at once with no OK/Apply (recommended)?
+8. Is the Games table's *Status* column worth having in phase 1, when its only values are *Installing or updating* and *Version went down*? Recommended yes: those two matter (don't touch the game; something reverted it) and later specs fill it further.
