@@ -4,6 +4,7 @@
 
 #include <QByteArrayView>
 #include <QString>
+#include <functional>
 #include <optional>
 
 namespace ssu {
@@ -18,6 +19,11 @@ struct PeVersionResult {
 };
 
 PeVersionResult readPeVersion(QByteArrayView image);
+// Reads `length` bytes at `offset` into `out`; false when it can't.
+using PeRead = std::function<bool(qint64 offset, char *out, qint64 length)>;
+// The same walk over a file of `size` bytes read piece by piece, e.g. with
+// ranged downloads (spec 06 design notes): only the parts needed are read.
+PeVersionResult readPeVersion(const PeRead &read, qint64 size);
 // Opens the file read-only and reads only the parts it needs.
 PeVersionResult readPeVersionFile(const QString &path);
 

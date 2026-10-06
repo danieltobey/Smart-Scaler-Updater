@@ -24,6 +24,7 @@ class Reader {
 public:
     explicit Reader(QByteArrayView data) : m_data(data), m_size(data.size()) {}
     explicit Reader(QFile *file) : m_file(file), m_size(file->size()) {}
+    Reader(const PeRead *read, qint64 size) : m_read(read), m_size(size) {}
 
     bool u16(qint64 offset, quint16 &out) const
     {
@@ -49,6 +50,8 @@ private:
     {
         if (offset < 0 || offset + length > m_size)
             return false;
+        if (m_read)
+            return (*m_read)(offset, reinterpret_cast<char *>(out), length);
         if (!m_file) {
             std::memcpy(out, m_data.data() + offset, size_t(length));
             return true;
@@ -58,6 +61,7 @@ private:
 
     QByteArrayView m_data;
     QFile *m_file = nullptr;
+    const PeRead *m_read = nullptr;
     qint64 m_size = 0;
 };
 
@@ -309,6 +313,11 @@ std::optional<PeSignatureLayout> readSignatureLayout(const Reader &r, QString &e
 PeVersionResult readPeVersion(QByteArrayView image)
 {
     return readVersion(Reader(image));
+}
+
+PeVersionResult readPeVersion(const PeRead &read, qint64 size)
+{
+    return readVersion(Reader(&read, size));
 }
 
 PeVersionResult readPeVersionFile(const QString &path)

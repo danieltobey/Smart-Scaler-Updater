@@ -15,6 +15,7 @@ qt_add_library(ssucore STATIC
     PeVersion.cpp PeVersion.h
     Scan.cpp Scan.h
     SteamReader.cpp SteamReader.h
+    VendorVersions.cpp VendorVersions.h
     Version.cpp Version.h
 )
 qt_add_resources(ssucore catalogue

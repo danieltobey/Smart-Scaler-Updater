@@ -50,6 +50,7 @@ struct HttpReply {
     QByteArray etag;
     QString error;      // network error, when status is 0
     bool rateLimited = false;
+    qint64 totalSize = -1; // for getRange(): the whole file's size, when known
 };
 class Http {
 public:
@@ -58,9 +59,20 @@ public:
     virtual HttpReply get(const QUrl &url, const QByteArray &etag = {}) = 0;
     // Writes the body to `out`, reporting each block received.
     virtual HttpReply download(const QUrl &url, QIODevice *out, const std::function<void(qint64)> &received) = 0;
+    // Part of a file: `length` bytes from `from` (HTTP 206, or 200 with the
+    // whole file from a server that ignores ranges). Not a GitHub API call,
+    // so it doesn't count against the API's limit (spec 06 design notes).
+    virtual HttpReply getRange(const QUrl &url, qint64 from, qint64 length);
 };
 // Over the network: HTTPS only, gives up after 30 s without data (S9).
 std::unique_ptr<Http> makeNetworkHttp();
+
+// Addresses of GitHub's API and of a file in a repository at a tag or commit.
+QUrl githubApiUrl(const QString &repository, const QString &path,
+                  const QList<std::pair<QString, QString>> &query = {});
+QUrl githubRawUrl(const QString &repository, const QString &ref, const QString &path);
+// A library's name for messages: "DLSS frame generation 310.9.1".
+QString describeLibrary(const QString &name, const std::optional<Version> &version);
 
 // The checks a downloaded file must pass before it is kept (S4, items 4-6).
 // Returns the file's version, or nothing and why.
