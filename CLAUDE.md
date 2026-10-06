@@ -46,7 +46,7 @@ Applies to all work under `~/Documents/SSU`.
 | `tests/` | QtTest tests. Fixtures in `tests/fixtures/`, recorded GitHub responses in `tests/fixtures/github/`; real DLLs copied (and a few downloaded from the SDKs) by `tests/fetch-real-dlls.sh` into a git-ignored folder. Tests never use the network |
 | `data/catalogue.json` | The built-in catalogue of known upscaler libraries (spec 03 L1) |
 | `data/authenticode-roots.pem` | The only root certificates trusted for vendor signatures (spec 05 S4.2) |
-| `build.sh` | `./build.sh debug` or `./build.sh asan` builds and runs the tests inside the SDK (`flatpak run`). Run the window: `flatpak run --filesystem=home --socket=wayland --socket=fallback-x11 --share=ipc --device=dri --command=build-debug/src/app/ssu org.kde.Sdk//6.11` from the repo |
+| `build.sh` | `./build.sh debug` or `./build.sh asan` builds and runs the tests inside the SDK (`flatpak run`). Run the window: `flatpak run --filesystem=home --socket=wayland --socket=fallback-x11 --share=ipc --share=network --device=dri --command=build-debug/src/app/ssu org.kde.Sdk//6.11` from the repo |
 
 ## Pitfalls learned
 
