@@ -33,7 +33,7 @@ Automated tests pass; a read-only scan of Daniel's machine was rendered offscree
 |---|---|
 | `ssu`: one window with Games, Log and Settings tabs; first launch opens on Settings, later ones on Games | ✅ |
 | Nothing is read until Update All (or the arrow menu's Scan for games); the last scan is saved and shown at start | ✅ |
-| Games table: one row per game, one line per library folder, seven library columns, Status; numeric version sort, name filter, Show all games, hideable columns; layout remembered | ✅ |
+| Games table: one row per game, one line per library folder, seven library columns, Status; numeric version sort, name filter, hideable columns; layout remembered | ✅ |
 | Version that went down: warning colour, tooltip, Status *Version went down*, Important log message | ✅ |
 | Game panel beside the table: facts, Open folder, library files by folder | ✅ |
 | Scan runs off the GUI thread; Update All disabled while it runs | ✅ |
@@ -65,3 +65,10 @@ Automated tests pass, also under sanitizers. A real pass from the command line a
 | `ssu-scan --download <dir>`: runs a pass from the command line | 🟡 |
 | First real pass on Daniel's machine: 9 files, 291 MB, 7 GitHub requests, all checks passed; second pass: 3 requests, nothing downloaded | ✅ |
 | Found: Enshrouded's DLSS and Darktide's DLSS frame generation are NVIDIA's development builds (put there by DLSS Updater); proposed for the upgrade spec | — |
+
+## Games list and Settings wording (2026-10-06, Daniel's requests)
+| Change | Status |
+|---|---|
+| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered | 🟡 |
+| *Show all games* removed: the table lists only games with an upscaler library | 🟡 |
+| Shorter explanations under *Extra game folders* and *Compatibility mode* | 🟡 |

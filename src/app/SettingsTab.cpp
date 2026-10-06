@@ -79,8 +79,7 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     foldersRow->addLayout(buttons);
     gamesLayout->addLayout(foldersRow);
     gamesLayout->addWidget(explanation(
-        u"Folders where you keep games no launcher knows about. Each folder inside one that holds an upscaler "
-        "library is listed as a game."_s));
+        u"Choose the folder that contains a game or games. SSU will search all subfolders."_s));
     m_remove->setEnabled(false);
     connect(m_folders, &QListWidget::currentRowChanged, this, [this](int row) { m_remove->setEnabled(row >= 0); });
 
@@ -90,8 +89,7 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     connect(compat, &QCheckBox::toggled, m_settings, &AppSettings::setCompatibilityMode);
     gamesLayout->addWidget(compat);
     gamesLayout->addWidget(explanation(
-        u"Also look through Steam's and Heroic's game folders and ~/Games for games the launchers don't list. "
-        "Only needed if a game is missing."_s));
+        u"Searches Steam's and Heroic's game folders, and the ~/Games folder. Only use if a game is missing."_s));
     layout->addWidget(games);
 
     layout->addStretch(1);

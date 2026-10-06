@@ -26,16 +26,6 @@ void AppSettings::setLaunched()
     m_settings.setValue(u"window/launched"_s, true);
 }
 
-bool AppSettings::showAllGames() const
-{
-    return m_settings.value(u"games/showAll"_s, false).toBool();
-}
-
-void AppSettings::setShowAllGames(bool on)
-{
-    m_settings.setValue(u"games/showAll"_s, on);
-}
-
 QStringList AppSettings::extraFolders() const
 {
     return m_settings.value(u"discovery/extraFolders"_s).toStringList();

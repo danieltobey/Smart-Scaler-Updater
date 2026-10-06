@@ -19,6 +19,7 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTabWidget>
+#include <QToolButton>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTreeView>
@@ -154,6 +155,24 @@ private Q_SLOTS:
             w.settings()->setDownloadManual(true);
         }
         installLogHandler(nullptr);
+    }
+
+    // W2: Collapse all / Expand all hides the folder lines, and is remembered.
+    void expandToggle()
+    {
+        LogModel log(m_dir.filePath(u"data/log4.jsonl"_s));
+        {
+            MainWindow w(m_paths, &log, offline());
+            QToolButton *button = w.gamesTab()->expandButton();
+            QCOMPARE(button->text(), u"Collapse all"_s); // starts expanded
+            button->click();
+            QCOMPARE(button->text(), u"Expand all"_s);
+            w.close();
+        }
+        MainWindow w(m_paths, &log, offline());
+        QCOMPARE(w.gamesTab()->expandButton()->text(), u"Expand all"_s);
+        w.gamesTab()->expandButton()->click();
+        w.close();
     }
 
     // Spec 05 item 12: the game panel shows the newest stored version beside a

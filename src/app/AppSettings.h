@@ -19,9 +19,6 @@ public:
     bool firstLaunch() const;
     void setLaunched();
 
-    bool showAllGames() const;
-    void setShowAllGames(bool on);
-
     // Discovery settings (spec 02 items 12-13): changing one emits discoveryChanged.
     QStringList extraFolders() const;
     void setExtraFolders(const QStringList &folders);

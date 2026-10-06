@@ -111,7 +111,7 @@ private Q_SLOTS:
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
     }
 
-    // Items 5, 7, 8 (verification 2): show all games, name filter, numeric version sort.
+    // Items 5, 7, 8 (verification 2): only games with libraries, name filter, numeric version sort.
     void proxy()
     {
         GamesModel model;
@@ -127,19 +127,16 @@ private Q_SLOTS:
         proxy.sort(GamesModel::GameColumn, Qt::AscendingOrder);
         QCOMPARE(names(), (QStringList{u"Alpha"_s, u"Delta"_s, u"Echo"_s})); // Bravo has no library
         QCOMPARE(proxy.rowCount(proxy.index(1, 0)), 2);                       // Delta's folder lines stay
-        proxy.setShowAll(true);
-        QCOMPARE(names(), (QStringList{u"Alpha"_s, u"Bravo"_s, u"Delta"_s, u"Echo"_s}));
 
         // Numerically: 3.7.20 < 310.9.1 < 310.10.0 (as text 310.10 would come first); empty last both ways.
         proxy.sort(col(u"DLSS"_s), Qt::AscendingOrder);
-        QCOMPARE(names(), (QStringList{u"Echo"_s, u"Alpha"_s, u"Delta"_s, u"Bravo"_s}));
+        QCOMPARE(names(), (QStringList{u"Echo"_s, u"Alpha"_s, u"Delta"_s}));
         proxy.sort(col(u"DLSS"_s), Qt::DescendingOrder);
-        QCOMPARE(names(), (QStringList{u"Delta"_s, u"Alpha"_s, u"Echo"_s, u"Bravo"_s}));
+        QCOMPARE(names(), (QStringList{u"Delta"_s, u"Alpha"_s, u"Echo"_s}));
 
         proxy.setNameFilter(u"ELT"_s); // case-insensitive
         QCOMPARE(names(), QStringList{u"Delta"_s});
         proxy.setNameFilter({});
-        proxy.setShowAll(false);
         QCOMPARE(proxy.rowCount(), 3);
     }
 };

@@ -34,7 +34,7 @@ Out (and why): downloading libraries and knowing the newest version (library sou
   - In the default places (compatibility mode), the game is the folder directly under the searched place (`steamapps/common/<game>`, `~/Games/<game>`), never the deep folder the DLL sits in.
   - For an extra game folder: if it has an `.exe` at its top level, it is one game; otherwise each folder directly under it that holds a library is a game. This covers both "one game's folder" and "a folder of games" without asking the user which it is.
   - The game's name is the folder's name.
-- **L9. What the Games table shows** (spec 02 hand-off). The table lists only games with at least one catalogue library; a *Show all games* switch above the table lists the rest too (empty library columns). Library columns, each hideable: **DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **FSR FG**, **XeSS**, **XeSS FG**, each the version found (L4, L5), with the original version in its tooltip when it differs. Streamline, XeLL and shown-only items appear only in the panel. Recommended because one column per brand would hide that frame generation is often on an older version than super resolution.
+- **L9. What the Games table shows** (spec 02 hand-off). The table lists only games with at least one catalogue library. *(A Show all games switch listing the rest was built and removed on 2026-10-06 at Daniel's request, spec 04 W2; `ssu-scan --all` lists them.)* Library columns, each hideable: **DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **FSR FG**, **XeSS**, **XeSS FG**, each the version found (L4, L5), with the original version in its tooltip when it differs. Streamline, XeLL and shown-only items appear only in the panel. Recommended because one column per brand would hide that frame generation is often on an older version than super resolution.
 
 ## Refinements found while building (2026-10-05, build phase 1)
 Agreed with Daniel (round 3).
@@ -64,13 +64,12 @@ Draft, follows L1-L9.
 10. **Other tools' backups.** A DLSS Updater backup (`<name>.dlsss`) beside any catalogue library gives that library's original version (L6, R2). Backups are never counted as libraries and never changed. A backup with no library beside it is logged (info).
 11. **Change tracking.** SSU must save each library's path, size, modification time and version, re-read a version only when size or time changed, and mark a game whose library went to a lower version or changed while SSU's upgrade was in place as *changed by game update* (L7).
 12. **Folder search recognition.** A searched folder is a game when it holds a catalogue library, with the game folder chosen as in L8.
-13. **Games table filter and columns.** Only games with a catalogue library are listed unless *Show all games* is on; library columns as in L9, each hideable.
+13. **Games table filter and columns.** Only games with a catalogue library are listed; library columns as in L9, each hideable.
 14. **Broken files.** A library SSU can't open (permissions, I/O error) must not stop the scan: it is shown as *unknown version* with a warning naming the file.
 
 ## Settings
 | Setting | Values | Default |
 |---|---|---|
-| Show all games (above the Games table) | on / off | off |
 | Library columns (DLSS, DLSS FG, DLSS RR, FSR, FSR FG, XeSS, XeSS FG) | shown / hidden each | all shown |
 
 ## Design notes
@@ -93,7 +92,7 @@ Not built yet: the Games table, game panel, *Show all games* switch and column h
 6. Automated: `.dlsss` beside a library gives the original version; a lone `.dlsss` is logged and ignored; neither file is modified (items 5, 10).
 7. Automated: changing a fixture library's time triggers a re-read; replacing it with a lower version marks the game *changed by game update* (item 11).
 8. Automated: folder search on fixtures: `common/<game>` chosen as the game folder; an extra folder with a top-level `.exe` is one game; one without is a folder of games (item 12).
-9. By hand on Daniel's machine: the Games table lists the 27 games with libraries, versions match the survey above, the DLSS Updater originals appear in tooltips, Darktide shows two folder lines, and *Show all games* lists the other launcher games (item 13). File modification times in the game folders are unchanged afterwards (item 5).
+9. By hand on Daniel's machine: the Games table lists the 27 games with libraries, versions match the survey above, the DLSS Updater originals appear in tooltips, Darktide shows two folder lines (item 13). File modification times in the game folders are unchanged afterwards (item 5).
 
 ## Open questions
 None. Settled in round 2: L1-L9 agreed; L5 shows one line per folder instead of the oldest version; DLSS Updater backups are used by Undo (backup spec); seven library columns; native Linux DLSS left out.
