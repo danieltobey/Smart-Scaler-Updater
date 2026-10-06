@@ -26,7 +26,7 @@ Project state lives in those files and in git, not in your memory. Check `git st
   questions together, with your recommended answer first.
 - **Simplicity (D2) beats convenience,** including his own requests: say so when another option asks less of the user.
 - **Background and parallel work:** long builds, test runs, scans and downloads go in the background, and
-  independent tasks run in parallel.
+  independent tasks run in parallel. Work that splits into independent parts is done by several agents at once, each in its own git worktree and build folder (CLAUDE.md rule 7).
 - **Never touch a real game install** (rule 6 in `CLAUDE.md`). Reading game folders for a by-hand check is fine;
   writing to them is not, until the backup spec is built.
 - **Close out before stopping:** commit, update the spec status, `docs/specs/README.md` and `CHANGES.md`, and
