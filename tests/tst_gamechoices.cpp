@@ -194,8 +194,9 @@ private Q_SLOTS:
         QVERIFY(selector("nvngx_deepdvc.dll").isEmpty());
         QVERIFY(selector("sl.interposer.dll").isEmpty());
         QVERIFY(selector("ffx_fsr3_x64.dll").isEmpty());
-        // FSR FG stays a table column until phase 2.
-        QVERIFY(Catalogue::columns().contains(u"FSR FG"_s));
+        // Phase 2: FSR FG is no longer a table column; the columns are the selectors.
+        QVERIFY(!Catalogue::columns().contains(u"FSR FG"_s));
+        QCOMPARE(Catalogue::columns(), Catalogue::selectors());
     }
 
     void unknownSelectorRejected()

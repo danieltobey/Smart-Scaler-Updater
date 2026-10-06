@@ -38,6 +38,21 @@ QList<const LibraryFile *> columnFiles(const GameLibraries &libs, const QString 
     return out;
 }
 
+// Frame generation that shares a column's selector but has no column of its
+// own (FSR SDK 2.x, spec 06 V1): the highest version, for the cell's tooltip.
+const LibraryFile *pairedFrameGeneration(const GameLibraries &libs, const QString &column, const QString *folder)
+{
+    const LibraryFile *best = nullptr;
+    for (const LibraryFile &f : libs.files) {
+        if (f.entry->selector != column || !f.entry->column.isEmpty() || f.entry->feature != u"frame generation"_s
+            || (folder && f.folder() != *folder))
+            continue;
+        if (!best || (f.version && (!best->version || *f.version > *best->version)))
+            best = &f;
+    }
+    return best;
+}
+
 QString statusText(const ScannedGame &s, bool checked)
 {
     if (checked && s.game.installState != InstallState::Installed)
@@ -198,6 +213,8 @@ QVariant GamesModel::data(const QModelIndex &index, int role) const
                                                         : shown->originalSource);
         if (!shown->version && !shown->versionError.isEmpty())
             lines << u"Version unknown: "_s + shown->versionError;
+        if (const LibraryFile *fg = pairedFrameGeneration(s->libraries, column, scope))
+            lines << u"Frame generation: "_s + versionText(*fg, fg->version);
         return lines.isEmpty() ? QVariant() : QVariant(lines.join(u'\n'));
     }
     }
