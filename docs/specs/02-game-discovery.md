@@ -1,6 +1,6 @@
 # 02 Game discovery
 
-**Status:** 🟡 Built (phase 1, 2026-10-05). Refinements R1-R8 agreed with Daniel (R3 and R5 changed by him, round 4). R9 approved and built 2026-10-06; automated tests pass, read-only check on Daniel's machine done.
+**Status:** ✅ Verified (phase 1, 2026-10-06; built 2026-10-05). Refinements R1-R8 agreed with Daniel (R3 and R5 changed by him, round 4). R9 approved and built 2026-10-06; Daniel saw *Update pending* appear after a scan and clear after a restart.
 **Depends on:** spec 01 items 1, 8, 13 and 16; D2, D7, D8, D13.
 
 ## Summary
@@ -96,7 +96,7 @@ Not built yet:
 ## Verification
 1. Automated: each reader against fixture records, including a malformed file and a missing folder (items 2-6, 8).
 2. Automated: two launchers pointing at one folder through a link give one game (item 7).
-3. Automated: fixture manifests distinguish installed (`StateFlags` 4), update pending (`StateFlags` 6), and active installation/updating, including active flags combined with pending flags. Unrecognised or incomplete states retain conservative handling (item 9, R9). The original binary-state test passed; the R9 cases await implementation and verification.
+3. Automated: fixture manifests distinguish installed (`StateFlags` 4), update pending (`StateFlags` 6), and active installation/updating, including active flags combined with pending flags. Unrecognised or incomplete states retain conservative handling (item 9, R9). Passes: the fixture's `StateFlags` 6 game is *Update pending*, and the flag reader is tested directly on 13 values (active, paused, validating, files missing, running, unreadable, …).
 4. Automated: adding and removing a fixture manifest while watching triggers one re-scan of that launcher only (items 10, 11).
 5. Automated: with compatibility mode on, a fixture folder with an upscaler library and no launcher record is found and labelled *Folder search*, and one inside a launcher game's folder is merged. With it off, the default places aren't searched but an extra game folder still is (items 2, 12, 13).
 6. Automated: with watching on, adding a library file under a searched folder triggers a re-search of that folder only; with it off, nothing is watched (item 14).

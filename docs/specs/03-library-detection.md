@@ -1,6 +1,6 @@
 # 03 Library detection and versioning
 
-**Status:** 🟡 Built (phase 1, 2026-10-05). Refinements R1-R7 agreed with Daniel (round 3).
+**Status:** ✅ Verified (phase 1, 2026-10-06; built 2026-10-05). Verification 9 completed through spec 04 verification 6 (18 games, not the survey's 27, see the by-hand check). Still to measure: a cold-disk scan. Refinements R1-R7 agreed with Daniel (round 3).
 **Depends on:** spec 01 items 2, 9 and 22; spec 02 (games, items 12-13 hand folder recognition to this spec); D2, D5, D7, D13.
 
 ## Summary
