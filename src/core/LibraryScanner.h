@@ -20,6 +20,9 @@ struct LibraryFile {
     QString versionError;
     std::optional<Version> original;
     QString originalSource; // "DLSS Updater backup", "first seen"
+    // Set when this scan found the version lower than last time (L7): the
+    // version it went down from.
+    std::optional<Version> wentDownFrom;
 
     // The folder the file is in, relative to the game folder ("" for the top).
     QString folder() const;
@@ -38,8 +41,10 @@ struct GameLibraries {
     bool isEmpty() const { return files.isEmpty(); }
     // Folders holding libraries, one line each in the Games table (L5).
     QStringList folders() const;
-    // The version shown in a Games table column for one folder line (L9):
-    // the highest version among that column's files, "unknown" if none is known.
+    // The file shown in a Games table column (L9): the highest version among
+    // that column's files in `folder`, or in the whole game when null.
+    const LibraryFile *columnFile(const QString &column, const QString *folder = nullptr) const;
+    // Its short version, "unknown" if none is known, empty if no such file.
     QString columnText(const QString &folder, const QString &column) const;
     // Tooltip for that cell: the original version when it differs.
     QString columnOriginal(const QString &folder, const QString &column) const;

@@ -25,3 +25,17 @@ Automated tests written; the by-hand check on Daniel's machine is still to do.
 | DLL version reader (reads the version resource, never runs the file) | 🟡 |
 | DLSS Updater backups shown as the original version | 🟡 |
 | Change tracking: versions re-read only when a file changed; a version going down is flagged | 🟡 |
+
+## Main window and settings (spec 04, phase 1)
+Automated tests pass; a read-only scan of Daniel's machine was rendered offscreen (18 games with libraries, matching spec 03's check, no game folder changed). The by-hand check on Daniel's desktop is still to do.
+
+| Change | Status |
+|---|---|
+| `ssu`: one window with Games, Log and Settings tabs; first launch opens on Settings, later ones on Games | 🟡 |
+| Nothing is read until Update All or Run now; the last scan is saved and shown at start | 🟡 |
+| Games table: one row per game, one line per library folder, seven library columns, Status; numeric version sort, name filter, Show all games, hideable columns; layout remembered | 🟡 |
+| Version that went down: warning colour, tooltip, Status *Version went down*, Important log message | 🟡 |
+| Game panel beside the table: facts, Open folder, library files by folder | 🟡 |
+| Scan runs off the GUI thread; Update All disabled while it runs | 🟡 |
+| Log tab: every message with time, type, source; type, source and text filters; Important area with Open game and Dismiss; unread mark on the tab; kept 30 days on disk | 🟡 |
+| Settings tab: Scan for games (Manual, Run now), extra game folders, compatibility mode; changes apply at once | 🟡 |

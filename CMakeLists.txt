@@ -6,7 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(Qt6 6.11 REQUIRED COMPONENTS Core Sql Test)
+find_package(Qt6 6.11 REQUIRED COMPONENTS Core Concurrent Sql Test Widgets)
+find_package(KF6ColorScheme REQUIRED)
+find_package(KF6WidgetsAddons REQUIRED)
 qt_standard_project_setup(REQUIRES 6.11)
 
 option(SSU_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
@@ -20,6 +22,7 @@ add_compile_definitions(QT_NO_KEYWORDS QT_NO_CAST_FROM_ASCII QT_STRICT_ITERATORS
 
 add_subdirectory(src/core)
 add_subdirectory(src/cli)
+add_subdirectory(src/app)
 
 enable_testing()
 add_subdirectory(tests)

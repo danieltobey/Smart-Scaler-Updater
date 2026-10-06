@@ -1,6 +1,6 @@
 # 04 Main window and settings
 
-**Status:** 🟢 Approved (2026-10-06, round 1). W1-W12 agreed by Daniel as proposed. Ready to build phase 1.
+**Status:** 🟡 Built (phase 1, 2026-10-06). W1-W12 agreed by Daniel as proposed (round 1). Automated verification 1-5 passes; by-hand verification 6 awaits Daniel.
 **Depends on:** spec 01 items 13-15, 17, 20-23 (window, tabs, permission, first launch); spec 02 (games, discovery settings); spec 03 L4, L5, L9 and items 8, 13 (what the table and panel show); D2, D7, D10, D11, D13.
 
 ## Summary
@@ -83,6 +83,16 @@ Window state (W7, W2) is remembered, not a setting.
 - Log model: a Qt message handler installed by the app turns `qCInfo/qCWarning/qCCritical` from `ssucore` categories into log entries (time, type, source from the category, text). Game-specific messages need the game as source: `ssucore` adds it as a structured field rather than in the text (small change to the core's logging, done in phase 1). Important flag is set by the code that logs, through the same field.
 - Saved last scan: a JSON file beside `LibraryStore`'s, holding the merged `Game` list without install state.
 - App ID, icon and `.desktop` file are the packaging spec's; phase 1 runs from the build folder with a placeholder name *Smart Scaler Updater*.
+
+**As built (phase 1)**
+- Code: `src/app/` (`ssugui` library and the `ssu` executable). The scan worker is a `QThread` (`ScanController`), not the global pool, because the library pass inside it uses the pool. The shared library pass and the saved last scan are `ssucore`'s `Scan.h`, used by both `ssu` and `ssu-scan`.
+- Game and Important as structured log fields: `ssu::LogScope` sets them per thread (the library pass sets the game for each game it scans), and the app's message handler reads them. Errors are always Important. Sources: a game's name, or *Scan*, *Libraries*, *SSU* for the app's own messages.
+- A version going down is now logged by the scanner as an Important warning with the game as source (*Version went down, probably a game update: binaries/nvngx_dlss.dll 310.9.1 -> 310.2.0*) and recorded per file, so the cell, its tooltip and the Status column can show it. Status shows *Changed by game update* when a file SSU installed was replaced (the upgrade spec's case) and nothing went down.
+- The Log tab's type filter offers Info, Warning and Error; *Notification* arrives with the notifications spec (W1). Important messages stay until dismissed; clearing them automatically when they no longer apply waits for the features that can tell (upgrade, errors fixed).
+- Update All is disabled, with a tooltip saying why, when no task is ticked Manual.
+- The game panel lists library files grouped by folder (file name, version, library, original), so it stays readable in a narrow pane; the full path is in each file's tooltip.
+- On the first launch (no saved column layout) the columns are fitted to the first games shown, the Game column to at most 360 pixels.
+- Settings and window state: `~/.config/ssu/settings.ini`. Log, last scan and library records: `~/.local/share/ssu/` (`log.jsonl`, `last-scan.json`, `libraries.json`). Under Flatpak these move into `~/.var/app/<app id>/`.
 
 ## Verification
 1. Automated: the games model gives one row per game, child rows per folder, the highest version on the game row, and empty library cells for games without that library (items 5-6), from fixture scan results.

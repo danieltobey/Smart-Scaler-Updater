@@ -10,3 +10,13 @@ ssu_test(tst_peversion)
 ssu_test(tst_libraries)
 ssu_test(tst_discovery)
 ssu_test(tst_watcher)
+
+function(ssu_gui_test name)
+    ssu_test(${name})
+    target_link_libraries(${name} PRIVATE ssugui)
+endfunction()
+
+ssu_test(tst_lastscan)
+ssu_gui_test(tst_gamesmodel)
+ssu_gui_test(tst_logmodel)
+ssu_gui_test(tst_mainwindow)

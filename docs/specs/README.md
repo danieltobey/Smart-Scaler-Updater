@@ -25,4 +25,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 | [01 Product overview](01-product-overview.md) | 🟢 Approved (round 10; built through follow-on specs) |
 | [02 Game discovery](02-game-discovery.md) | 🟡 Built (phase 1: core and ssu-scan; round 4) |
 | [03 Library detection and versioning](03-library-detection.md) | 🟡 Built (phase 1: core and ssu-scan; round 3) |
-| [04 Main window and settings](04-main-window.md) | 🟢 Approved (round 1) |
+| [04 Main window and settings](04-main-window.md) | 🟡 Built (phase 1; by-hand check to do) |
