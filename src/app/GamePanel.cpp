@@ -1,4 +1,5 @@
 #include "GamePanel.h"
+#include "VersionSelector.h"
 
 #include <QDesktopServices>
 #include <QFormLayout>
@@ -56,9 +57,26 @@ GamePanel::GamePanel(QWidget *parent) : QWidget(parent)
     m_facts = new QFormLayout;
     layout->addLayout(m_facts);
 
-    auto *filesLabel = new QLabel(u"Upscaler libraries"_s);
-    QFont bold = filesLabel->font();
+    qRegisterMetaType<ssu::VersionChoice>();
+    qRegisterMetaType<ssu::Version>();
+    qRegisterMetaType<ssu::Rating>();
+    m_versions = new QWidget;
+    auto *versionsLayout = new QVBoxLayout(m_versions);
+    versionsLayout->setContentsMargins(0, 8, 0, 0);
+    auto *versionsLabel = new QLabel(u"Versions"_s);
+    QFont bold = versionsLabel->font();
     bold.setBold(true);
+    versionsLabel->setFont(bold);
+    versionsLabel->setToolTip(u"Latest keeps the game on the newest version. Picking another version keeps the "
+                              u"game on it; Original puts back the game's own files"_s);
+    versionsLayout->addWidget(versionsLabel);
+    m_versionRows = new QVBoxLayout;
+    m_versionRows->setSpacing(8);
+    versionsLayout->addLayout(m_versionRows);
+    m_versions->hide();
+    layout->addWidget(m_versions);
+
+    auto *filesLabel = new QLabel(u"Upscaler libraries"_s);
     filesLabel->setFont(bold);
     layout->addSpacing(8);
     layout->addWidget(filesLabel);
@@ -78,6 +96,7 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
     const Game &g = s.game;
     m_folder = g.folder;
     m_title->setText(g.name);
+    setSelectors({});
 
     while (m_facts->rowCount() > 0)
         m_facts->removeRow(0);
@@ -142,6 +161,43 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
     m_files->expandAll();
     m_files->setVisible(!s.libraries.files.isEmpty());
     m_noFiles->setVisible(s.libraries.files.isEmpty());
+}
+
+void GamePanel::setSelectors(const QList<SelectorRow> &rows)
+{
+    bool same = rows.size() == m_selectors.size();
+    for (qsizetype i = 0; same && i < rows.size(); ++i)
+        same = m_selectors.at(i)->row().selector == rows.at(i).selector;
+    if (!same) {
+        qDeleteAll(m_selectors);
+        m_selectors.clear();
+        for (qsizetype i = 0; i < rows.size(); ++i) {
+            auto *s = new VersionSelector;
+            connect(s, &VersionSelector::choiceRequested, this, &GamePanel::choiceRequested);
+            connect(s, &VersionSelector::noteEdited, this, &GamePanel::noteEdited);
+            connect(s, &VersionSelector::ratingChanged, this, &GamePanel::ratingChanged);
+            m_versionRows->addWidget(s);
+            m_selectors.append(s);
+        }
+    }
+    int nameWidth = 0;
+    for (qsizetype i = 0; i < rows.size(); ++i) {
+        m_selectors.at(i)->setRow(rows.at(i));
+        nameWidth = std::max(nameWidth, m_selectors.at(i)->nameLabel()->sizeHint().width());
+    }
+    // The selectors line up under each other.
+    for (VersionSelector *s : std::as_const(m_selectors))
+        s->nameLabel()->setMinimumWidth(nameWidth);
+    m_versions->setVisible(!rows.isEmpty());
+}
+
+VersionSelector *GamePanel::selector(const QString &selector) const
+{
+    for (VersionSelector *s : m_selectors) {
+        if (s->row().selector == selector)
+            return s;
+    }
+    return nullptr;
 }
 
 QString GamePanel::fact(const QString &label) const

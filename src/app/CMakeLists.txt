@@ -10,6 +10,7 @@ qt_add_library(ssugui STATIC
     ScanController.cpp ScanController.h
     SelectorRows.h
     SettingsTab.cpp SettingsTab.h
+    VersionSelector.cpp VersionSelector.h
 )
 target_include_directories(ssugui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ssugui PUBLIC ssucore Qt6::Widgets KF6::ColorScheme KF6::WidgetsAddons)
