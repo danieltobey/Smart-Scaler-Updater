@@ -17,6 +17,8 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D11 | 2026-10-05 | Service vs on demand is the "Run at startup" switch in Settings and the tray menu (replaces D9's first-launch question) | Accepted |
 | D12 | 2026-10-05 | Run at startup is on by default | Superseded by D13 |
 | D13 | 2026-10-05 | Nothing runs without the user's permission; update presets; three run options that follow the permission | Accepted |
+| D14 | 2026-10-05 | Undo keeps every past version | Accepted (direction) |
+| D15 | 2026-10-06 | Libraries come from the vendors' GitHub SDK repositories, kept only if vendor-signed; no source choice in Settings for now | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -113,6 +115,15 @@ Why it still serves D2: one dropdown choice gives the permission and sets everyt
 For each library file, SSU keeps a list of every version the game has used, not only the original, and Undo can go back to any of them. DLSS Updater keeps only the original (one `.dlsss` per file); its backups become the first entry of the list (spec 03 L6).
 
 Later refinement (Daniel): a thumbs up or thumbs down for each version in the list. To decide in the backup spec, judged by D2: rating is never a required step, and SSU uses the ratings itself (e.g. never upgrading back to a thumbs-down version, or going back to the last thumbs-up one), so a rating saves the user work later.
+
+## D15: Library sources are the vendors' repositories, checked by signature
+**Date:** 2026-10-06. **Status:** Accepted (Daniel, spec 05 Q1). **Amends** spec 01's *Upscaler Library Source* setting.
+
+SSU downloads upscaler libraries from NVIDIA's, AMD's and Intel's own GitHub SDK repositories, and keeps a file only if it carries a valid code signature from the brand's vendor (spec 05 S4). There is no per-manufacturer source choice in Settings for now.
+
+Options considered: a source dropdown per manufacturer with community collections (DLSS Swapper's, DLSS Updater's) as alternatives; an SSU-maintained signed list of files (puts ongoing upkeep on SSU's maintainer, and SSU breaks if it lapses).
+
+Why: D2. Because every file must be vendor-signed whatever its source, another source could only add versions the vendor didn't publish in its SDK; today the community collections' newest equal the SDKs. A choice nobody has a reason to make is left out. Sources are designed so one can be added later behind the same checks.
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->
