@@ -20,16 +20,28 @@ QString launcherName(Launcher launcher)
     return {};
 }
 
+QString platformName(Platform platform)
+{
+    switch (platform) {
+    case Platform::Unknown: return u"Unknown"_s;
+    case Platform::Windows: return u"Windows"_s;
+    case Platform::PossiblyWindows: return u"Possibly Windows"_s;
+    case Platform::Linux: return u"Linux"_s;
+    }
+    return {};
+}
+
 QString Game::launcherLabel() const
 {
-    QString label = launcherName(launcher);
-    if (!alsoIn.isEmpty()) {
-        QStringList others;
-        for (Launcher l : alsoIn)
-            others << launcherName(l);
-        label += u" (also %1)"_s.arg(others.join(u", "_s));
-    }
-    return label;
+    return alsoIn.isEmpty() ? launcherName(launcher) : u"Shared"_s;
+}
+
+QString Game::launchersText() const
+{
+    QStringList names{launcherName(launcher)};
+    for (Launcher l : alsoIn)
+        names << launcherName(l);
+    return names.join(u", "_s);
 }
 
 } // namespace ssu

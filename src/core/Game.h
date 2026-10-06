@@ -19,7 +19,15 @@ enum class Launcher {
 
 QString launcherName(Launcher launcher);
 
-enum class Platform { Unknown, Windows, Native };
+// How sure SSU is about what kind of program a game is (from Daniel).
+enum class Platform {
+    Unknown,         // nothing conclusive
+    Windows,         // definitely: the launcher says so, or it has run under Proton/Wine
+    PossiblyWindows, // only a hint, such as a .exe at the top of its folder
+    Linux,           // a native Linux game
+};
+
+QString platformName(Platform platform);
 
 // Installing or updating: kept in memory only, never saved (spec 02 G6).
 enum class InstallState { Installed, Busy };
@@ -34,7 +42,9 @@ struct Game {
     Platform platform = Platform::Unknown;
     QString compatTool; // Proton/Wine build, if any
     InstallState installState = InstallState::Installed;
-    QList<Launcher> alsoIn; // other launchers listing the same game (G3)
+    // The launcher that installs and updates the game (G3) is `launcher`;
+    // these are the others listing it.
+    QList<Launcher> alsoIn;
     // Other entries of the same launcher sharing this folder, e.g. Steam's
     // "Call of Duty: United Offensive" inside "Call of Duty": their store IDs.
     QStringList sharedStoreIds;
@@ -43,8 +53,11 @@ struct Game {
     // their own (Lutris's Steam games): merged into that Steam game.
     QString linkedSteamAppId;
 
-    // "Steam (also Lutris)"
+    // The launcher column: the launcher's name, or "Shared" when several
+    // launchers list the game (from Daniel; replaces "Steam (also Lutris)").
     QString launcherLabel() const;
+    // Every launcher listing the game, the one that installs it first: "Steam, Lutris".
+    QString launchersText() const;
 };
 
 } // namespace ssu

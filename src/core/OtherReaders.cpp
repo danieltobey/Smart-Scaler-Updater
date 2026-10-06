@@ -38,7 +38,7 @@ Platform platformFrom(const QString &name)
     if (name.compare(u"windows", Qt::CaseInsensitive) == 0)
         return Platform::Windows;
     if (name.compare(u"linux", Qt::CaseInsensitive) == 0)
-        return Platform::Native;
+        return Platform::Linux;
     return Platform::Unknown;
 }
 
@@ -259,7 +259,7 @@ QList<Game> LutrisReader::read()
                         const KvNode *version = yml ? yml->find({u"wine", u"version"}) : nullptr;
                         g.compatTool = version && !version->value.isEmpty() ? version->value : u"Lutris default"_s;
                     } else if (runner == u"linux") {
-                        g.platform = Platform::Native;
+                        g.platform = Platform::Linux;
                     }
                     if (resolveFolder(g, folder, u"Lutris"))
                         games.append(std::move(g));
@@ -333,7 +333,7 @@ QList<Game> FaugusReader::read()
             g.storeId = o.value("gameid"_L1).toString();
             const QString runner = o.value("runner"_L1).toString();
             if (runner == u"Linux-Native") {
-                g.platform = Platform::Native;
+                g.platform = Platform::Linux;
             } else {
                 g.platform = Platform::Windows;
                 g.compatTool = runner.isEmpty() ? u"Faugus default"_s : runner;

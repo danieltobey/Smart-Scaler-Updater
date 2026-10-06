@@ -15,9 +15,10 @@ Automated tests written; the by-hand check on Daniel's machine is still to do.
 
 | Change | Status |
 |---|---|
-| `ssucore` library and the `ssu-scan` command-line tool (stand-in for the Games table) | 🟡 |
+| `ssucore` library and the `ssu-scan` command-line tool (stand-in for the Games table); automated tests pass, read-only run on Daniel's machine checked; the Games table itself waits for the main window spec | 🟡 |
 | Launcher readers: Steam (including libraries on other drives), Steam shortcuts, Heroic (Epic, GOG, Amazon, sideloaded), Lutris, Bottles, Faugus | 🟡 |
-| One game per folder: launchers sharing a game are merged, e.g. *Steam (also Lutris)* | 🟡 |
+| One game per folder: a game in several launchers shows as *Shared* and lists each launcher | 🟡 |
+| Windows, possibly Windows, Linux or unknown for each game | 🟡 |
 | Compatibility mode and extra game folders (folder search) | 🟡 |
 | Watching launcher records and searched folders for changes | 🟡 |
 | Catalogue of known upscaler libraries (31 names) | 🟡 |

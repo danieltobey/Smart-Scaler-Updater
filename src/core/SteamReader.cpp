@@ -65,6 +65,30 @@ bool isNativeTool(const QString &tool)
         || tool.compare(u"roberta", Qt::CaseInsensitive) == 0;
 }
 
+// What the top of a game folder suggests: a Linux program (an ELF binary or
+// a "#!" script) or a Windows one (.exe). Only the top level is looked at,
+// and only the first bytes of each file are read.
+Platform platformFromFolder(const QString &folder)
+{
+    bool exe = false;
+    const QFileInfoList files = QDir(folder).entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
+    for (const QFileInfo &f : files) {
+        if (f.suffix().compare(u"exe", Qt::CaseInsensitive) == 0) {
+            exe = true;
+            continue;
+        }
+        if (!f.isExecutable())
+            continue;
+        QFile file(f.filePath());
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const QByteArray head = file.read(4);
+        if (head == "\x7f" "ELF" || head.startsWith("#!"))
+            return Platform::Linux;
+    }
+    return exe ? Platform::PossiblyWindows : Platform::Unknown;
+}
+
 } // namespace
 
 QList<Game> SteamReader::read()
@@ -151,19 +175,19 @@ void SteamReader::readLibrary(const QString &library, const SteamCompatTools &to
         // installing, updating or has an update waiting (spec 02 item 9).
         g.installState = state->valueOf(u"StateFlags") == u"4" ? InstallState::Installed : InstallState::Busy;
 
+        // Definitely Windows: a Proton tool chosen for it, or a Proton prefix
+        // (it has run under Proton). Otherwise the folder's programs decide.
         const QString mapped = tools.byAppId.value(g.storeId);
         if (!mapped.isEmpty()) {
             g.compatTool = mapped;
-            g.platform = isNativeTool(mapped) ? Platform::Native : Platform::Windows;
-        } else if (QFileInfo::exists(steamapps.filePath(u"compatdata/"_s + g.storeId))
-                   || !QDir(g.folder).entryList({u"*.exe"_s}, QDir::Files).isEmpty()) {
-            // A Proton prefix, or a Windows program at the top of a game that
-            // hasn't been started yet (no prefix).
+            g.platform = isNativeTool(mapped) ? Platform::Linux : Platform::Windows;
+        } else if (QFileInfo::exists(steamapps.filePath(u"compatdata/"_s + g.storeId))) {
             g.platform = Platform::Windows;
-            g.compatTool = tools.defaultTool.isEmpty() ? u"Steam default"_s : tools.defaultTool;
         } else {
-            g.platform = Platform::Native;
+            g.platform = platformFromFolder(g.folder);
         }
+        if (mapped.isEmpty() && (g.platform == Platform::Windows || g.platform == Platform::PossiblyWindows))
+            g.compatTool = tools.defaultTool.isEmpty() ? u"Steam default"_s : tools.defaultTool;
         games.append(std::move(g));
     }
 }
@@ -239,9 +263,16 @@ QList<Game> SteamShortcutReader::read()
                     continue;
                 }
                 g.folder = canonical;
+                // A Proton tool chosen for the shortcut makes it definitely Windows;
+                // a Windows program as its target only possibly (it may never have run).
                 g.compatTool = tools.byAppId.value(g.storeId);
-                g.platform = (!g.compatTool.isEmpty() || isWindowsProgram(exe)) ? Platform::Windows : Platform::Native;
-                if (g.platform == Platform::Windows && g.compatTool.isEmpty())
+                if (!g.compatTool.isEmpty())
+                    g.platform = isNativeTool(g.compatTool) ? Platform::Linux : Platform::Windows;
+                else if (isWindowsProgram(exe))
+                    g.platform = Platform::PossiblyWindows;
+                else
+                    g.platform = platformFromFolder(canonical) == Platform::Linux ? Platform::Linux : Platform::Unknown;
+                if (g.platform == Platform::PossiblyWindows)
                     g.compatTool = tools.defaultTool;
                 games.append(std::move(g));
             }

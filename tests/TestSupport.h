@@ -156,6 +156,8 @@ inline void buildFixtureHome(const QString &target)
     writeDll(common + u"Bravo Racing/Engine/Binaries/Win64/libxess.dll"_s, ver(2, 0, 2, 68));
     QVERIFY(home.mkpath(steam + u"/steamapps/compatdata/20"_s));
     writeFile(common + u"Charlie Native/charlie.sh"_s, "#!/bin/sh\n");
+    QFile::setPermissions(common + u"Charlie Native/charlie.sh"_s, QFile::permissions(common + u"Charlie Native/charlie.sh"_s) | QFile::ExeOwner);
+    writeFile(common + u"Zulu Mystery/data.pak"_s, "data"); // nothing conclusive
     writeFile(common + u"Golf Lutris/golf.exe"_s, "MZ");
     writeFile(common + u"Foxtrot Never Started/foxtrot.exe"_s, "MZ"); // Windows, no prefix yet
     writeDll(common + u"Quebec Leftover/bin/nvngx_dlss.dll"_s, ver(3, 7, 20, 0)); // no manifest

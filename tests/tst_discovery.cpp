@@ -60,7 +60,7 @@ private Q_SLOTS:
         // The ~/.steam/steam link and the real folder are read once.
         QCOMPARE(names(games), (QStringList{u"Alpha Strike"_s, u"Bravo Racing"_s, u"Charlie Native"_s,
                                             u"Golf Lutris"_s, u"Golf Lutris - Multiplayer"_s, u"Foxtrot Never Started"_s,
-                                            u"Foxtrot Far Away"_s}));
+                                            u"Zulu Mystery"_s, u"Foxtrot Far Away"_s}));
 
         const Game *alpha = byName(games, u"Alpha Strike");
         QCOMPARE(alpha->storeId, u"10"_s);
@@ -74,8 +74,12 @@ private Q_SLOTS:
         QCOMPARE(bravo->platform, Platform::Windows);      // has a Proton prefix
         QCOMPARE(bravo->compatTool, u"proton_experimental"_s);
 
-        QCOMPARE(byName(games, u"Charlie Native")->platform, Platform::Native);
-        QCOMPARE(byName(games, u"Foxtrot Never Started")->platform, Platform::Windows);
+        // Definitely or possibly Windows, Linux, or inconclusive (from Daniel).
+        QCOMPARE(byName(games, u"Charlie Native")->platform, Platform::Linux); // a "#!" program
+        QCOMPARE(byName(games, u"Charlie Native")->compatTool, QString());
+        QCOMPARE(byName(games, u"Foxtrot Never Started")->platform, Platform::PossiblyWindows); // .exe, no prefix
+        QCOMPARE(byName(games, u"Foxtrot Never Started")->compatTool, u"proton_experimental"_s);
+        QCOMPARE(byName(games, u"Zulu Mystery")->platform, Platform::Unknown);
         QCOMPARE(byName(games, u"Foxtrot Far Away")->folder,
                  path(u"SecondDrive/SteamLibrary/steamapps/common/Foxtrot Far Away"_s));
         QVERIFY(!byName(games, u"Proton Experimental")); // Steam's tools aren't games
@@ -92,6 +96,8 @@ private Q_SLOTS:
         QCOMPARE(oscar->storeId, u"3000000000"_s);
         QCOMPARE(oscar->folder, path(u"Games/Oscar"_s));
         QCOMPARE(oscar->compatTool, u"Proton-CachyOS Latest"_s);
+        QCOMPARE(oscar->platform, Platform::Windows);
+        QCOMPARE(byName(games, u"Kilo via Steam")->platform, Platform::PossiblyWindows);
         QCOMPARE(byName(games, u"Kilo via Steam")->compatTool, u"proton_experimental"_s);
     }
 
@@ -107,7 +113,7 @@ private Q_SLOTS:
         QCOMPARE(hotel->store, u"Sideloaded"_s);
         QCOMPARE(hotel->compatTool, u"Proton-CachyOS Latest"_s);
         QCOMPARE(byName(games, u"India Epic")->compatTool, u"Wine Default"_s);
-        QCOMPARE(byName(games, u"Juliet GOG")->platform, Platform::Native);
+        QCOMPARE(byName(games, u"Juliet GOG")->platform, Platform::Linux);
         QCOMPARE(reader.installFolders(), QStringList{m_home + u"/Games/Heroic"_s});
     }
 
@@ -134,7 +140,7 @@ private Q_SLOTS:
 
         const QList<Game> faugus = FaugusReader(m_home).read();
         QCOMPARE(names(faugus), (QStringList{u"Mike Faugus"_s, u"November Native"_s}));
-        QCOMPARE(byName(faugus, u"November Native")->platform, Platform::Native);
+        QCOMPARE(byName(faugus, u"November Native")->platform, Platform::Linux);
         QCOMPARE(byName(faugus, u"Mike Faugus")->compatTool, u"GE-Proton"_s);
     }
 
@@ -147,12 +153,17 @@ private Q_SLOTS:
         QCOMPARE(names(games), (QStringList{u"Alpha Strike"_s, u"Bravo Racing"_s, u"Charlie Native"_s,
                                             u"Foxtrot Far Away"_s, u"Foxtrot Never Started"_s, u"Golf Lutris"_s, u"Hotel Sideloaded"_s,
                                             u"India Epic"_s, u"Juliet GOG"_s, u"Kilo Wine"_s, u"Lima Bottled"_s,
-                                            u"Mike Faugus"_s, u"November Native"_s, u"Oscar Shortcut"_s}));
-        QCOMPARE(byName(games, u"Alpha Strike")->launcherLabel(), u"Steam (also Heroic)"_s);
+                                            u"Mike Faugus"_s, u"November Native"_s, u"Oscar Shortcut"_s,
+                                            u"Zulu Mystery"_s}));
+        // Games in several launchers are "Shared", and list each launcher (from Daniel).
+        QCOMPARE(byName(games, u"Alpha Strike")->launcherLabel(), u"Shared"_s);
+        QCOMPARE(byName(games, u"Alpha Strike")->launchersText(), u"Steam, Heroic"_s);
+        QCOMPARE(byName(games, u"Alpha Strike")->launcher, Launcher::Steam); // Steam installs it
         // An add-on app sharing the folder is one game, and Lutris's link to it still finds it.
-        QCOMPARE(byName(games, u"Golf Lutris")->launcherLabel(), u"Steam (also Lutris)"_s);
+        QCOMPARE(byName(games, u"Golf Lutris")->launchersText(), u"Steam, Lutris"_s);
         QCOMPARE(byName(games, u"Golf Lutris")->sharedStoreIds, QStringList{u"71"_s});
-        QCOMPARE(byName(games, u"Kilo Wine")->launcherLabel(), u"Lutris (also Steam shortcut)"_s);
+        QCOMPARE(byName(games, u"Kilo Wine")->launchersText(), u"Lutris, Steam shortcut"_s);
+        QCOMPARE(byName(games, u"Bravo Racing")->launcherLabel(), u"Steam"_s);
         // Without compatibility mode nothing is searched: Papa and Quebec aren't found.
         QVERIFY(!byName(games, u"Papa"));
         QVERIFY(!byName(games, u"Quebec Leftover"));
@@ -176,6 +187,7 @@ private Q_SLOTS:
         QVERIFY(papa);
         QCOMPARE(papa->launcher, Launcher::FolderSearch);
         QCOMPARE(papa->launcherLabel(), u"Folder search"_s);
+        QCOMPARE(papa->platform, Platform::PossiblyWindows);
         QCOMPARE(papa->folder, path(u"Games/Papa"_s)); // the folder under the place, not the DLL's
         QVERIFY(byName(games, u"Quebec Leftover")); // in steamapps/common, no manifest
         // Alpha (Steam) and Bravo (Steam) hold libraries too, but are merged, not repeated.

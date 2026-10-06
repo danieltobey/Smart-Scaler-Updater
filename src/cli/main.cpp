@@ -29,12 +29,8 @@ QTextStream &out()
 
 QString platformText(const Game &g)
 {
-    switch (g.platform) {
-    case Platform::Windows: return g.compatTool.isEmpty() ? u"Windows"_s : u"Windows, "_s + g.compatTool;
-    case Platform::Native: return g.compatTool.isEmpty() ? u"native"_s : u"native, "_s + g.compatTool;
-    case Platform::Unknown: break;
-    }
-    return u"?"_s;
+    const QString name = platformName(g.platform);
+    return g.compatTool.isEmpty() ? name : name + u", "_s + g.compatTool;
 }
 
 struct Row {
@@ -51,7 +47,9 @@ void print(const QList<Row> &rows, bool all, bool files)
             continue;
         ++shown;
         const Game &g = r.game;
-        out() << g.name << "  [" << g.launcherLabel() << " | " << platformText(g)
+        const QString launchers = g.alsoIn.isEmpty() ? g.launcherLabel()
+                                                      : g.launcherLabel() + u" ("_s + g.launchersText() + u')';
+        out() << g.name << "  [" << launchers << " | " << platformText(g)
               << (g.installState == InstallState::Busy ? u" | installing or updating"_s : QString())
               << (r.libraries.changedByGameUpdate ? u" | changed by game update"_s : QString()) << "]\n";
         out() << "    " << g.folder << "\n";

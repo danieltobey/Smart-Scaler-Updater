@@ -155,7 +155,7 @@ void Discovery::searchCandidate(const QString &folder)
     g.launcher = Launcher::FolderSearch;
     g.name = QFileInfo(canonical).fileName();
     g.folder = canonical;
-    g.platform = Platform::Windows; // it holds Windows upscaler libraries
+    g.platform = Platform::PossiblyWindows; // it holds Windows upscaler libraries
     m_searched.insert(canonical, g);
 }
 
@@ -222,11 +222,11 @@ void Discovery::merge()
     for (const Game &g : std::as_const(merged)) {
         after.insert(g.folder);
         if (m_hasMerged && !before.contains(g.folder))
-            qCInfo(lcDiscovery).noquote() << "New game:" << g.name << "(" << g.launcherLabel() << ")";
+            qCInfo(lcDiscovery).noquote() << "New game:" << g.name << "(" << g.launchersText() << ")";
     }
     for (const Game &g : std::as_const(m_merged)) {
         if (!after.contains(g.folder))
-            qCInfo(lcDiscovery).noquote() << "Game removed:" << g.name << "(" << g.launcherLabel() << ")";
+            qCInfo(lcDiscovery).noquote() << "Game removed:" << g.name << "(" << g.launchersText() << ")";
     }
     m_merged = merged;
     m_hasMerged = true;
