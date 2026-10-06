@@ -1,0 +1,7 @@
+{
+  "pk48RzmfkjEgarVjZPbpdQ": {
+    "wineVersion": { "bin": "/x/proton", "name": "Proton-CachyOS Latest", "type": "proton" },
+    "winePrefix": "@HOME@/Games/Hotel/prefix"
+  },
+  "version": "v0"
+}

@@ -1,6 +1,6 @@
 # 02 Game discovery
 
-**Status:** 🟢 Approved (2026-10-05, round 3). Ready to build.
+**Status:** 🟡 Built (phase 1, 2026-10-05). Refinements R1-R8 agreed with Daniel (R3 and R5 changed by him, round 4).
 **Depends on:** spec 01 items 1, 8, 13 and 16; D2, D7, D8, D13.
 
 ## Summary
@@ -27,25 +27,44 @@ Agreed with Daniel in round 2, except where G1 says otherwise.
   | Faugus | its games file | none |
 
   Later, if asked for: itch, Minigalaxy, plain Wine prefixes.
-- **G3. One row per game folder.** When two launchers point at the same folder (your 7 Lutris games are Steam games), SSU shows one game. The launcher that installs and updates the game owns it (Steam over Lutris), and the others are listed as "also in". The Games table shows this in the launcher column, e.g. *Steam (also Lutris)* (from Daniel, round 2). Without this, the same game would be upgraded twice and fill the table with duplicates.
+- **G3. One row per game folder.** When two launchers point at the same folder (your 7 Lutris games are Steam games), SSU shows one game. The launcher that installs and updates the game owns it (Steam over Lutris), and the others are listed as "also in". The Games table's launcher column shows *Shared* for such a game, and the game lists every launcher it's in, e.g. *Steam, Lutris* (from Daniel, round 4; replaces round 2's *Steam (also Lutris)*). Without this, the same game would be upgraded twice and fill the table with duplicates.
 - **G4. Extra game folders** (D7; merged with the search folders, from Daniel, round 3). One list in Settings, *Extra game folders*. Each entry can be one game's folder or a folder of games, and is searched the same way as compatibility mode. Adding a folder is the user's permission, so it is searched even when compatibility mode is off. Never needed for the normal case, so it doesn't cost D2 anything.
 - **G5. Read access everywhere games live.** The Flatpak needs access to the launchers' folders and to wherever their libraries are: other drives (`/run/media`, `/mnt`) and any path a `libraryfolders.vdf` names. Recommended: ask for home plus `/run/media`, `/media` and `/mnt` in the manifest, because asking the user to grant folders one at a time works against D2. Flathub reviewers may question it, and we can justify it (DLSS Updater's Flatpak, installed on your machine, asks for home, `/mnt`, `/run/media` and `/media`). Decided for good in the packaging spec.
-- **G6. What SSU records per game:** name; launcher and store ID; install folder; Windows (Proton/Wine) or native; the Proton/Wine build it uses (Steam's `CompatToolMapping`, Heroic's per-game `wineVersion`, Lutris's runner), needed by spec 01 item 4 to choose the method; and whether the launcher is installing or updating it (Steam's `StateFlags`: 62 of your games are fully installed, 8 have an update pending). The installing/updating state is read fresh each time and kept in memory only, never saved to disk (from Daniel, round 2).
+- **G6. What SSU records per game:** name; launcher and store ID; install folder; Windows, possibly Windows, Linux or unknown (R3); the Proton/Wine build it uses (Steam's `CompatToolMapping`, Heroic's per-game `wineVersion`, Lutris's runner), needed by spec 01 item 4 to choose the method; and whether the launcher is installing or updating it (Steam's `StateFlags`: 62 of your games are fully installed, 8 have an update pending). The installing/updating state is read fresh each time and kept in memory only, never saved to disk (from Daniel, round 2).
+
+## Refinements found while building (2026-10-05, build phase 1)
+These came up when the code met real launcher files. Agreed with Daniel (round 4); R3 and R5 as he changed them.
+
+- **R1. Lutris's Steam games have no folder.** In `pga.db` they have runner `steam`, an empty `directory`, and the Steam app ID in `service_id`. They are matched to the Steam game by app ID, not by folder (item 7). A Lutris Steam game that Steam doesn't have installed is skipped and logged (info).
+- **R2. Steam's own tools aren't games.** Proton builds, Steam Linux Runtime and Steamworks Common Redistributables have manifests like games. They are skipped. Verification 7's "70 Steam games" becomes "the Steam games minus Steam's tools" (exact count measured during the by-hand check).
+- **R3. Windows or Linux, and how sure** (Daniel, round 4: tell "definitely" from "possibly" Windows, and a Linux game from an inconclusive one). Four values:
+  - *Windows* (definitely): the launcher says so (Heroic, Lutris's Wine runner, Bottles, Faugus with a Proton runner), or a Steam game or shortcut has a Proton tool chosen for it or a Proton prefix (`steamapps/compatdata/<appid>`), meaning it has run under Proton.
+  - *Possibly Windows*: only a hint. A `.exe` at the top of the game folder (a game not started yet, such as Void Crew), a shortcut to a `.exe`, or a folder found by searching (it holds Windows libraries).
+  - *Linux*: the launcher says so, a Linux program (ELF binary or `#!` script) is at the top of the folder, or the tool is luxtorpeda, boxtron or roberta (they replace the engine).
+  - *Unknown*: nothing conclusive.
+  A Windows or possibly Windows Steam game with no tool of its own shows the default tool (entry `"0"`).
+- **R4. Shortcuts pointing at a too-broad folder are skipped.** A Steam shortcut whose folder is the home folder, a folder above it, `/` or a system folder (`/usr`, `/app`, …) is skipped and logged (info). Searching it for libraries would walk the whole disk (for example a shortcut to `/usr/bin/flatpak` with the home folder as its start folder).
+- **R5. Shared games** (Daniel, round 4). A game listed by several launchers shows *Shared* in the launcher column, and lists each launcher. Inside SSU, one launcher still installs and updates it, which decides e.g. the *installing or updating* state. Order: Steam, Heroic, Bottles, Faugus, Lutris, Steam shortcut, Folder search (launchers that only start games come last).
+- **R6. Folder search merging.** A game found by searching is merged into a launcher's game when either folder contains the other, not only when they're equal.
+- **R8. Add-on apps sharing a folder.** Some Steam apps install into another app's folder (Call of Duty: United Offensive into *Call of Duty*, Black Ops II Zombies, Modern Warfare Remastered Multiplayer). They are one game, named after the first app (G3). The other apps' IDs are kept with it, so a Lutris game that points at one of them still finds its Steam game (R1).
+- **R7. Heroic GOG and Amazon names.** Their installed lists have no titles. Names come from Heroic's `store_cache` library files, else the folder name.
+
+**By-hand check, 2026-10-05 (Daniel's machine, read-only):** 70 Steam manifests → 54 games (13 Steam tools skipped, 3 add-on apps merged, R2, R8), 2 shortcuts, 1 Heroic game: 57 games in 8 ms. 4 Lutris games show as *Steam (also Lutris)*. Lutris's Witcher 3 and Mixtape are skipped because Steam has no manifest for them. 18 games hold a catalogue library. File times of all 32,356 `.dll`/`.dlsss` files in the game folders were unchanged afterwards.
 
 ## Required behaviour
 1. **Permission first** (spec 01 item 13). SSU must read no launcher record until the user allows a scan (Update All, Run now, or an automatic *Scan for games*).
 2. **Launcher records first.** SSU must find games through launcher records (G1, G2) and the extra game folders (G4). It must search the default places only when *Compatibility mode* is on, and never search anywhere else.
-3. **Every Steam library.** SSU must read every library folder listed in `libraryfolders.vdf`, for native and Flatpak Steam, including libraries on other drives.
+3. **Every Steam library.** SSU must read every library folder listed in `libraryfolders.vdf`, for native and Flatpak Steam, including libraries on other drives. Steam's own tools are skipped (R2), and Windows or native is decided as in R3. *(R2, R3.)*
 4. **Other launchers.** SSU must read the records of each launcher in G2 that is installed, native or Flatpak. A launcher that isn't installed is skipped silently.
 5. **Read-only.** Discovery must never write to a launcher's files or a game's folder. Databases are opened read-only.
 6. **Broken records.** A record SSU can't read (missing folder, malformed file, locked database) must not stop the scan. The game or launcher is skipped and a warning is logged with the launcher and path.
-7. **One game per folder** (G3). Games whose install folders resolve to the same real path must appear once, owned by the launcher that installs it. The others are shown in the Games table's launcher column.
-8. **Game facts** (G6). Each game must carry name, launcher, store ID, folder, Windows or native, Proton/Wine build (if any) and install state. The install state is kept in memory only and never saved.
+7. **One game per folder** (G3). Games whose install folders resolve to the same real path must appear once, shown as *Shared* with every launcher listed, and handled through the launcher that installs it (R5). Games with no folder of their own that run through Steam (Lutris, R1) are matched by Steam app ID. *(R1, R5, R8.)*
+8. **Game facts** (G6). Each game must carry name, launcher, store ID, folder, Windows/possibly Windows/Linux/unknown (R3), Proton/Wine build (if any) and install state. The install state is kept in memory only and never saved.
 9. **Installing or updating.** A game its launcher is installing or updating must be marked so; later specs must not change it until the launcher is done (spec 01 item 8).
 10. **New and removed games.** A scan must add new games and remove uninstalled ones from the table. Each addition and removal is logged (info). What happens to a removed game's backups is decided in the backup spec.
 11. **Watching.** When *Scan for games* is automatic with *When something changes*, SSU must watch the launcher records (Steam's `steamapps` folders, Heroic's JSON files, Lutris's database, …) with the file watcher, not polling, and re-scan only the launcher whose records changed.
 12. **Extra game folders** (G4). The user can add and remove folders in Settings. Each scan must search them for folders holding an upscaler library, whether compatibility mode is on or off.
-13. **Compatibility mode** (G1). When on, each scan must also search the default places for folders holding an upscaler library. Everything found by searching (this item and item 12) must be merged with launcher games (item 7), and the rest labelled *Folder search*. When off, the default places must not be searched.
+13. **Compatibility mode** (G1). When on, each scan must also search the default places for folders holding an upscaler library. Everything found by searching (this item and item 12) must be merged with launcher games (item 7, and R6: when either folder contains the other), and the rest labelled *Folder search*. When off, the default places must not be searched.
 14. **Watch searched folders** (G1). When on and *Scan for games* is *When something changes*, SSU must watch the searched folders and re-search only the folder that changed. When off, searched folders are only read during scans.
 
 ## Settings
@@ -63,6 +82,14 @@ Agreed with Daniel in round 2, except where G1 says otherwise.
 - Each launcher is one reader class behind a common interface, so adding a launcher later touches nothing else.
 - Test fixtures: copies of real launcher records (trimmed) in `tests/fixtures/`, never Daniel's live files (CLAUDE.md rule 6 applies to writes; reads in tests also use fixtures so they are repeatable).
 
+## Build status
+**Phase 1, built 2026-10-05:** the `ssucore` library (launcher readers, merging, folder search, file watching), the `ssu-scan` command-line tool, and automated tests for verification 1-6.
+
+Not built yet:
+- Settings for extra game folders, compatibility mode and *Watch searched folders* (main window spec). `ssu-scan` takes them as options for now.
+- Tying the watching to the *Scan for games* schedule (background service spec).
+- The permission gate (item 1) belongs to the app layer. The core reads nothing until it is asked to scan.
+
 ## Verification
 1. Automated: each reader against fixture records, including a malformed file and a missing folder (items 2-6, 8).
 2. Automated: two launchers pointing at one folder through a link give one game (item 7).
@@ -70,7 +97,7 @@ Agreed with Daniel in round 2, except where G1 says otherwise.
 4. Automated: adding and removing a fixture manifest while watching triggers one re-scan of that launcher only (items 10, 11).
 5. Automated: with compatibility mode on, a fixture folder with an upscaler library and no launcher record is found and labelled *Folder search*, and one inside a launcher game's folder is merged. With it off, the default places aren't searched but an extra game folder still is (items 2, 12, 13).
 6. Automated: with watching on, adding a library file under a searched folder triggers a re-search of that folder only; with it off, nothing is watched (item 14).
-7. By hand on Daniel's machine: the scan lists the 70 Steam games, the 2 shortcuts and Black Ops II, shows the Lutris games once as Steam games, and finds nothing before permission is given (items 1, 3, 4, 7).
+7. By hand on Daniel's machine: the scan lists the Steam games minus Steam's tools (R2; 70 manifests in all), the 2 shortcuts and Black Ops II, shows the Lutris games once as Steam games, and finds nothing before permission is given (items 1, 3, 4, 7).
 
 ## Open questions
 None. Settled in round 2: G2-G6; no per-launcher switches; Steam shortcuts included even when they aren't games; the Games table shows only games with an upscaler library, with a *Show all games* switch. Settled in round 3: one *Extra game folders* list (G4 merged with search folders); *Watch searched folders* as an option, off; the folder search is called *Compatibility mode*.

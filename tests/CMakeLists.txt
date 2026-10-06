@@ -1,0 +1,12 @@
+function(ssu_test name)
+    qt_add_executable(${name} ${name}.cpp TestSupport.h)
+    target_link_libraries(${name} PRIVATE ssucore Qt6::Test Qt6::Sql)
+    target_compile_definitions(${name} PRIVATE SSU_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+ssu_test(tst_parsers)
+ssu_test(tst_peversion)
+ssu_test(tst_libraries)
+ssu_test(tst_discovery)
+ssu_test(tst_watcher)

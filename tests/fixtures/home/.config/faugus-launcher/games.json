@@ -1,0 +1,15 @@
+[
+  {
+    "gameid": "mike",
+    "title": "Mike Faugus",
+    "path": "@HOME@/Games/Mike/mike.exe",
+    "prefix": "@HOME@/Faugus/mike",
+    "runner": "GE-Proton"
+  },
+  {
+    "gameid": "november",
+    "title": "November Native",
+    "path": "@HOME@/Games/November/november.sh",
+    "runner": "Linux-Native"
+  }
+]

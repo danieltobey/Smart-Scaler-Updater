@@ -23,5 +23,5 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 | Spec | Status |
 |---|---|
 | [01 Product overview](01-product-overview.md) | 🟢 Approved (round 10; built through follow-on specs) |
-| [02 Game discovery](02-game-discovery.md) | 🟢 Approved (round 3) |
-| [03 Library detection and versioning](03-library-detection.md) | 🟢 Approved (round 2) |
+| [02 Game discovery](02-game-discovery.md) | 🟡 Built (phase 1: core and ssu-scan; round 4) |
+| [03 Library detection and versioning](03-library-detection.md) | 🟡 Built (phase 1: core and ssu-scan; round 3) |

@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"30"
+	"Universe"		"1"
+	"name"		"Charlie Native"
+	"StateFlags"		"4"
+	"installdir"		"Charlie Native"
+	"InstalledDepots"
+	{
+		"301"
+		{
+			"manifest"		"5566849738478017518"
+		}
+	}
+}

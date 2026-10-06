@@ -1,0 +1,7 @@
+{
+  "defaultSettings": {
+    "defaultInstallPath": "@HOME@/Games/Heroic",
+    "wineVersion": { "bin": "/usr/bin/wine", "name": "Wine Default", "type": "wine" }
+  },
+  "version": "v0"
+}

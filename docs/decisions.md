@@ -107,5 +107,12 @@ Options considered: a single master "Automatic updates" switch, or per-task boxe
 
 Why it still serves D2: one dropdown choice gives the permission and sets everything, the run options follow by themselves, and the user never has to wonder what SSU is doing behind their back.
 
+## D14: Undo keeps every past version
+**Date:** 2026-10-05. **Status:** Accepted as a direction (from Daniel); detailed in the backup spec.
+
+For each library file, SSU keeps a list of every version the game has used, not only the original, and Undo can go back to any of them. DLSS Updater keeps only the original (one `.dlsss` per file); its backups become the first entry of the list (spec 03 L6).
+
+Later refinement (Daniel): a thumbs up or thumbs down for each version in the list. To decide in the backup spec, judged by D2: rating is never a required step, and SSU uses the ratings itself (e.g. never upgrading back to a thumbs-down version, or going back to the last thumbs-up one), so a rating saves the user work later.
+
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->

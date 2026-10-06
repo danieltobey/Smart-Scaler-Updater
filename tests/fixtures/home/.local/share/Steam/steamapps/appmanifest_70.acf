@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"70"
+	"Universe"		"1"
+	"name"		"Golf Lutris"
+	"StateFlags"		"4"
+	"installdir"		"Golf Lutris"
+	"InstalledDepots"
+	{
+		"701"
+		{
+			"manifest"		"5566849738478017518"
+		}
+	}
+}

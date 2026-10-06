@@ -1,0 +1,24 @@
+{
+  "IndiaEpic": {
+    "app_name": "IndiaEpic",
+    "title": "India Epic",
+    "install_path": "@HOME@/Games/Heroic/IndiaEpic",
+    "platform": "Windows",
+    "is_dlc": false,
+    "version": "1.0"
+  },
+  "AlphaOnEpic": {
+    "app_name": "AlphaOnEpic",
+    "title": "Alpha Strike (Epic)",
+    "install_path": "@HOME@/links/alpha",
+    "platform": "Windows",
+    "is_dlc": false
+  },
+  "SomeDlc": {
+    "app_name": "SomeDlc",
+    "title": "A DLC",
+    "install_path": "@HOME@/Games/Heroic/IndiaEpic",
+    "platform": "Windows",
+    "is_dlc": true
+  }
+}

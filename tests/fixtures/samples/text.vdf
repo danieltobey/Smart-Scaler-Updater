@@ -1,0 +1,8 @@
+// comment
+"libraryfolders"
+{
+    "0" { "path" "C:\\Games\\Steam" "label" "" }
+    "1" "/old/format/library"
+    Bare value [$WIN32]
+    "escaped" "say \"hi\""
+}
