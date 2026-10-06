@@ -5,6 +5,7 @@
 #include "Log.h"
 #include "Originals.h"
 #include "Scan.h"
+#include "VendorVersions.h"
 
 #include <QFileInfo>
 
@@ -139,6 +140,12 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
             std::optional<StoredLibrary> target;
             if (leadTarget) {
                 target = storedFromRelease(m_store, fileName(*f), leadTarget->tag);
+                if (!target && m_versions) {
+                    if (const auto leadRelease = m_versions->find(fileName(*lead), leadTarget->version)) {
+                        if (const auto alongside = m_versions->releaseAlongside(fileName(*f), *leadRelease))
+                            target = stored(m_store, fileName(*f), alongside->version);
+                    }
+                }
                 if (!target && choice.kind == VersionChoice::Latest) {
                     // Not in the lead's release: its own newest, if newer than the game's.
                     const auto newest = m_store.newest(fileName(*f));
@@ -313,6 +320,32 @@ QHash<QString, QSet<Version>> ChoiceApplier::versionsInUse(const QList<ScannedGa
             inUse[e.name].insert(e.version);
     }
     return inUse;
+}
+
+QString fetchMissing(const QList<MissingLibrary> &missing, const VendorVersions &versions, LibraryStore &store,
+                     const AuthenticodeVerifier &verifier, Http &http)
+{
+    const auto fetch = [&](const VendorRelease &release) -> QString {
+        if (stored(store, release.name, release.version))
+            return {};
+        return fetchRelease(release, store, verifier, http).error;
+    };
+    for (const MissingLibrary &m : missing) {
+        const auto lead = versions.find(m.name, m.version);
+        if (!lead)
+            return u"%1 %2 isn't a release in the vendor's repository"_s.arg(describeLibrary(m.name, std::nullopt),
+                                                                             m.version.toString());
+        if (QString error = fetch(*lead); !error.isEmpty())
+            return error;
+        for (const QString &follower : m.followers) {
+            const auto alongside = versions.releaseAlongside(follower, *lead);
+            if (!alongside)
+                return u"no %1 was released alongside %2 %3"_s.arg(follower, m.name, m.version.toString());
+            if (QString error = fetch(*alongside); !error.isEmpty())
+                return error;
+        }
+    }
+    return {};
 }
 
 } // namespace ssu

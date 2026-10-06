@@ -11,9 +11,12 @@
 
 namespace ssu {
 
+class AuthenticodeVerifier;
+class Http;
 class LibraryRecords;
 class LibraryStore;
 class Originals;
+class VendorVersions;
 struct ScannedGame;
 
 // A file a choice needs that isn't in the library store yet (spec 06 V3):
@@ -50,6 +53,11 @@ class ChoiceApplier {
 public:
     ChoiceApplier(LibraryStore &store, Originals &originals, GameChoices &choices, LibraryRecords *records);
 
+    // The vendors' release lists, to pair files that aren't fetched as a set
+    // (XeSS's XeLL with its frame generation, V1). Without them, paired files
+    // match by the release they were stored from.
+    void setVendorVersions(const VendorVersions *versions) { m_versions = versions; }
+
     // Applies the game's current choice for one selector.
     ApplyResult apply(const ScannedGame &game, const QString &selector);
     // Every selector the game has.
@@ -73,6 +81,13 @@ private:
     Originals &m_originals;
     GameChoices &m_choices;
     LibraryRecords *m_records;
+    const VendorVersions *m_versions = nullptr;
 };
+
+// Downloads what a choice is missing (V3): each lead release and the paired
+// files that shipped alongside it, through spec 05's checks. Blocks. Returns
+// an empty string, or why something couldn't be fetched.
+QString fetchMissing(const QList<MissingLibrary> &missing, const VendorVersions &versions, LibraryStore &store,
+                     const AuthenticodeVerifier &verifier, Http &http);
 
 } // namespace ssu

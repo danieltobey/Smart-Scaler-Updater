@@ -72,3 +72,15 @@ Automated tests pass, also under sanitizers. A real pass from the command line a
 | *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered | ✅ |
 | *Show all games* removed: the table lists only games with an upscaler library | ✅ |
 | Shorter explanations under *Extra game folders* and *Compatibility mode* | ✅ |
+
+## Version choice and originals (spec 06, phase 1: core, 2026-10-06)
+Automated tests on fixture folders only. No real game folder is touched until phase 2 is verified (CLAUDE.md rule 6). Nothing is visible in the window yet.
+
+| Change | Status |
+|---|---|
+| Originals: before SSU changes an upscaler file, the game's own file (or DLSS Updater's `.dlsss`, never touched) is kept in SSU's data folder as a hard link (no extra space), or as a copy on another drive. Each is checked by SHA-256 before use and released when the game is uninstalled | 🟡 |
+| Safe writes into game folders: original kept first or no change; temporary file, check, then a one-step rename; Original restores the exact bytes, permissions and file time | 🟡 |
+| Choices per game and upscaler (Latest, Original, a locked version), with notes and thumbs per version. Paired files share one selector (FSR set, XeSS FG with XeLL) | 🟡 |
+| Vendor release lists: every DLSS, FSR and XeSS release read from the repositories with 4 API requests plus partial downloads, cached; a chosen release is downloaded through spec 05's checks | 🟡 |
+| Applying choices: Latest never goes below the game's own version; a missing release is asked for before anything changes; waits while the launcher updates the game; a game update's file becomes the new original and the choice is re-applied; restore all games to their originals | 🟡 |
+

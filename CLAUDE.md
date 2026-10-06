@@ -40,7 +40,7 @@ Applies to all work under `~/Documents/SSU`.
 | `CHANGES.md` | Human-readable summary of what has been built, with status |
 | `README.md` | What SSU is, for someone landing on the repo |
 | `AGENTS.md` | Entry point for other coding agents (Codex): points here and adds what lives only in Claude's memory |
-| `src/core/` | `ssucore` library: game discovery, library detection, the shared scan pass and saved last scan (`Scan.h`), structured logging (`Log.h`); spec 05's library sources, checks and download pass (`LibrarySources.h`), library store (`LibraryStore.h`; the scan's file records are `LibraryRecords.h`), code signature check (`Authenticode.h`, OpenSSL) |
+| `src/core/` | `ssucore` library: game discovery, library detection, the shared scan pass and saved last scan (`Scan.h`), structured logging (`Log.h`); spec 05's library sources, checks and download pass (`LibrarySources.h`), library store (`LibraryStore.h`; the scan's file records are `LibraryRecords.h`), code signature check (`Authenticode.h`, OpenSSL); spec 06's kept originals (`Originals.h`), the only writer into game folders (`GameWriter.h`), per-game choices (`GameChoices.h`), vendor release lists (`VendorVersions.h`) and applying choices (`ChoiceApplier.h`) |
 | `src/app/` | `ssugui` library (window, tabs, models) and the `ssu` executable (spec 04) |
 | `src/cli/` | `ssu-scan`, the command-line front end (spec 04 W12); takes discovery options as arguments, never the window's settings. `--download <dir>` runs a library download pass into that store (needs `--share=network`) |
 | `tests/` | QtTest tests. Fixtures in `tests/fixtures/`, recorded GitHub responses in `tests/fixtures/github/`; real DLLs copied (and a few downloaded from the SDKs) by `tests/fetch-real-dlls.sh` into a git-ignored folder. Tests never use the network |
@@ -55,3 +55,4 @@ Applies to all work under `~/Documents/SSU`.
 - A `QList` shared between threads must be read with `.at()` or through a const reference: non-const `operator[]` detaches (copies) it, a data race ASan reports as use-after-free.
 - GitHub's unauthenticated API allows 60 requests per hour per IP, shared with everything else on the machine. Use the recorded responses in `tests/fixtures/github/`; a real pass costs 3-7.
 - `QT_NO_CAST_FROM_ASCII` is on: write string literals as `u"..."_s` (or `"..."_L1` for JSON keys).
+- `./build.sh debug -R a|b` breaks: the arguments go into an `sh -c` string, so `|` becomes a pipe. Pass one test name, or quote the alternation twice (`-R "'a|b'"`).

@@ -388,6 +388,15 @@ std::optional<VendorRelease> VendorVersions::find(const QString &name, const Ver
     return std::nullopt;
 }
 
+std::optional<VendorRelease> VendorVersions::releaseAlongside(const QString &name, const VendorRelease &lead) const
+{
+    for (const VendorRelease &r : versions(name)) { // newest first
+        if (r.repository == lead.repository && r.date <= lead.date)
+            return r;
+    }
+    return std::nullopt;
+}
+
 // ---- Downloading a chosen release ----
 
 FetchResult fetchRelease(const VendorRelease &release, LibraryStore &store, const AuthenticodeVerifier &verifier,

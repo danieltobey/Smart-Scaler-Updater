@@ -60,6 +60,9 @@ public:
     // Those at or above `floor`, the game's launch version (spec 06 Q7).
     QList<VendorRelease> versionsFrom(const QString &name, const Version &floor) const;
     std::optional<VendorRelease> find(const QString &name, const Version &version) const;
+    // The release of `name` that shipped alongside `lead`: the newest one in
+    // the same repository at or before the lead's commit (paired files, V1).
+    std::optional<VendorRelease> releaseAlongside(const QString &name, const VendorRelease &lead) const;
 
 private:
     struct Commit {

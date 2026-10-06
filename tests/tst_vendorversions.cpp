@@ -4,7 +4,12 @@
 // version and the real DLLs copied by tests/fetch-real-dlls.sh. Never
 // touches the network.
 
+#include "ChoiceApplier.h"
+#include "GameChoices.h"
+#include "LibraryScanner.h"
+#include "Originals.h"
 #include "PeVersion.h"
+#include "Scan.h"
 #include "TestSupport.h"
 #include "VendorVersions.h"
 
@@ -415,6 +420,55 @@ private Q_SLOTS:
                 QCOMPARE(e.tag, commit);
             }
         }
+    }
+    // Spec 06 verification 2, end to end: picking a release that isn't
+    // downloaded asks for it, it is listed, fetched and checked, then swapped
+    // into the (fake) game folder.
+    void pickUndownloadedVersion()
+    {
+        REQUIRE_REAL_DLLS();
+        QTemporaryDir dir;
+        const QString game = dir.filePath(u"Game"_s);
+        test::writeDll(game + u"/nvngx_dlssg.dll"_s, ver(310, 6, 0, 0));
+        const QByteArray original = readFile(game + u"/nvngx_dlssg.dll"_s);
+
+        FakeGitHub server;
+        const QByteArray dlssg = realDll(u"dlssg-310.9.1-rel.dll"_s);
+        server.route(DlssCommits, {200, recorded(u"dlss-commits-rel.json"_s)});
+        server.route(dlssRaw(C310_9_1, u"nvngx_dlssg.dll"_s), {200, dlssg});
+        server.route(Api + DlssRepo + u"/contents/lib/Windows_x86_64/rel?ref="_s + C310_9_1,
+                     {200, recorded(u"dlss-rel-v310.9.1.json"_s)});
+
+        LibraryStore store(dir.filePath(u"store"_s));
+        Originals originals(dir.filePath(u"originals"_s));
+        GameChoices choices(dir.filePath(u"choices.json"_s));
+        VendorVersions versions(dir.filePath(u"versions.json"_s), dlssOnly());
+        ChoiceApplier applier(store, originals, choices, nullptr);
+        applier.setVendorVersions(&versions);
+
+        ScannedGame scanned;
+        scanned.game.name = u"Game"_s;
+        scanned.game.storeId = u"7"_s;
+        scanned.game.folder = game;
+        scanned.libraries = LibraryScanner(Catalogue::builtIn(), nullptr).scan(game);
+        const QString key = gameKey(scanned.game);
+
+        choices.setChoice(key, u"DLSS FG"_s, VersionChoice::specific(ver(310, 9, 1, 0)));
+        const ApplyResult first = applier.apply(scanned, u"DLSS FG"_s);
+        QCOMPARE(first.status, ApplyResult::NeedsDownload);
+        QCOMPARE(readFile(game + u"/nvngx_dlssg.dll"_s), original);
+
+        versions.refresh(factory(server), {u"nvngx_dlssg.dll"_s});
+        QVERIFY(versions.find(u"nvngx_dlssg.dll"_s, ver(310, 9, 1, 0)));
+        FakeHttp http(server);
+        const QString error = fetchMissing(first.missing, versions, store, m_verifier, http);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+
+        const ApplyResult second = applier.apply(scanned, u"DLSS FG"_s);
+        QCOMPARE(second.status, ApplyResult::Done);
+        QCOMPARE(second.changed, 1);
+        QCOMPARE(readFile(game + u"/nvngx_dlssg.dll"_s), dlssg);
+        QCOMPARE(readFile(originals.filePath(*originals.find(key, u"nvngx_dlssg.dll"_s))), original);
     }
 };
 

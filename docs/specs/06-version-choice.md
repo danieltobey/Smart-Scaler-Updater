@@ -1,6 +1,6 @@
 # 06 Version choice and originals
 
-**Status:** 🟢 Approved (2026-10-06, round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
+**Status:** 🟡 Built, phase 1 (core, 2026-10-06); phase 2 (game panel) to build. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
 **Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (folder lines, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
 
 ## Summary
@@ -29,7 +29,7 @@ Recorded as D16 (supersedes D14).
 12. **Q12:** yes, named **Restore all games to original upscaler versions** (V11).
 
 ## Facts from Daniel's machine (2026-10-06, read-only)
-- **Many originals are not vendor releases.** 10 library folders have DLSS **310.7.128** as their original (from DLSS Updater's backups), and Void Crew has **3.1.11**. NVIDIA's repository has neither: its tags go 310.7.0 → 310.9.1 and 3.1.10 → 3.1.13. So for those games, the kept original is the only copy of that build anywhere. It's what makes *Original* possible, not only a precaution.
+- **Many originals are not vendor releases.** 10 library folders have DLSS **310.7.128** as their original (from DLSS Updater's backups). NVIDIA's repository doesn't have it: its releases go 310.7.0 → 310.9.1. So for those games, the kept original is the only copy of that build anywhere. It's what makes *Original* possible, not only a precaution. *(Corrected while building: Void Crew's 3.1.11 **is** a vendor release. NVIDIA's "3.1.10" release holds DLSS 3.1.11, so release names and file versions don't always match. Spec 05 S2 reads versions from files for this reason.)*
 - 122 `.dlsss` files take 2.05 GB; 79 of them are different files (1.24 GB).
 - The Steam library and SSU's data folder are on the same file system (`/var/home`).
 - Vendor tags: DLSS 26 (v2.2.1 to v310.9.1), FidelityFX 16, XeSS 12.
@@ -62,6 +62,34 @@ Recorded as D16 (supersedes D14).
 - **V10. Library store keeps what's locked.** Spec 05's pruning already keeps versions in use. A version locked by any game counts as in use. A version nobody uses any more is pruned after the next pass and loses its *downloaded* mark; picking it again downloads it again.
 - **V11. Leaving SSU** (Q12). Settings has one button for people leaving SSU: **Restore all games to original upscaler versions**. After one confirmation (*14 games will get their original upscaler files back*), it sets every selector of every game to *Original*. Spec 01's *Undo everything* becomes this.
 - **V12. Where it's stored.** Selections, notes and ratings go in one JSON file in SSU's data folder (`game-choices.json`), keyed by game (store and ID, or folder for folder-search games) and upscaler column. Written atomically. Not in Settings' INI: it's data about games, and V9 removes it per game.
+
+## Build notes (phase 1, 2026-10-06)
+Phase 1 is the core, with no window changes. It was built by three agents in parallel (CLAUDE.md rule 7). Phase 2 adds the game panel's selectors, the notes and thumbs, removing the FSR FG column, and the Settings button.
+
+- **Code:**
+  - `Originals`: kept originals, hard links or copies, the index, `.dlsss` intake, game updates, release.
+  - `GameWriter`: the only writer into game folders.
+  - `GameChoices`: choices, waiting flags, notes and ratings.
+  - `VendorVersions`: release lists and `fetchRelease`.
+  - `ChoiceApplier`: applying choices, game updates, restore all, versions in use, and `fetchMissing`.
+  - Catalogue entries have a `selector`. FSR frame generation and the loader belong to *FSR*, and XeLL to *XeSS FG*.
+  - `gameKey()` gives each game a stable key (`steam:<id>`, …).
+  - `LibraryRecords::recordWrite` notes SSU's own writes, so the next scan doesn't take a deliberate older version for a game update ("version went down").
+- **Listing versions (design notes, checked against GitHub):**
+  - The design notes assumed one request per file path. In fact one commits request **per series folder** covers every file in it: 4 requests in total (DLSS, FSR 2.x, FSR 3.1, XeSS). The version of each file at each commit is then read with partial downloads.
+  - First real run: 4 API requests, 232 partial downloads, 34 s. Second run: 4 conditional requests (not counted by GitHub) and nothing downloaded, 0.18 s.
+- **Releases found (2026-10-06):**
+  - DLSS: `nvngx_dlss` 23 (2.2.16 to 310.9.1), `nvngx_dlssg` 6, `nvngx_dlssd` 9.
+  - FSR SDK 2.x: 4 releases (upscaler 4.0.2 to 4.1.1).
+  - FSR 3.1: 5 releases of `amd_fidelityfx_dx12` and `_vk`.
+  - XeSS: `libxess` 9, `libxess_dx11` 3, `libxess_fg` 5, `libxell` 5.
+  - No release is missed. The two DLSS tags without commits of their own (v2.3.2, v3.1.0a) add no files.
+- **Paired files:**
+  - FSR SDK 2.x files are downloaded and swapped as one set from one commit.
+  - XeLL isn't a set member. It follows XeSS FG as "the XeLL released at or before that frame-generation release" (`releaseAlongside`).
+  - `libxess` and `libxess_dx11` are both XeSS leads. Each follows its own newest version under *Latest*. Under a locked version, `libxess_dx11` follows the lead's release.
+- **Never while busy (V3):** phase 1 waits while the launcher is installing or updating the game. Steam's "running" flag isn't reliable (a game showed as running for hours while closed). On Linux, replacing a DLL while a game runs is safe: the running game keeps the old file until it restarts. A real running check stays with the upgrade spec, as spec 02 R9 planned.
+- **Restoring Original copies the kept file back** rather than linking it. The kept file then stays independent of whatever later writes into the game folder.
 
 ## Required behaviour
 Draft, follows V1-V12; renumbered once agreed.
