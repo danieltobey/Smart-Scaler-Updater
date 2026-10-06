@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameChoices.h"
+#include "LibrarySources.h"
 #include "Version.h"
 
 #include <QHash>
@@ -86,8 +87,10 @@ private:
 
 // Downloads what a choice is missing (V3): each lead release and the paired
 // files that shipped alongside it, through spec 05's checks. Blocks. Returns
-// an empty string, or why something couldn't be fetched.
+// an empty string, or why something couldn't be fetched. `progress` reports
+// each file's download.
 QString fetchMissing(const QList<MissingLibrary> &missing, const VendorVersions &versions, LibraryStore &store,
-                     const AuthenticodeVerifier &verifier, Http &http);
+                     const AuthenticodeVerifier &verifier, Http &http,
+                     const LibraryDownloader::Progress &progress = {});
 
 } // namespace ssu

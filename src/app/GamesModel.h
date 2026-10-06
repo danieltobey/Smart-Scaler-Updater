@@ -29,6 +29,9 @@ public:
     // `checked`: the install state is current (false for a saved scan, W4).
     void setGames(const QList<ScannedGame> &games, bool checked);
     const QList<ScannedGame> &games() const { return m_games; }
+    // Replaces the game with the same folder after SSU changed its files
+    // (spec 06); its install state check is unchanged.
+    void updateGame(const ScannedGame &game);
     bool installStateChecked() const { return m_checked; }
     // The game of a row (top-level or child), or null.
     const ScannedGame *game(const QModelIndex &index) const;

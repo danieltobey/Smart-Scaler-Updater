@@ -1,5 +1,6 @@
 qt_add_library(ssugui STATIC
     AppSettings.cpp AppSettings.h
+    ChoiceController.cpp ChoiceController.h
     GamePanel.cpp GamePanel.h
     GamesModel.cpp GamesModel.h
     GamesTab.cpp GamesTab.h

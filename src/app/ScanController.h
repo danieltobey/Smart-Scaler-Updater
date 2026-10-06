@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QThread>
+#include <functional>
 
 namespace ssu {
 
@@ -27,6 +28,14 @@ public:
     bool isRunning() const { return m_thread != nullptr; }
     int scansStarted() const { return m_started; }
 
+    // The library records, loaded on first use. Only while no scan runs:
+    // other tasks (spec 06 choices) share them, one task at a time.
+    LibraryRecords *records();
+    // Runs on the scan's thread after the library scan, before the result
+    // is saved (spec 06: game updates, waiting choices, uninstalled games).
+    using AfterScan = std::function<void(QList<ScannedGame> &games, LibraryRecords &records)>;
+    void setAfterScan(AfterScan afterScan) { m_afterScan = std::move(afterScan); }
+
 Q_SIGNALS:
     void started();
     void finished(const ssu::LastScan &result);
@@ -39,6 +48,7 @@ private:
     QPointer<QThread> m_thread;
     LastScan m_result;
     int m_started = 0;
+    AfterScan m_afterScan;
 };
 
 } // namespace ssu

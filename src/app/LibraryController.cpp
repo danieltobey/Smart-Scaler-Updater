@@ -31,15 +31,20 @@ QHash<QString, Version> LibraryController::newestStored() const
     return newest;
 }
 
-void LibraryController::start(const QList<ScannedGame> &games)
+void LibraryController::start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse)
 {
     if (m_thread)
         return;
     const QHash<QString, Version> needed = oldestInGames(games);
-    // Versions SSU installed or the user pinned stay in the store; both come
-    // with the upgrade spec, so nothing is in use yet.
-    const QHash<QString, QSet<Version>> inUse;
-    m_thread = QThread::create([this, needed, inUse] {
+    // The libraries with a version selector in some game (spec 06 V1).
+    QSet<QString> names;
+    for (const ScannedGame &g : games) {
+        for (const LibraryFile &f : g.libraries.files) {
+            if (f.entry && !f.entry->selector.isEmpty())
+                names.insert(f.entry->name);
+        }
+    }
+    m_thread = QThread::create([this, needed, inUse, names] {
         LibraryStore store(m_root);
         store.load();
         const AuthenticodeVerifier verifier;
@@ -49,6 +54,8 @@ void LibraryController::start(const QList<ScannedGame> &games)
         });
         if (m_result.downloaded.isEmpty() && m_result.failedChecks == 0 && m_result.unreachable == 0)
             qCInfo(lcLibraries).noquote() << "No newer libraries for your games";
+        if (m_versions && !names.isEmpty())
+            m_versions->refresh(m_http, names);
     });
     m_thread->setObjectName(u"ssu-libraries"_s);
     connect(m_thread, &QThread::finished, m_thread, &QObject::deleteLater);

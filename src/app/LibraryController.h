@@ -4,6 +4,7 @@
 #include "LibrarySources.h"
 #include "LibraryStore.h"
 #include "Scan.h"
+#include "VendorVersions.h"
 
 #include <QObject>
 #include <QPointer>
@@ -23,8 +24,13 @@ public:
     explicit LibraryController(QString storeRoot, HttpFactory http = {}, QObject *parent = nullptr);
     ~LibraryController() override;
 
-    // Fetches what the scanned games need. Does nothing if already running.
-    void start(const QList<ScannedGame> &games);
+    // Fetches what the scanned games need, keeping `inUse` (installed or
+    // locked versions, spec 06 V10) when pruning, and refreshes the vendor
+    // release lists of the libraries the games have (spec 06 V2). Does
+    // nothing if already running.
+    void start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse = {});
+    // The release lists to refresh during the task; none if unset.
+    void setVendorVersions(VendorVersions *versions) { m_versions = versions; }
     bool isRunning() const { return m_thread != nullptr; }
 
     // The newest stored version of each library, read from the store's index.
@@ -39,6 +45,7 @@ private:
     QString m_root;
     HttpFactory m_http;
     QPointer<QThread> m_thread;
+    VendorVersions *m_versions = nullptr;
     DownloadSummary m_result;
 };
 

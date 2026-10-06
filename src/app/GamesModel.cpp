@@ -86,6 +86,27 @@ void GamesModel::setGames(const QList<ScannedGame> &games, bool checked)
     endResetModel();
 }
 
+void GamesModel::updateGame(const ScannedGame &game)
+{
+    const QModelIndex at = indexOfFolder(game.game.folder);
+    if (!at.isValid())
+        return;
+    const QStringList folders = game.libraries.folders();
+    const QStringList children = folders.size() > 1 ? folders : QStringList();
+    if (children != m_children.at(at.row())) {
+        // Folder lines appear or go: rebuild.
+        QList<ScannedGame> games = m_games;
+        games[at.row()] = game;
+        setGames(games, m_checked);
+        return;
+    }
+    m_games[at.row()] = game;
+    const int last = columnTotal() - 1;
+    Q_EMIT dataChanged(at, index(at.row(), last));
+    if (!children.isEmpty())
+        Q_EMIT dataChanged(index(0, 0, at), index(int(children.size()) - 1, last, at));
+}
+
 const ScannedGame *GamesModel::game(const QModelIndex &index) const
 {
     if (!index.isValid() || index.model() != this)
