@@ -27,6 +27,12 @@ const QStringList &Catalogue::columns()
     return list;
 }
 
+const QStringList &Catalogue::selectors()
+{
+    static const QStringList list{u"DLSS"_s, u"DLSS FG"_s, u"DLSS RR"_s, u"FSR"_s, u"XeSS"_s, u"XeSS FG"_s};
+    return list;
+}
+
 std::optional<Catalogue> Catalogue::fromJson(const QByteArray &json, QString *error)
 {
     auto fail = [error](const QString &message) -> std::optional<Catalogue> {
@@ -63,6 +69,11 @@ std::optional<Catalogue> Catalogue::fromJson(const QByteArray &json, QString *er
         e.column = o.value("column"_L1).toString();
         if (!e.column.isEmpty() && !columns().contains(e.column))
             return fail(u"library %1 has unknown column '%2'"_s.arg(e.name, e.column));
+        if (e.role == LibraryRole::Upgradable) {
+            e.selector = o.value("selector"_L1).toString(e.column);
+            if (!e.selector.isEmpty() && !selectors().contains(e.selector))
+                return fail(u"library %1 has unknown selector '%2'"_s.arg(e.name, e.selector));
+        }
         e.fourthIsBuild = o.value("fourthIsBuild"_L1).toBool();
         for (const QJsonValue &f : o.value("family"_L1).toArray()) {
             const auto from = Version::fromString(f["from"_L1].toString());

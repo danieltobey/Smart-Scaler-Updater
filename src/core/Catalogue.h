@@ -27,6 +27,14 @@ struct CatalogueEntry {
     QString feature; // "super resolution", "frame generation", ...
     LibraryRole role = LibraryRole::ShownOnly;
     QString column;  // Games table column (spec 03 L9), empty if panel only
+    // The game panel's version selector this file follows (spec 06 V1):
+    // its column, or the selector of the files it must be paired with
+    // (FSR frame generation and loader follow FSR; XeLL follows XeSS FG).
+    // Empty for files that have no selector.
+    QString selector;
+    // Whether this file's version labels its selector (spec 06 V1): the file
+    // whose column is the selector (FSR's upscaler or 3.1 file, libxess_fg).
+    bool isLead() const { return !selector.isEmpty() && column == selector; }
     bool fourthIsBuild = false;
     QList<FamilyLabel> family; // ascending by `from`
 
@@ -53,6 +61,9 @@ public:
 
     // The Games table library columns in display order (spec 03 L9).
     static const QStringList &columns();
+    // The game panel's version selectors in display order (spec 06 V1):
+    // paired files share one, so there is none for FSR FG.
+    static const QStringList &selectors();
 
 private:
     QList<CatalogueEntry> m_entries;

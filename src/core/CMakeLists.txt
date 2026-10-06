@@ -4,6 +4,7 @@ qt_add_library(ssucore STATIC
     Discovery.cpp Discovery.h
     DiscoveryWatcher.cpp DiscoveryWatcher.h
     Game.cpp Game.h
+    GameChoices.cpp GameChoices.h
     KeyValues.cpp KeyValues.h
     LauncherReader.cpp LauncherReader.h
     LibraryScanner.cpp LibraryScanner.h
