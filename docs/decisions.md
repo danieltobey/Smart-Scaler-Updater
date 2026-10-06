@@ -17,8 +17,9 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D11 | 2026-10-05 | Service vs on demand is the "Run at startup" switch in Settings and the tray menu (replaces D9's first-launch question) | Accepted |
 | D12 | 2026-10-05 | Run at startup is on by default | Superseded by D13 |
 | D13 | 2026-10-05 | Nothing runs without the user's permission; update presets; three run options that follow the permission | Accepted |
-| D14 | 2026-10-05 | Undo keeps every past version | Accepted (direction) |
+| D14 | 2026-10-05 | Undo keeps every past version | Superseded by D16 |
 | D15 | 2026-10-06 | Libraries come from the vendors' GitHub SDK repositories, kept only if vendor-signed; no source choice in Settings for now | Accepted |
+| D16 | 2026-10-06 | Undo becomes a per-game version choice (Latest by default, any release down to the launch version, Original); only originals are kept | Accepted (direction) |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -110,7 +111,7 @@ Options considered: a single master "Automatic updates" switch, or per-task boxe
 Why it still serves D2: one dropdown choice gives the permission and sets everything, the run options follow by themselves, and the user never has to wonder what SSU is doing behind their back.
 
 ## D14: Undo keeps every past version
-**Date:** 2026-10-05. **Status:** Accepted as a direction (from Daniel); detailed in the backup spec.
+**Date:** 2026-10-05. **Status:** Superseded by D16.
 
 For each library file, SSU keeps a list of every version the game has used, not only the original, and Undo can go back to any of them. DLSS Updater keeps only the original (one `.dlsss` per file); its backups become the first entry of the list (spec 03 L6).
 
@@ -124,6 +125,15 @@ SSU downloads upscaler libraries from NVIDIA's, AMD's and Intel's own GitHub SDK
 Options considered: a source dropdown per manufacturer with community collections (DLSS Swapper's, DLSS Updater's) as alternatives; an SSU-maintained signed list of files (puts ongoing upkeep on SSU's maintainer, and SSU breaks if it lapses).
 
 Why: D2. Because every file must be vendor-signed whatever its source, another source could only add versions the vendor didn't publish in its SDK; today the community collections' newest equal the SDKs. A choice nobody has a reason to make is left out. Sources are designed so one can be added later behind the same checks.
+
+## D16: Version choice replaces undo; only originals are kept
+**Date:** 2026-10-06. **Status:** Accepted as a direction (Daniel, spec 06 round 1). **Supersedes** D14, **amends** spec 01 items 10 and 12 and its *Backup* line.
+
+Instead of *Undo this game* and a history of every version, each upscaler in a game's panel has a version selector: *Latest* (default, follows the newest version), any vendor release down to and including the game's launch version, and *Original*. Picking a version locks the game to it, downloading it if needed. Notes and thumbs up/down sit beside the selector, per game and version, for reference only (they never change what SSU does). Files that must be paired share one selector (no FSR FG column). The only files SSU keeps from a game are its original upscaler files, removed when the game is uninstalled. SSU never deletes, moves or changes other tools' files.
+
+Options considered: D14's full version history with Undo (spec 06 round 1). Daniel: versions older than the game's launch version have no use, and a history of every file the game ever had is more than is needed.
+
+Why it serves D2: one control per upscaler does undo, pinning and rollback, and *Latest* needs no action at all. Keeping originals matters more than it first seemed: 10 of Daniel's library folders have DLSS 310.7.128 as original, a build NVIDIA never published (spec 06 facts).
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->
