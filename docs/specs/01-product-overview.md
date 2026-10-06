@@ -1,6 +1,6 @@
 # 01 Product overview
 
-**Status:** 📝 Draft (2026-10-05, round 6). GUI agreed except Q8; language and toolkit decided (D10). Next: numbered Required behaviour. **Not buildable yet.**
+**Status:** 📝 Draft (2026-10-05, round 7). GUI agreed; language and toolkit decided (D10). Next: Run at startup default, then numbered Required behaviour. **Not buildable yet.**
 **Depends on:** D2 (guiding principle), D3 (platforms), D5 (scope), D6 (service), D7 (overridable defaults), D8 (game discovery).
 
 ## Summary
@@ -25,7 +25,7 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
   - **Game panel:** the game's information (each library: original → current version and date, upgrade method, anti-cheat reason if skipped) and its settings: method, version (latest or pinned), upgrade on/off, **Undo this game**, open the game folder. **DLSS preset** selection if possible (**to verify**: done through DXVK-NVAPI driver-setting overrides in launch options, so it shares the `localconfig.vdf` question).
   - **Log tab:** filterable by message type (info, notification, warning, error, …) and by source (each game, "all games", and each app feature that writes messages). **Important** messages carry a separate flag and appear in a dedicated area at the top: things that need the user's attention, such as an update in progress or an error. They can hold buttons or links elsewhere in the app (e.g. click a game's error to open its panel). When there are errors or warnings, the Log tab shows a mark.
   - **Settings tab:** not restricted in length. Every task that updates something is listed separately, each with its own frequency and a **Run now** button: download newer upscaler libraries, upgrade games, check for SSU updates (installed through the Flatpak update portal if possible, **to verify**, otherwise the user is told), download the anti-cheat list, scan for games, and any later task of the same kind. Frequencies: *When something changes* (game scan and game upgrades only, using the file watcher), *Daily*, *Weekly*, *Never*. Defaults: scan and upgrades on change; libraries, anti-cheat list and SSU updates daily. **Run at startup** (D11). **Upscaler Library Source** has one choice per manufacturer (NVIDIA, AMD, Intel), default official. **Anti-cheat** is one three-way choice: *Skip all games with anti-cheat* (default) / *Skip only games on SSU's incompatibility list* / *Don't skip*; the per-game override stays. GPU-aware and notification switches. **Undo everything**.
-  - **First launch:** opens on the Settings tab, where the user configures and runs the updates they want (from Daniel). Details **open, Q8**.
+  - **First launch:** opens straight on the Settings tab, with no banner or wizard. The user configures and runs the updates they want from there (from Daniel, Q8: going straight to Settings is the streamlined path, because users who want to start quickly don't have to click through anything first).
   - **System tray icon:** shows a mark when something needs attention; a click opens the window. Right-click menu: Update All, Pause automatic updates, Run at startup (D11), Open log, Quit. If SSU runs only on demand, the icon is shown only while SSU is open.
 - **Backup:** SSU backs up every file before changing it, so **Undo** can always restore the game's original state.
 - **GPU-aware (was P4):** by default SSU only upgrades what the installed GPU can use.
@@ -49,10 +49,10 @@ To be written next (P7 doesn't affect it). Themes: discover games · detect upsc
 Game discovery · Library detection and versioning · Library sources and integrity · Upgrade methods · Backup and undo · Background service · Main window and settings · Packaging (Flatpak).
 
 ## Open questions
-- **Q8 First launch on Settings:** landing on a full Settings page asks the user to read and understand it before anything happens (D2). Proposal: keep Daniel's Settings-first flow, with all defaults pre-set and a banner at the top: *"Found 38 games, 17 can be upgraded. The settings below are the recommended defaults. [Start]"*. Start runs Update All and switches to the Games tab. The banner appears only on first launch. Run at startup defaults to **on**, so the background permission prompt comes with Start.
+- **Run at startup default:** on or off? (Q8 banner proposal rejected; its "default on" part is still to settle.)
 
 Other:
-1. Agree Q8, then write the numbered Required behaviour.
+1. Settle the Run at startup default, then write the numbered Required behaviour.
 2. Verify: notification markup through the Flatpak portal on KDE; Valve Proton and `PROTON_*_UPGRADE`; Steam overwriting `localconfig.vdf`; AreWeAntiCheatYet data format and licence; DLSS preset overrides through DXVK-NVAPI and which presets each DLSS version offers; Flatpak self-update portal; whether KDE's background portal lets an app turn autostart on and off itself (if not, Run at startup shows a dialog explaining how).
 
 ## Facts from Daniel's machine (2026-10-05)
