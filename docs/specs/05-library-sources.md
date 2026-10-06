@@ -1,6 +1,6 @@
 # 05 Library sources and integrity
 
-**Status:** 📝 Draft (2026-10-06, round 1). Proposals S1-S11 are recommendations for Daniel to accept, change or reject; Q1-Q4 need his answer.
+**Status:** 📝 Draft (2026-10-06, round 2). Q1-Q4 answered by Daniel (round 1); awaiting approval of S1-S11 as a whole.
 **Depends on:** spec 01 item 3 and the *Library sources* line of its Decided section; spec 03 L1, L3, R5 (catalogue, version reader, deferred catalogue check); spec 04 W1, W5, W10 (tasks, Update All, Settings); D2, D5, D7, D13.
 
 ## Summary
@@ -37,8 +37,8 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 - **S7. What the user sees.** The status line shows *Downloading libraries… 115 MB of 230 MB* while it runs. The game panel shows, next to each library, *Newest: 310.9.1* when a newer verified version is in the store. The Games table's *Upgrade available* status is the upgrade spec's. Log (source *Libraries*): one info line per new version found (*DLSS 310.9.1 downloaded from NVIDIA*), a warning when GitHub can't be reached or the rate limit is hit (*will retry at the next pass*), and an error, marked Important, when a file fails S4.
 - **S8. What is fetched per brand.** DLSS: the three `nvngx_*` files, each on its own. XeSS: the four files, each on its own. FSR: the SDK 2.x files (loader, upscaler, frame generation) are fetched **as a set from one tag**, because they only work together; FSR 3.1 single files (`amd_fidelityfx_dx12.dll`, `_vk.dll`) from the newest 1.1.x tag. How an FSR 3.1 game gets FSR 4 (installing the loader under the old name, as DLSS Updater does, RDNA 3/4 only) is the upgrade spec's. Not fetched: Streamline (`sl.*`), because upgrading it means replacing a set tied to the game's integration and is the upgrade spec's call; FSR 3.0 `ffx_*` files (no newer version exists); `nvngx_deepdvc.dll` (shown only).
 - **S9. Failures don't block anything else.** Each vendor is fetched independently; one failing (offline, rate limit, bad file) doesn't stop the others or the scan. Timeouts: 30 s without data. A download that fails is retried from the start at the next pass (no partial resume; simple, and these files are small next to a game update).
-- **S10. SSU's own data files (spec 03 R5) are deferred.** The downloaded catalogue and anti-cheat list need a place SSU publishes them and a signature SSU checks (proposed: an Ed25519 signature file beside each, with SSU's public key built in; OpenSSL does this too). That waits until SSU is hosted (Q2). Until then the built-in catalogue is used.
-- **S11. Source choice in Settings (revises spec 01; Q1).** Spec 01 has an *Upscaler Library Source* dropdown per manufacturer. With S4, any source must deliver the vendor's own signed file, so a different source can only add versions the official repository doesn't have (DLSS builds that shipped in games but not in the SDK) or be faster to publish them. Today the community collections' newest versions equal the SDKs. **Recommendation:** leave the dropdown out of phase 1 (W1: show only controls that work, and D2: a choice nobody has a reason to make) and design sources so another one can be added later behind the same S4 checks, if a real gap appears.
+- **S10. SSU's own data files (spec 03 R5) are deferred.** The downloaded catalogue and anti-cheat list will live in SSU's GitHub repository (Q2), each with a signature SSU checks (proposed: an Ed25519 signature file beside each, with SSU's public key built in; OpenSSL does this too). That waits until the repository is published on GitHub. Until then the built-in catalogue is used.
+- **S11. Source choice in Settings (revises spec 01; Q1).** Spec 01 has an *Upscaler Library Source* dropdown per manufacturer. With S4, any source must deliver the vendor's own signed file, so a different source can only add versions the official repository doesn't have (DLSS builds that shipped in games but not in the SDK) or be faster to publish them. Today the community collections' newest versions equal the SDKs. **Agreed (Q1):** leave the dropdown out of phase 1 (W1: show only controls that work, and D2: a choice nobody has a reason to make) and design sources so another one can be added later behind the same S4 checks, if a real gap appears.
 
 ## Required behaviour
 1. **Official sources.** SSU must find library versions in the vendors' repositories listed in S1, over HTTPS, without an account.
@@ -75,8 +75,11 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 5. Automated: no network request happens before the task runs; a failing vendor doesn't stop the others (items 10, 11). Run under sanitizers.
 6. By hand (Daniel's machine): Update All downloads only what his games need, the panel shows *Newest* versions, the Log reads clearly, the store's files match GitHub's checksums and their signatures are NVIDIA/AMD/Intel's, and no game folder changed (items 3, 10, 12).
 
+## Answers (Daniel, round 1, 2026-10-06)
+1. **Q1:** agreed. No source dropdown in phase 1; official sources only, others later behind the same checks if a real gap appears (S11). Supersedes spec 01's *Upscaler Library Source* setting for now; recorded as D15.
+2. **Q2:** SSU will be published on GitHub. The catalogue and anti-cheat list will be served from its repository (S10).
+3. **Q3:** download only when a game needs it (S3).
+4. **Q4:** agreed. Streamline is not fetched here; the upgrade spec decides whether to upgrade it (S8).
+
 ## Open questions
-1. **Q1 (S11).** Agree to drop the per-manufacturer source dropdown from phase 1 and keep "official only, other sources later if needed"? Or do you want DLSS Swapper's collection as a choice now (it would mainly add older DLSS builds taken from games)?
-2. **Q2 (S10).** Where will SSU be published (GitHub under your account, another host)? It decides where the downloadable catalogue and anti-cheat list live and when S10 can be built.
-3. **Q3 (S3).** Download only after a scan shows a game needs it (recommended), or always keep the newest of every library ready, so an upgrade never waits (about 300 MB, more data use)?
-4. **Q4 (S8).** Agree Streamline is not fetched in this spec, leaving whether to upgrade it to the upgrade spec?
+None. Approval of S1-S11 is pending.
