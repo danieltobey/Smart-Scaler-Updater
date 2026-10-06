@@ -9,6 +9,14 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D3 | 2026-10-05 | Bazzite is the primary platform; others only where nearly free | Accepted |
 | D4 | 2026-10-05 | GUI first, run on demand; CLI if nearly free | Accepted |
 | D5 | 2026-10-05 | Scope: every upscaler brand and feature | Accepted |
+| D6 | 2026-10-05 | SSU runs as a background service; the GUI configures it (supersedes D4's "on demand") | Accepted |
+| D7 | 2026-10-05 | Every automatic choice is a default the user can override | Accepted |
+| D8 | 2026-10-05 | Discover games in Steam and other launchers' usual locations | Accepted |
+| D9 | 2026-10-05 | The user chooses service or on-demand at first launch; service is the default (amends D6) | Superseded by D11 |
+| D10 | 2026-10-05 | C++ and Qt 6 Widgets on the KDE Flatpak runtime | Accepted |
+| D11 | 2026-10-05 | Service vs on demand is the "Run at startup" switch in Settings and the tray menu (replaces D9's first-launch question) | Accepted |
+| D12 | 2026-10-05 | Run at startup is on by default | Superseded by D13 |
+| D13 | 2026-10-05 | Nothing runs without the user's permission; update presets; three run options that follow the permission | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -28,7 +36,7 @@ Why: DLSS Swapper doesn't run on Bazzite. DLSS Updater, the main alternative, ha
 Bazzite is the primary target: the best experience must be on Bazzite, and it is what we test on. Other Linux distros, Steam Deck/SteamOS, Steam Frame, Windows and Mac are considered only where support follows almost for free from the Bazzite build. They never cost Bazzite anything.
 
 ## D4: Interface and run model
-**Date:** 2026-10-05. **Status:** Accepted (run model open to revision under D2).
+**Date:** 2026-10-05. **Status:** Accepted; the run model is superseded by D6.
 
 The GUI is the primary, and Daniel's only, use case. A CLI is added if it falls out of the design cheaply (for example, a thin front end on the same core). SSU runs on demand.
 
@@ -37,5 +45,67 @@ The GUI is the primary, and Daniel's only, use case. A CLI is added if it falls 
 
 All upscaler brands (NVIDIA DLSS, AMD FSR, Intel XeSS) and all their features (super resolution, frame generation, ray reconstruction, …). Build order may be phased; scope is not reduced.
 
-<!-- Still to decide with Daniel: library sources (user picks from suggested
-     sources), implementation language and UI toolkit, packaging, backup model. -->
+## D6: Background service
+**Date:** 2026-10-05. **Status:** Accepted. **Supersedes** the "runs on demand" part of D4.
+
+SSU runs as a service that keeps installed games upgraded without the user starting anything. The GUI configures the service and shows what it has done. *Upgrade all* remains as "run a pass now".
+
+Why: D2. On-demand use means the user has to remember to run it, and a game update can undo an upgrade without anyone noticing. A service removes both problems. How it starts (Flatpak background portal or a `systemd --user` unit) is decided in spec 01 / P6.
+
+## D7: Overridable defaults
+**Date:** 2026-10-05. **Status:** Accepted.
+
+SSU decides automatically (source, upgrade method, which games and features), and every one of those choices can be overridden by the user, globally or per game. An override is never a required step.
+
+## D8: Game discovery beyond Steam
+**Date:** 2026-10-05. **Status:** Accepted.
+
+Steam is the main case, but SSU also looks in the usual locations used by other launchers (Heroic, Lutris, Bottles, …), even though Daniel doesn't use them much.
+
+## D9: Service or on demand, chosen at first launch
+**Date:** 2026-10-05. **Status:** Superseded by D11. **Amends** D6.
+
+The first-launch confirmation also asks whether SSU runs as a background service or only on demand. Service is the default, so accepting the default takes no extra step. In on-demand mode, **Update All** and the Settings **Run now** buttons do the work.
+
+Why: Daniel wants users who don't want a background process to be able to opt out. It is consistent with D7 (overridable defaults) and costs D2 nothing as long as the question shares the first-launch screen.
+
+## D10: Language and UI toolkit
+**Date:** 2026-10-05. **Status:** Accepted. Daniel delegated the choice (spec 01, P7), judged by the stability, simplicity and speed of the end product.
+
+**C++ (latest standard the runtime's compiler supports) with Qt 6 Widgets, on the KDE Flatpak runtime.** One binary: the window and the background service are the same program, and the service runs without a window.
+
+Options considered:
+- *C++ / Qt 6 Widgets (chosen).* Native look on KDE (Daniel's desktop, Bazzite's default). Everything the spec needs is built in or in KDE Frameworks: table view with hideable columns, tray icon (StatusNotifierItem), notifications, file watching, thread pool for parallel tasks, D-Bus for the portals. The KDE runtime ships it, so the Flatpak stays small. Fast start and low memory for an always-running service. Mature and stable. Daniel can read the code.
+- *C++ / Qt Quick + Kirigami.* KDE's modern look, but its table views are weaker than Widgets' for the Games table, and the extra QML layer adds complexity for no gain here.
+- *Python + PySide6.* Simple to write, but slower to start and heavier for a process that runs all day, and errors show up at run time, not at compile time.
+- *Rust + GTK4/libadwaita.* Looks foreign on KDE, and libadwaita has no tray icon.
+- *Rust + Qt (cxx-qt), Slint, Tauri, egui.* Bindings or immature tray/table support add risk without a benefit we need.
+
+Risk: C++ memory errors. Mitigated by Qt's object ownership, avoiding manual memory management, and running the tests under sanitizers.
+
+## D11: Run at startup replaces the first-launch service question
+**Date:** 2026-10-05. **Status:** Accepted. **Supersedes** D9.
+
+First launch opens on the Settings tab (Daniel). Whether SSU runs as a service is the **Run at startup** switch, in Settings and in the tray menu. When it is off, SSU works only while it's open. It uses the desktop's background portal. If the desktop doesn't allow that, the switch opens a dialog explaining how to turn autostart on or off by hand.
+
+## D12: Run at startup defaults to on
+**Date:** 2026-10-05. **Status:** Superseded by D13. **Completes** D11.
+
+Run at startup is on by default (Daniel, on recommendation).
+
+Why: D2 and D6. With it off, the default schedules only run while the window is open, so most users would never get automatic upkeep, and a game update could silently undo an upgrade. Turning it off is one click in Settings or the tray menu (D7). Cost: the first launch may show the desktop's background-permission prompt once (whether KDE prompts is to verify).
+
+## D13: Nothing runs without permission
+**Date:** 2026-10-05. **Status:** Accepted. **Supersedes** D12, **amends** D11.
+
+From Daniel, for the end user's peace of mind: SSU does nothing automatically until the user allows it. Before that it doesn't even read game folders (the Games table starts empty).
+- An **Update preset** dropdown at the top of Settings gives reasonable presets in one choice. The default is *Manual only*. Each task has its own **Automatic** box (with a frequency) and **Manual** box (included in Update All).
+- Three **run options**: *Run at startup*, *Run at startup in the background* (only when both others are on), *Run in the background* (close to tray). They start off and turn on together when the user first makes a task automatic.
+- A pause lasts across restarts.
+
+Options considered: a single master "Automatic updates" switch, or per-task boxes starting unticked; Daniel chose presets. D12 (startup on from first launch) was itself an action taken without permission.
+
+Why it still serves D2: one dropdown choice gives the permission and sets everything, the run options follow by themselves, and the user never has to wonder what SSU is doing behind their back.
+
+<!-- Still to decide with Daniel: implementation language and UI toolkit,
+     packaging/service start-up, backup model (spec 01 P1-P7). -->
