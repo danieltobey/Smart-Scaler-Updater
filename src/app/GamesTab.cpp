@@ -69,6 +69,19 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
 
     m_panel = new GamePanel;
     connect(m_panel, &GamePanel::closeRequested, this, &GamesTab::closePanel);
+#ifdef SSU_PANEL_SELECTORS // MERGE: drop this guard once GamePanel has the selector API (spec 06 phase 2)
+    connect(m_panel, &GamePanel::choiceRequested, this, [this](const QString &selector, const VersionChoice &choice) {
+        Q_EMIT versionPicked(m_panelFolder, selector, choice);
+    });
+    connect(m_panel, &GamePanel::noteEdited, this,
+            [this](const QString &selector, const Version &version, const QString &note) {
+                Q_EMIT noteEdited(m_panelFolder, selector, version, note);
+            });
+    connect(m_panel, &GamePanel::ratingChanged, this,
+            [this](const QString &selector, const Version &version, Rating rating) {
+                Q_EMIT ratingChanged(m_panelFolder, selector, version, rating);
+            });
+#endif
     auto *esc = new QShortcut(QKeySequence(Qt::Key_Escape), this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
     connect(esc, &QShortcut::activated, this, &GamesTab::closePanel);
 
@@ -219,7 +232,20 @@ void GamesTab::showPanelFor(const QModelIndex &proxyIndex)
         return;
     m_panelFolder = game->game.folder;
     m_panel->showGame(*game, m_model->installStateChecked());
+#ifdef SSU_PANEL_SELECTORS // MERGE: drop this guard once GamePanel has the selector API (spec 06 phase 2)
+    if (m_selectors)
+        m_panel->setSelectors(m_selectors(*game));
+#endif
     m_panel->show();
+}
+
+void GamesTab::refreshPanel(const QString &folder)
+{
+    if (m_panelFolder.isEmpty() || m_panel->isHidden() || (!folder.isEmpty() && folder != m_panelFolder))
+        return;
+    const QModelIndex index = m_proxy->mapFromSource(m_model->indexOfFolder(m_panelFolder));
+    if (index.isValid())
+        showPanelFor(index);
 }
 
 void GamesTab::openGame(const QString &folder)

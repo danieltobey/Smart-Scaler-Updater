@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameChoices.h"
 #include "LibrarySources.h"
 
 #include <QDateTime>
@@ -10,6 +11,7 @@ class QTabWidget;
 namespace ssu {
 
 class AppSettings;
+class ChoiceController;
 class GamesModel;
 class GamesTab;
 class LibraryController;
@@ -19,6 +21,7 @@ class ScanController;
 class SettingsTab;
 struct DownloadSummary;
 struct LastScan;
+struct ScannedGame;
 
 // Where the window reads and writes; tests point these at temporary folders.
 struct AppPaths {
@@ -46,6 +49,7 @@ public:
     ScanController *scanner() const { return m_scanner; }
     LibraryController *libraries() const { return m_libraries; }
     AppSettings *settings() const { return m_settings; }
+    ChoiceController *choices() const { return m_choices; }
 
     // Update All (W5): runs every included task: the scan, then Download newer
     // libraries, which needs the scan's result (spec 05 S6).
@@ -54,6 +58,13 @@ public:
     void runScan();
     // Individual Download newer libraries action, for the games last scanned.
     void runDownload();
+    // A pick in the game panel (spec 06 V3): applied at once, or after the
+    // running task.
+    void pickVersion(const QString &folder, const QString &selector, const VersionChoice &choice);
+    // Settings' Restore all games to original upscaler versions, confirmed (V11).
+    void restoreAllOriginals();
+    // Games Restore all would change, for its confirmation.
+    int gamesToRestore() const;
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -61,6 +72,9 @@ protected:
 private:
     void onScanFinished(const LastScan &result);
     void onDownloadFinished(const DownloadSummary &summary);
+    void onGameUpdated(const ScannedGame &game);
+    // After a task ends: queued picks run (spec 06).
+    void runQueuedChoices();
     bool taskRunning() const;
     void updateStatus();
     void updateLogMark();
@@ -73,6 +87,7 @@ private:
     GamesModel *m_gamesModel;
     ScanController *m_scanner;
     LibraryController *m_libraries;
+    ChoiceController *m_choices;
     QTabWidget *m_tabs;
     GamesTab *m_games;
     LogTab *m_logTab;
@@ -81,6 +96,7 @@ private:
     bool m_settingsChanged = false;
     bool m_downloadAfterScan = false;
     QString m_downloadProgress; // status line text while downloading
+    QString m_choiceProgress;   // status line text while applying a pick
 };
 
 } // namespace ssu

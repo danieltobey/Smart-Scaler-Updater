@@ -3,6 +3,7 @@
 // that is always offline and counts what was asked.
 
 #include "AppSettings.h"
+#include "ChoiceController.h"
 #include "GamePanel.h"
 #include "GamesModel.h"
 #include "GamesTab.h"
@@ -105,9 +106,10 @@ private Q_SLOTS:
             QVERIFY(!w.gamesTab()->scanAction()->isEnabled());
             QVERIFY(finished.wait(10000));
             // Then Download newer libraries, with the scan's result: NVIDIA and
-            // Intel are asked (the games have DLSS and XeSS), and are offline.
+            // Intel are asked (the games have DLSS and XeSS), and are offline;
+            // then their release lists (spec 06 V2), offline too.
             QVERIFY(downloaded.wait(10000));
-            QCOMPARE(m_requests, 2);
+            QCOMPARE(m_requests, 4);
             QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
             QVERIFY(w.gamesTab()->downloadAction()->isEnabled());
             QCOMPARE(w.scanner()->scansStarted(), 1);
@@ -226,6 +228,36 @@ private Q_SLOTS:
         QVERIFY(added.wait());
         QCOMPARE(w.logTab()->importantCount(), 1);
         installLogHandler(nullptr);
+    }
+
+    // Spec 06: a pick made while a scan runs waits for it, then runs on the
+    // games the scan found; nothing else starts while it runs.
+    void pickHeldBehindScan()
+    {
+        LogModel log(m_dir.filePath(u"data/log5.jsonl"_s));
+        MainWindow w(m_paths, &log, offline());
+        const QModelIndex alpha = w.gamesModel()->index(0, 0);
+        QCOMPARE(alpha.data().toString(), u"Alpha Strike"_s);
+        const ScannedGame game = *w.gamesModel()->game(alpha);
+        const QString key = gameKey(game.game);
+
+        QSignalSpy scanned(w.scanner(), &ScanController::finished);
+        QSignalSpy applied(w.choices(), &ChoiceController::finished);
+        w.runScan();
+        QVERIFY(w.scanner()->isRunning());
+        w.pickVersion(game.game.folder, u"DLSS"_s, VersionChoice::original());
+        QVERIFY(w.choices()->hasQueued());
+        QVERIFY(!w.choices()->isRunning());
+        QCOMPARE(w.choices()->choices().choice(key, u"DLSS"_s), VersionChoice::original()); // saved at once
+        QVERIFY(scanned.wait(10000));
+        QVERIFY(w.choices()->isRunning() || applied.size() == 1);
+        if (applied.isEmpty()) {
+            QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled());
+            QVERIFY(applied.wait(10000));
+        }
+        QVERIFY(!w.choices()->hasQueued());
+        QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
+        w.choices()->choices().setChoice(key, u"DLSS"_s, VersionChoice::latest());
     }
 };
 

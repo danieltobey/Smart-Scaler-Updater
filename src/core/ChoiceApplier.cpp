@@ -323,12 +323,12 @@ QHash<QString, QSet<Version>> ChoiceApplier::versionsInUse(const QList<ScannedGa
 }
 
 QString fetchMissing(const QList<MissingLibrary> &missing, const VendorVersions &versions, LibraryStore &store,
-                     const AuthenticodeVerifier &verifier, Http &http)
+                     const AuthenticodeVerifier &verifier, Http &http, const LibraryDownloader::Progress &progress)
 {
     const auto fetch = [&](const VendorRelease &release) -> QString {
         if (stored(store, release.name, release.version))
             return {};
-        return fetchRelease(release, store, verifier, http).error;
+        return fetchRelease(release, store, verifier, http, officialSources(), progress).error;
     };
     for (const MissingLibrary &m : missing) {
         const auto lead = versions.find(m.name, m.version);
