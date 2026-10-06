@@ -45,12 +45,12 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     // Tasks: one row per task (W10). Automatic arrives with the background service spec.
     auto *tasks = new QGroupBox(u"Tasks"_s);
     auto *tasksLayout = new QVBoxLayout(tasks);
-    auto *manual = new QCheckBox(u"Include Scan for games in Update All"_s);
+    tasksLayout->addWidget(new QLabel(u"When Update All is pressed:"_s));
+    auto *manual = new QCheckBox(u"Scan for games"_s);
     manual->setToolTip(u"Update All scans for games and their upscaler libraries"_s);
     manual->setChecked(m_settings->scanManual());
     connect(manual, &QCheckBox::toggled, m_settings, &AppSettings::setScanManual);
     tasksLayout->addWidget(manual);
-    tasksLayout->addWidget(explanation(u"Run the selected tasks with Update All on the Games tab."_s));
     layout->addWidget(tasks);
 
     // Games (spec 02 items 12-13).

@@ -36,7 +36,7 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
 - **W12. Keep `ssu-scan`** as the command-line front end (D4: a CLI where nearly free; it already exists and has tests). It and the window share `ssucore`; the CLI keeps taking discovery options as arguments rather than reading the window's settings, so tests and scripts stay independent of the user's settings.
 
 ## Task controls and compact Settings refinement (approved 2026-10-06)
-- Settings contains configuration only: replace *Manual* with *Include Scan for games in Update All* and remove *Run now*. Below Tasks: *Run the selected tasks with Update All on the Games tab.* Later tasks follow the same inclusion wording.
+- Settings contains configuration only: the Tasks group reads *When Update All is pressed:* followed by one checkbox per task, named after the task (*Scan for games*); *Manual* and *Run now* are removed. Later tasks add their own checkbox under the same line (wording from Daniel, 2026-10-06, replacing *Include Scan for games in Update All*).
 - Games holds Update All and an adjacent arrow menu offering *Scan for games*. The menu action runs independently of inclusion. While scanning, disable both actions. When no task is included, disable Update All with an explanation but keep the individual-task menu available. Later built tasks join the menu.
 - First launch still opens Settings. The empty Games message is *No games scanned yet. Press Update All to find games.* It does not refer to an unbuilt preset.
 - Keep native theme spacing and compact groups; reduce the extra-folders list to about three text rows with scrolling and reduce the extra gap before Compatibility mode.
