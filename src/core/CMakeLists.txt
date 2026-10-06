@@ -11,6 +11,7 @@ qt_add_library(ssucore STATIC
     LibrarySources.cpp LibrarySources.h
     LibraryStore.cpp LibraryStore.h
     LibraryRecords.cpp LibraryRecords.h
+    ChoiceApplier.cpp ChoiceApplier.h
     GameWriter.cpp GameWriter.h
     Originals.cpp Originals.h
     Log.cpp Log.h
