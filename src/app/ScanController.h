@@ -2,7 +2,7 @@
 
 #include "Catalogue.h"
 #include "Discovery.h"
-#include "LibraryStore.h"
+#include "LibraryRecords.h"
 #include "Scan.h"
 
 #include <QObject>
@@ -34,7 +34,7 @@ Q_SIGNALS:
 private:
     const Catalogue &m_catalogue;
     QString m_lastScanPath;
-    LibraryStore m_store; // used only by the scan thread, one scan at a time
+    LibraryRecords m_store; // used only by the scan thread, one scan at a time
     bool m_storeLoaded = false;
     QPointer<QThread> m_thread;
     LastScan m_result;

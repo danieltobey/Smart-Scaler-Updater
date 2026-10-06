@@ -1,8 +1,10 @@
 #include "PeVersion.h"
 
 #include <QFile>
+#include <QList>
 #include <QtEndian>
 
+#include <algorithm>
 #include <cstring>
 
 using namespace Qt::StringLiterals;
@@ -39,6 +41,7 @@ public:
         out = qFromLittleEndian<quint32>(buf);
         return true;
     }
+    bool bytes(qint64 offset, uchar *out, qint64 length) const { return read(offset, out, length); }
     qint64 size() const { return m_size; }
 
 private:
@@ -70,60 +73,16 @@ PeVersionResult failure(const QString &message)
     return {std::nullopt, message};
 }
 
-PeVersionResult readVersion(const Reader &r)
-{
-    quint16 mz = 0;
-    if (!r.u16(0, mz) || mz != 0x5A4D) // "MZ"
-        return failure(u"not a Windows program file"_s);
-    quint32 peOffset = 0;
-    quint32 peSignature = 0;
-    if (!r.u32(0x3C, peOffset) || !r.u32(peOffset, peSignature) || peSignature != 0x00004550) // "PE\0\0"
-        return failure(u"not a Windows program file"_s);
-
-    const qint64 coff = qint64(peOffset) + 4;
-    quint16 sectionCount = 0;
-    quint16 optionalSize = 0;
-    if (!r.u16(coff + 2, sectionCount) || !r.u16(coff + 16, optionalSize))
-        return failure(u"damaged file header"_s);
-
-    const qint64 optional = coff + 20;
-    quint16 magic = 0;
-    if (!r.u16(optional, magic))
-        return failure(u"damaged file header"_s);
-    qint64 rvaCountOffset = 0;
-    if (magic == 0x10B)
-        rvaCountOffset = 92; // PE32 (32-bit)
-    else if (magic == 0x20B)
-        rvaCountOffset = 108; // PE32+ (64-bit)
-    else
-        return failure(u"unknown optional header type 0x%1"_s.arg(magic, 0, 16));
-
-    quint32 rvaCount = 0;
-    if (!r.u32(optional + rvaCountOffset, rvaCount))
-        return failure(u"damaged optional header"_s);
-    if (rvaCount < 3)
-        return failure(u"no version resource"_s);
-    const qint64 resourceDirEntry = optional + rvaCountOffset + 4 + 2 * 8; // data directory 2
-    if (resourceDirEntry + 8 > optional + optionalSize)
-        return failure(u"damaged optional header"_s);
-    quint32 resourceRva = 0;
-    if (!r.u32(resourceDirEntry, resourceRva))
-        return failure(u"damaged optional header"_s);
-    if (resourceRva == 0)
-        return failure(u"no version resource"_s);
-
+// The parts of a PE file's headers the readers here need.
+struct Headers {
+    qint64 optional = 0;        // file offset of the optional header
+    qint64 dataDirectories = 0; // file offset of the first data directory entry
+    quint32 dataDirectoryCount = 0;
     QList<Section> sections;
-    const qint64 sectionTable = optional + optionalSize;
-    for (int i = 0; i < sectionCount; ++i) {
-        const qint64 s = sectionTable + qint64(i) * 40;
-        Section sec{};
-        if (!r.u32(s + 8, sec.virtualSize) || !r.u32(s + 12, sec.virtualAddress)
-            || !r.u32(s + 16, sec.rawSize) || !r.u32(s + 20, sec.rawOffset))
-            return failure(u"damaged section table"_s);
-        sections.append(sec);
-    }
+
     // File offset of a virtual address, or -1 when no section holds it.
-    auto toOffset = [&](quint32 rva) -> qint64 {
+    qint64 toOffset(quint32 rva) const
+    {
         for (const Section &sec : sections) {
             const quint64 extent = std::max(sec.virtualSize, sec.rawSize);
             if (rva >= sec.virtualAddress && quint64(rva) < quint64(sec.virtualAddress) + extent) {
@@ -134,7 +93,87 @@ PeVersionResult readVersion(const Reader &r)
             }
         }
         return -1;
-    };
+    }
+};
+
+// Reads the headers, or sets error.
+std::optional<Headers> readHeaders(const Reader &r, QString &error)
+{
+    quint16 mz = 0;
+    quint32 peOffset = 0;
+    quint32 peSignature = 0;
+    if (!r.u16(0, mz) || mz != 0x5A4D // "MZ"
+        || !r.u32(0x3C, peOffset) || !r.u32(peOffset, peSignature) || peSignature != 0x00004550) { // "PE\0\0"
+        error = u"not a Windows program file"_s;
+        return std::nullopt;
+    }
+
+    const qint64 coff = qint64(peOffset) + 4;
+    quint16 sectionCount = 0;
+    quint16 optionalSize = 0;
+    quint16 magic = 0;
+    if (!r.u16(coff + 2, sectionCount) || !r.u16(coff + 16, optionalSize) || !r.u16(coff + 20, magic)) {
+        error = u"damaged file header"_s;
+        return std::nullopt;
+    }
+    const qint64 optional = coff + 20;
+    qint64 rvaCountOffset = 0;
+    if (magic == 0x10B) {
+        rvaCountOffset = 92; // PE32 (32-bit)
+    } else if (magic == 0x20B) {
+        rvaCountOffset = 108; // PE32+ (64-bit)
+    } else {
+        error = u"unknown optional header type 0x%1"_s.arg(magic, 0, 16);
+        return std::nullopt;
+    }
+
+    Headers h;
+    h.optional = optional;
+    if (!r.u32(optional + rvaCountOffset, h.dataDirectoryCount)) {
+        error = u"damaged optional header"_s;
+        return std::nullopt;
+    }
+    h.dataDirectories = optional + rvaCountOffset + 4;
+    // Only the entries that fit in the optional header count.
+    const qint64 fit = (optional + optionalSize - h.dataDirectories) / 8;
+    h.dataDirectoryCount = quint32(std::clamp<qint64>(fit, 0, h.dataDirectoryCount));
+
+    const qint64 sectionTable = optional + optionalSize;
+    for (int i = 0; i < sectionCount; ++i) {
+        const qint64 s = sectionTable + qint64(i) * 40;
+        Section sec{};
+        if (!r.u32(s + 8, sec.virtualSize) || !r.u32(s + 12, sec.virtualAddress)
+            || !r.u32(s + 16, sec.rawSize) || !r.u32(s + 20, sec.rawOffset)) {
+            error = u"damaged section table"_s;
+            return std::nullopt;
+        }
+        h.sections.append(sec);
+    }
+    return h;
+}
+
+// The address and size in data directory `index`, or nothing if it's absent.
+std::optional<std::pair<quint32, quint32>> dataDirectory(const Reader &r, const Headers &h, quint32 index)
+{
+    quint32 address = 0;
+    quint32 size = 0;
+    if (index >= h.dataDirectoryCount || !r.u32(h.dataDirectories + index * 8, address)
+        || !r.u32(h.dataDirectories + index * 8 + 4, size) || address == 0)
+        return std::nullopt;
+    return std::pair{address, size};
+}
+
+PeVersionResult readVersion(const Reader &r)
+{
+    QString error;
+    const auto headers = readHeaders(r, error);
+    if (!headers)
+        return failure(error);
+    const auto resources = dataDirectory(r, *headers, 2);
+    if (!resources)
+        return failure(u"no version resource"_s);
+    const quint32 resourceRva = resources->first;
+    auto toOffset = [&](quint32 rva) { return headers->toOffset(rva); };
 
     const qint64 base = toOffset(resourceRva);
     if (base < 0)
@@ -209,6 +248,62 @@ PeVersionResult readVersion(const Reader &r)
     return {v, {}};
 }
 
+QString readDebugPath(const Reader &r)
+{
+    QString error;
+    const auto headers = readHeaders(r, error);
+    if (!headers)
+        return {};
+    const auto debug = dataDirectory(r, *headers, 6); // IMAGE_DIRECTORY_ENTRY_DEBUG
+    if (!debug)
+        return {};
+    const qint64 table = headers->toOffset(debug->first);
+    if (table < 0)
+        return {};
+    constexpr quint32 EntrySize = 28; // IMAGE_DEBUG_DIRECTORY
+    constexpr quint32 CodeView = 2;
+    for (quint32 i = 0; i < std::min<quint32>(debug->second / EntrySize, 64); ++i) {
+        const qint64 e = table + qint64(i) * EntrySize;
+        quint32 type = 0;
+        quint32 size = 0;
+        quint32 pointer = 0;
+        quint32 magic = 0;
+        if (!r.u32(e + 12, type) || !r.u32(e + 16, size) || !r.u32(e + 24, pointer))
+            return {};
+        // "RSDS", GUID, age, then the path, null-terminated.
+        if (type != CodeView || size <= 24 || size > 4096 || !r.u32(pointer, magic) || magic != 0x53445352)
+            continue;
+        QByteArray path(size - 24, Qt::Uninitialized);
+        if (!r.bytes(qint64(pointer) + 24, reinterpret_cast<uchar *>(path.data()), path.size()))
+            return {};
+        return QString::fromUtf8(path.left(path.indexOf('\0')));
+    }
+    return {};
+}
+
+std::optional<PeSignatureLayout> readSignatureLayout(const Reader &r, QString &error)
+{
+    const auto headers = readHeaders(r, error);
+    if (!headers)
+        return std::nullopt;
+    PeSignatureLayout layout;
+    layout.checksumOffset = headers->optional + 64; // the same in PE32 and PE32+
+    layout.certificateEntryOffset = headers->dataDirectories + 4 * 8;
+    const auto table = dataDirectory(r, *headers, 4); // IMAGE_DIRECTORY_ENTRY_SECURITY: a file offset
+    if (!table || table->second == 0) {
+        error = u"not signed"_s;
+        return std::nullopt;
+    }
+    layout.certificateTableOffset = table->first;
+    layout.certificateTableSize = table->second;
+    if (qint64(layout.certificateTableOffset) + layout.certificateTableSize > r.size()
+        || qint64(layout.certificateTableOffset) < layout.certificateEntryOffset + 8) {
+        error = u"signature outside the file"_s;
+        return std::nullopt;
+    }
+    return layout;
+}
+
 } // namespace
 
 PeVersionResult readPeVersion(QByteArrayView image)
@@ -225,6 +320,24 @@ PeVersionResult readPeVersionFile(const QString &path)
     if (!result.version && file.error() != QFileDevice::NoError)
         result.error = file.errorString();
     return result;
+}
+
+} // namespace ssu
+
+namespace ssu {
+
+QString readPeDebugPath(QByteArrayView image)
+{
+    return readDebugPath(Reader(image));
+}
+
+std::optional<PeSignatureLayout> readPeSignatureLayout(QByteArrayView image, QString *error)
+{
+    QString message;
+    auto layout = readSignatureLayout(Reader(image), message);
+    if (error)
+        *error = message;
+    return layout;
 }
 
 } // namespace ssu

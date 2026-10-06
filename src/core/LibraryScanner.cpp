@@ -78,7 +78,7 @@ QString GameLibraries::columnOriginal(const QString &folder, const QString &colu
     return u"Original: %1 (%2)"_s.arg(f->entry->shortVersion(*f->original), f->originalSource);
 }
 
-LibraryScanner::LibraryScanner(const Catalogue &catalogue, const LibraryStore *store)
+LibraryScanner::LibraryScanner(const Catalogue &catalogue, const LibraryRecords *store)
     : m_catalogue(catalogue), m_store(store)
 {
 }

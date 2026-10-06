@@ -22,3 +22,23 @@ PeVersionResult readPeVersion(QByteArrayView image);
 PeVersionResult readPeVersionFile(const QString &path);
 
 } // namespace ssu
+
+namespace ssu {
+
+// The PDB path in the file's CodeView debug record ("C:\...\nvngx_dlss.pdb"),
+// or empty. NVIDIA's development builds are built in a "*_develop" folder
+// (spec 05 S4.4).
+QString readPeDebugPath(QByteArrayView image);
+
+// Where the parts Authenticode leaves out of a file's hash are: the checksum,
+// the certificate table entry and the certificate table itself (spec 05 S4.2).
+struct PeSignatureLayout {
+    qint64 checksumOffset = 0;         // 4 bytes
+    qint64 certificateEntryOffset = 0; // 8 bytes
+    quint32 certificateTableOffset = 0; // a file offset, not an address
+    quint32 certificateTableSize = 0;
+};
+// Nothing (and an error) if the file isn't a PE file or isn't signed.
+std::optional<PeSignatureLayout> readPeSignatureLayout(QByteArrayView image, QString *error = nullptr);
+
+} // namespace ssu

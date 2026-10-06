@@ -1,7 +1,9 @@
 #!/bin/sh
 # Copies a few real upscaler DLLs from the local Steam library into
-# tests/fixtures/real-dlls/ (git-ignored: vendor files, ~170 MB) for the
-# version reader test. Read-only on the games; the copies are what tests use.
+# tests/fixtures/real-dlls/ (git-ignored: vendor files, ~190 MB) for the
+# version reader and signature tests. Read-only on the games; the copies are
+# what tests use. Also downloads NVIDIA's release and development builds of one
+# file from its SDK repository, for the development build check (spec 05 S4.4).
 set -e
 cd "$(dirname "$0")"
 common=${1:-$HOME/.local/share/Steam/steamapps/common}
@@ -20,4 +22,8 @@ fsr31-cyberpunk.dll|Cyberpunk 2077|bin/x64/amd_fidelityfx_dx12.dll
 ffx-fsr3-cyberpunk.dll|Cyberpunk 2077|bin/x64/ffx_fsr3_x64.dll
 xess-acbf.dll|Assassin's Creed Black Flag Resynced|libxess.dll
 LIST
+sdk=https://raw.githubusercontent.com/NVIDIA/DLSS/v310.9.1/lib/Windows_x86_64
+for kind in rel dev; do
+    [ -f "$out/dlssg-310.9.1-$kind.dll" ] || curl -sSfL -o "$out/dlssg-310.9.1-$kind.dll" "$sdk/$kind/nvngx_dlssg.dll"
+done
 ls -l "$out"

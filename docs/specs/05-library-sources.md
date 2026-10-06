@@ -61,7 +61,7 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 | Upscaler library source | *(not shown in phase 1, S11/Q1)* | official |
 
 ## Design notes
-- `ssucore` gets a `LibrarySources` component: one `Source` per vendor (repository, paths per catalogue name, signer name), a `LibraryStore` (folder + index) and a `Verifier` (checksum, Authenticode, version, development build). Network through `QNetworkAccessManager` on the task's own thread; JSON from GitHub's API.
+- `ssucore` gets a `LibrarySources` component: one `Source` per vendor (repository, paths per catalogue name, signer name), a `LibraryStore` (folder + index; the scan's saved file records are `LibraryRecords`) and a `Verifier` (checksum, Authenticode, version, development build). Network through `QNetworkAccessManager` on the task's own thread; JSON from GitHub's API.
 - Index of known files per vendor: tag → path → (git checksum, size, version once known), saved so a pass only lists tags newer than the last one seen.
 - Authenticode check with OpenSSL: read the PE certificate table (data directory 4), take the PKCS#7 `SignedData`, compute the Authenticode image hash (the file minus the checksum field, the certificate table entry and the certificate data) and compare it with the signed digest, then `PKCS7_verify` the signer against a store holding the bundled roots, using the timestamp's time when present. Every offset bounds-checked, as in the version reader. Unit-tested with the real files and with a copy with one byte changed, a stripped signature, and a file signed by another vendor.
 - Bundled roots: the DigiCert and other roots used by the three vendors' current and past signatures, found while building; a small PEM file in `data/`.

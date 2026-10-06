@@ -3,7 +3,7 @@
 #include "Catalogue.h"
 #include "Game.h"
 #include "LibraryScanner.h"
-#include "LibraryStore.h"
+#include "LibraryRecords.h"
 
 #include <QDateTime>
 #include <QList>
@@ -22,7 +22,7 @@ struct ScannedGame {
 // With a store, versions of unchanged files come from it, and it is updated
 // and saved afterwards. Blocks until done; call from a thread that isn't one
 // of the global pool's.
-QList<ScannedGame> scanLibraries(const QList<Game> &games, const Catalogue &catalogue, LibraryStore *store);
+QList<ScannedGame> scanLibraries(const QList<Game> &games, const Catalogue &catalogue, LibraryRecords *store);
 
 // The games found by the last scan, shown at start (spec 04 W4). Install state
 // is never saved (spec 02 item 8): loaded games are not checked since.

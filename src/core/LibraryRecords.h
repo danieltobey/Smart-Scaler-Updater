@@ -20,9 +20,9 @@ struct LibraryRecord {
 
 // Saved library records, keyed by the file's full path. Only library data is
 // kept here; a game's install state is never saved (spec 02 item 8).
-class LibraryStore {
+class LibraryRecords {
 public:
-    explicit LibraryStore(QString path = {}) : m_path(std::move(path)) {}
+    explicit LibraryRecords(QString path = {}) : m_path(std::move(path)) {}
 
     // Default location: SSU's data folder.
     static QString defaultPath();

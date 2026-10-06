@@ -1,4 +1,4 @@
-#include "LibraryStore.h"
+#include "LibraryRecords.h"
 #include "Log.h"
 
 #include <QDir>
@@ -13,12 +13,12 @@ using namespace Qt::StringLiterals;
 
 namespace ssu {
 
-QString LibraryStore::defaultPath()
+QString LibraryRecords::defaultPath()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/libraries.json"_s;
 }
 
-bool LibraryStore::load()
+bool LibraryRecords::load()
 {
     m_records.clear();
     QFile file(m_path);
@@ -48,7 +48,7 @@ bool LibraryStore::load()
     return true;
 }
 
-bool LibraryStore::save() const
+bool LibraryRecords::save() const
 {
     QJsonObject files;
     for (auto it = m_records.cbegin(); it != m_records.cend(); ++it) {
@@ -74,13 +74,13 @@ bool LibraryStore::save() const
     return file.commit();
 }
 
-const LibraryRecord *LibraryStore::find(const QString &file) const
+const LibraryRecord *LibraryRecords::find(const QString &file) const
 {
     const auto it = m_records.constFind(file);
     return it == m_records.cend() ? nullptr : &*it;
 }
 
-void LibraryStore::replaceGame(const QString &gameFolder, const QHash<QString, LibraryRecord> &records)
+void LibraryRecords::replaceGame(const QString &gameFolder, const QHash<QString, LibraryRecord> &records)
 {
     const QString prefix = gameFolder + u'/';
     m_records.removeIf([&](const auto &it) { return it.key().startsWith(prefix); });

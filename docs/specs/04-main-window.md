@@ -89,7 +89,7 @@ Window state (W7, W2) is remembered, not a setting.
 - Qt Widgets (D10): `QTabWidget`; Games tab is a `QTreeView` over a `QAbstractItemModel` of games with a `QSortFilterProxyModel` for sorting, filtering and *Show all games*; game panel in a `QSplitter`. Log tab is a `QTableView` over a log model with its own proxy. No custom styling: Breeze, following the system's light or dark theme.
 - Scans run on a worker thread (`QtConcurrent::run` or a `QThread` owning `Discovery`), results handed back by signal, so `Discovery` is never touched from two threads at once.
 - Log model: a Qt message handler installed by the app turns `qCInfo/qCWarning/qCCritical` from `ssucore` categories into log entries (time, type, source from the category, text). Game-specific messages need the game as source: `ssucore` adds it as a structured field rather than in the text (small change to the core's logging, done in phase 1). Important flag is set by the code that logs, through the same field.
-- Saved last scan: a JSON file beside `LibraryStore`'s, holding the merged `Game` list without install state.
+- Saved last scan: a JSON file beside `LibraryRecords`'s, holding the merged `Game` list without install state.
 - App ID, icon and `.desktop` file are the packaging spec's; phase 1 runs from the build folder with a placeholder name *Smart Scaler Updater*.
 
 **As built (phase 1)**

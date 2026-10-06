@@ -6,7 +6,7 @@
 #include "Discovery.h"
 #include "DiscoveryWatcher.h"
 #include "LibraryScanner.h"
-#include "LibraryStore.h"
+#include "LibraryRecords.h"
 #include "Scan.h"
 
 #include <QCommandLineParser>
@@ -99,7 +99,7 @@ int main(int argc, char *argv[])
     options.extraFolders = parser.values(extraOpt);
 
     const Catalogue &catalogue = Catalogue::builtIn();
-    LibraryStore store(parser.value(storeOpt));
+    LibraryRecords store(parser.value(storeOpt));
     const bool tracking = parser.isSet(storeOpt);
     if (tracking)
         store.load();
