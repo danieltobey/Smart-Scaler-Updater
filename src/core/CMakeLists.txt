@@ -10,6 +10,7 @@ qt_add_library(ssucore STATIC
     Log.cpp Log.h
     OtherReaders.cpp OtherReaders.h
     PeVersion.cpp PeVersion.h
+    Scan.cpp Scan.h
     SteamReader.cpp SteamReader.h
     Version.cpp Version.h
 )
@@ -19,4 +20,4 @@ qt_add_resources(ssucore catalogue
     FILES ${PROJECT_SOURCE_DIR}/data/catalogue.json
 )
 target_include_directories(ssucore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(ssucore PUBLIC Qt6::Core Qt6::Sql)
+target_link_libraries(ssucore PUBLIC Qt6::Core Qt6::Sql Qt6::Concurrent)

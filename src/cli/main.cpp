@@ -7,14 +7,13 @@
 #include "DiscoveryWatcher.h"
 #include "LibraryScanner.h"
 #include "LibraryStore.h"
+#include "Scan.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QTextStream>
-#include <QThreadPool>
-#include <QtConcurrentMap>
 
 using namespace Qt::StringLiterals;
 using namespace ssu;
@@ -33,16 +32,11 @@ QString platformText(const Game &g)
     return g.compatTool.isEmpty() ? name : name + u", "_s + g.compatTool;
 }
 
-struct Row {
-    Game game;
-    GameLibraries libraries;
-};
-
-void print(const QList<Row> &rows, bool all, bool files)
+void print(const QList<ScannedGame> &rows, bool all, bool files)
 {
     const QStringList columns = Catalogue::columns();
     int shown = 0;
-    for (const Row &r : rows) {
+    for (const ScannedGame &r : rows) {
         if (!all && r.libraries.isEmpty())
             continue;
         ++shown;
@@ -50,7 +44,7 @@ void print(const QList<Row> &rows, bool all, bool files)
         const QString launchers = g.alsoIn.isEmpty() ? g.launcherLabel()
                                                       : g.launcherLabel() + u" ("_s + g.launchersText() + u')';
         out() << g.name << "  [" << launchers << " | " << platformText(g)
-              << (g.installState == InstallState::Busy ? u" | installing or updating"_s : QString())
+              << (g.installState != InstallState::Installed ? u" | "_s + installStateName(g.installState).toLower() : QString())
               << (r.libraries.changedByGameUpdate ? u" | changed by game update"_s : QString()) << "]\n";
         out() << "    " << g.folder << "\n";
         for (const QString &folder : r.libraries.folders()) {
@@ -114,20 +108,10 @@ int main(int argc, char *argv[])
     const bool all = parser.isSet(allOpt);
     const bool files = parser.isSet(filesOpt);
 
-    auto scanLibraries = [&](const QList<Game> &games) {
+    auto scanAndPrint = [&](const QList<Game> &games) {
         QElapsedTimer timer;
         timer.start();
-        // One game per task (spec 03 design notes); the store is only read
-        // while the tasks run, and updated afterwards on this thread.
-        const LibraryScanner scanner(catalogue, tracking ? &store : nullptr);
-        const QList<Row> rows = QtConcurrent::blockingMapped(games, [&](const Game &g) {
-            return Row{g, scanner.scan(g.folder)};
-        });
-        if (tracking) {
-            for (const Row &r : rows)
-                store.replaceGame(r.libraries.root, r.libraries.records);
-            store.save();
-        }
+        const QList<ScannedGame> rows = scanLibraries(games, catalogue, tracking ? &store : nullptr);
         print(rows, all, files);
         out() << "Library scan: " << timer.elapsed() << " ms\n";
         out().flush();
@@ -137,7 +121,7 @@ int main(int argc, char *argv[])
     timer.start();
     const QList<Game> games = discovery.scan();
     out() << "Discovery: " << games.size() << " games in " << timer.elapsed() << " ms\n\n";
-    scanLibraries(games);
+    scanAndPrint(games);
 
     if (!parser.isSet(watchOpt))
         return 0;
@@ -155,12 +139,12 @@ int main(int argc, char *argv[])
     }
     QObject::connect(&watcher, &DiscoveryWatcher::launcherChanged, [&](Launcher l) {
         out() << "\n--- " << launcherName(l) << " records changed, re-reading it\n";
-        scanLibraries(discovery.rescanLauncher(l));
+        scanAndPrint(discovery.rescanLauncher(l));
         rearm();
     });
     QObject::connect(&watcher, &DiscoveryWatcher::searchedFolderChanged, [&](const QString &folder) {
         out() << "\n--- " << folder << " changed, re-searching it\n";
-        scanLibraries(discovery.researchFolder(folder));
+        scanAndPrint(discovery.researchFolder(folder));
     });
     out() << "\nWatching " << watcher.watchedPaths().size() << " paths. Ctrl+C to stop.\n";
     out().flush();

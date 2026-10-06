@@ -42,6 +42,9 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
 - **Distribution (was P6):** Flatpak. Starting at login goes through the desktop's background portal (one permission prompt when Run at startup is first turned on, which with D13 happens when the user first allows automatic updates).
 - **Language and toolkit (was P7):** C++ and Qt 6 Widgets on the KDE Flatpak runtime (D10).
 
+## Task controls refinement (approved 2026-10-06)
+Settings configures tasks; it has no *Run now* buttons. The inclusion checkbox is labelled *Include [task name] in Update All*, replacing the UI label *Manual*. Automatic controls arrive with scheduling. On Games, *Update All* has an adjacent arrow menu for running an individual task regardless of inclusion. Both actions are disabled while a scan runs; excluding every task disables the main action but leaves the menu available. Results and progress stay on Games, with details in Log. This supersedes the *Run now* placement in the original Settings design above; it preserves per-task execution and the existing permission model.
+
 ## Required behaviour
 Approved (round 10). Each follow-on spec refines its own items.
 
@@ -68,7 +71,7 @@ Approved (round 10). Each follow-on spec refines its own items.
 14. **Update preset.** A dropdown at the top of Settings sets every task's Automatic box, frequency and Manual box. The default is *Manual only*. Changing any box selects *Custom*.
 15. **Run options.** Three switches: *Run at startup* (start at login), *Run at startup in the background* (start with no window; available only when both other switches are on), *Run in the background* (closing the window keeps SSU in the tray; when off, closing quits). All three are off while no task is automatic. When the user first makes a task automatic, SSU turns all three on, since automatic updates need SSU running. Each can still be turned off. Going back to *Manual only* leaves them as they are (from Daniel, Q12).
 16. **Tasks.** Each task (download libraries, upgrade games, check for SSU updates, download the anti-cheat list, scan for games) has an Automatic box with a frequency and a Manual box. Automatic tasks run at their frequency. *When something changes* must use file watching (Steam's `appmanifest_*.acf` and other launchers' equivalents), not polling.
-17. **Update All** must run every task ticked Manual, in parallel where possible. **Run now** runs a single task whatever its boxes say.
+17. **Update All** must run every task ticked Manual, in parallel where possible. The arrow menu beside **Update All** runs a single task whatever its boxes say.
 18. **Pause automatic updates** (tray menu) must stop every automatic task until the user resumes it, also across restarts. Update All and Run now still work (from Daniel, round 10).
 
 **Telling the user**

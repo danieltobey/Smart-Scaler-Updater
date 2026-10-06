@@ -52,13 +52,11 @@ QStringList GameLibraries::folders() const
     return out;
 }
 
-namespace {
-
-const LibraryFile *columnFile(const GameLibraries &libs, const QString &folder, const QString &column)
+const LibraryFile *GameLibraries::columnFile(const QString &column, const QString *folder) const
 {
     const LibraryFile *best = nullptr;
-    for (const LibraryFile &f : libs.files) {
-        if (f.folder() != folder || f.entry->column != column)
+    for (const LibraryFile &f : files) {
+        if ((folder && f.folder() != *folder) || f.entry->column != column)
             continue;
         if (!best || (f.version && (!best->version || *f.version > *best->version)))
             best = &f;
@@ -66,17 +64,15 @@ const LibraryFile *columnFile(const GameLibraries &libs, const QString &folder, 
     return best;
 }
 
-} // namespace
-
 QString GameLibraries::columnText(const QString &folder, const QString &column) const
 {
-    const LibraryFile *f = columnFile(*this, folder, column);
+    const LibraryFile *f = columnFile(column, &folder);
     return f ? f->shortVersion() : QString();
 }
 
 QString GameLibraries::columnOriginal(const QString &folder, const QString &column) const
 {
-    const LibraryFile *f = columnFile(*this, folder, column);
+    const LibraryFile *f = columnFile(column, &folder);
     if (!f || !f->original || f->original == f->version)
         return {};
     return u"Original: %1 (%2)"_s.arg(f->entry->shortVersion(*f->original), f->originalSource);
@@ -162,6 +158,13 @@ GameLibraries LibraryScanner::scan(const QString &gameFolder) const
             const bool wentDown = f.version && previous->version && *f.version < *previous->version;
             if (wentDown || previous->installedBySsu)
                 result.changedByGameUpdate = true;
+            if (wentDown) {
+                f.wentDownFrom = previous->version;
+                const LogScope important(LogScope::Important);
+                qCWarning(lcLibraries).noquote() << "Version went down, probably a game update:" << f.relativePath
+                                                 << f.entry->shortVersion(*previous->version) << "->"
+                                                 << f.shortVersion();
+            }
         }
 
         // The original version: another tool's backup, else what SSU first saw (L6, L7).

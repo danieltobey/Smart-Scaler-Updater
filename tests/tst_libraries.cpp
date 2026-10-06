@@ -169,8 +169,10 @@ private Q_SLOTS:
         scan();
         test::writeDll(dll, ver(310, 2, 0, 0));
         setModified(dll, time.addSecs(120));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"Version went down.*nvngx_dlss.dll 310.9.1 -> 310.2.0"_s));
         libs = scan();
         QVERIFY(libs.changedByGameUpdate);
+        QCOMPARE(file(libs, u"nvngx_dlss.dll")->wentDownFrom, ver(310, 9, 1, 0));
         QCOMPARE(file(libs, u"nvngx_dlss.dll")->original, ver(310, 9, 1, 0)); // first seen is kept
     }
 };

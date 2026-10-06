@@ -70,8 +70,8 @@ private Q_SLOTS:
         QCOMPARE(alpha->installState, InstallState::Installed);
 
         const Game *bravo = byName(games, u"Bravo Racing");
-        QCOMPARE(bravo->installState, InstallState::Busy); // StateFlags 6
-        QCOMPARE(bravo->platform, Platform::Windows);      // has a Proton prefix
+        QCOMPARE(bravo->installState, InstallState::UpdatePending); // StateFlags 6
+        QCOMPARE(bravo->platform, Platform::Windows);               // has a Proton prefix
         QCOMPARE(bravo->compatTool, u"proton_experimental"_s);
 
         // Definitely or possibly Windows, Linux, or inconclusive (from Daniel).
@@ -84,6 +84,32 @@ private Q_SLOTS:
                  path(u"SecondDrive/SteamLibrary/steamapps/common/Foxtrot Far Away"_s));
         QVERIFY(!byName(games, u"Proton Experimental")); // Steam's tools aren't games
         QCOMPARE(reader.commonFolders().size(), 2);
+    }
+
+    // Item 9, R9: StateFlags read as flags; queued updates apart from active work.
+    void steamInstallStates_data()
+    {
+        QTest::addColumn<QString>("flags");
+        QTest::addColumn<InstallState>("expected");
+        QTest::newRow("fully installed") << u"4"_s << InstallState::Installed;
+        QTest::newRow("update queued") << u"6"_s << InstallState::UpdatePending;
+        QTest::newRow("running") << u"68"_s << InstallState::Installed;
+        QTest::newRow("queued, running") << u"70"_s << InstallState::UpdatePending;
+        QTest::newRow("updating") << u"1030"_s << InstallState::Busy;       // 4 | 2 | UpdateStarted
+        QTest::newRow("downloading") << u"1048582"_s << InstallState::Busy; // 4 | 2 | Downloading
+        QTest::newRow("paused") << u"518"_s << InstallState::Busy;          // 4 | 2 | UpdatePaused
+        QTest::newRow("validating") << u"131076"_s << InstallState::Busy;
+        QTest::newRow("files missing") << u"36"_s << InstallState::Busy;
+        QTest::newRow("not installed yet") << u"2"_s << InstallState::Busy;
+        QTest::newRow("uninstalled") << u"1"_s << InstallState::Busy;
+        QTest::newRow("empty") << QString() << InstallState::Busy;
+        QTest::newRow("garbage") << u"four"_s << InstallState::Busy;
+    }
+    void steamInstallStates()
+    {
+        QFETCH(QString, flags);
+        QFETCH(InstallState, expected);
+        QCOMPARE(steamInstallState(flags), expected);
     }
 
     void steamShortcuts()
