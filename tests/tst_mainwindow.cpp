@@ -1,9 +1,12 @@
-// The main window against the fixture home (spec 04 items 1, 2, 9-11, 16; verification 5).
+// The main window against the fixture home (spec 04 items 1, 2, 9-11, 16;
+// verification 5; spec 05 items 10, 12). The network is replaced by a stand-in
+// that is always offline and counts what was asked.
 
 #include "AppSettings.h"
 #include "GamePanel.h"
 #include "GamesModel.h"
 #include "GamesTab.h"
+#include "LibraryController.h"
 #include "Log.h"
 #include "LogModel.h"
 #include "LogTab.h"
@@ -16,18 +19,49 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTabWidget>
+#include <QToolButton>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTreeView>
+#include <QTreeWidget>
+
+#include <atomic>
 
 using namespace Qt::StringLiterals;
 using namespace ssu;
+
+namespace {
+
+class OfflineHttp : public Http {
+public:
+    explicit OfflineHttp(std::atomic<int> &requests) : m_requests(requests) {}
+    HttpReply get(const QUrl &, const QByteArray &) override { return offline(); }
+    HttpReply download(const QUrl &, QIODevice *, const std::function<void(qint64)> &) override { return offline(); }
+
+private:
+    HttpReply offline()
+    {
+        ++m_requests;
+        HttpReply r;
+        r.error = u"offline"_s;
+        return r;
+    }
+    std::atomic<int> &m_requests;
+};
+
+} // namespace
 
 class TestMainWindow : public QObject {
     Q_OBJECT
 private:
     QTemporaryDir m_dir;
     AppPaths m_paths;
+    std::atomic<int> m_requests = 0;
+
+    LibraryDownloader::HttpFactory offline()
+    {
+        return [this] { return std::make_unique<OfflineHttp>(m_requests); };
+    }
 
     QStringList shownGames(MainWindow &w)
     {
@@ -55,7 +89,7 @@ private Q_SLOTS:
         LogModel log(m_dir.filePath(u"data/log.jsonl"_s));
         installLogHandler(&log);
         {
-            MainWindow w(m_paths, &log);
+            MainWindow w(m_paths, &log, offline());
             QCOMPARE(w.tabs()->currentIndex(), int(MainWindow::SettingsTabIndex)); // first launch
             QCOMPARE(w.scanner()->scansStarted(), 0);                           // no permission yet
             QCOMPARE(w.gamesModel()->rowCount(), 0);
@@ -64,11 +98,18 @@ private Q_SLOTS:
             QVERIFY(w.gamesTab()->placeholder()->text().startsWith(u"No games scanned yet"_s));
 
             QSignalSpy finished(w.scanner(), &ScanController::finished);
+            QSignalSpy downloaded(w.libraries(), &LibraryController::finished);
+            QCOMPARE(m_requests, 0); // no network before Update All (spec 05 item 10)
             w.gamesTab()->updateAllButton()->click();
             QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled()); // disabled while it runs
             QVERIFY(!w.gamesTab()->scanAction()->isEnabled());
             QVERIFY(finished.wait(10000));
+            // Then Download newer libraries, with the scan's result: NVIDIA and
+            // Intel are asked (the games have DLSS and XeSS), and are offline.
+            QVERIFY(downloaded.wait(10000));
+            QCOMPARE(m_requests, 2);
             QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
+            QVERIFY(w.gamesTab()->downloadAction()->isEnabled());
             QCOMPARE(w.scanner()->scansStarted(), 1);
             QCOMPARE(shownGames(w), (QStringList{u"Alpha Strike"_s, u"Bravo Racing"_s}));
             QVERIFY(w.gamesTab()->placeholder()->isHidden());
@@ -82,7 +123,7 @@ private Q_SLOTS:
         }
         {
             // Restart: the saved scan at once, on the Games tab, still nothing read.
-            MainWindow w(m_paths, &log);
+            MainWindow w(m_paths, &log, offline());
             QCOMPARE(w.tabs()->currentIndex(), int(MainWindow::GamesTabIndex));
             QCOMPARE(w.scanner()->scansStarted(), 0);
             QCOMPARE(shownGames(w), (QStringList{u"Alpha Strike"_s, u"Bravo Racing"_s}));
@@ -91,11 +132,16 @@ private Q_SLOTS:
             w.gamesTab()->panel()->showGame(w.gamesModel()->games().at(1), false);
             QCOMPARE(w.gamesTab()->panel()->fact(u"State:"_s), u"Not checked since the last scan"_s);
 
-            // Update All runs only the tasks ticked Manual.
+            // Update All runs only the tasks ticked.
             w.settings()->setScanManual(false);
+            QVERIFY(w.gamesTab()->updateAllButton()->isEnabled()); // the download is still ticked
+            w.settings()->setDownloadManual(false);
             QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled());
+            const int requestsBefore = m_requests;
             w.updateAll();
             QCOMPARE(w.scanner()->scansStarted(), 0);
+            QCOMPARE(m_requests, requestsBefore);
+            QVERIFY(!w.libraries()->isRunning());
             // The individual task bypasses Update All inclusion, but is disabled while scanning.
             QVERIFY(w.gamesTab()->scanAction()->isEnabled());
             QSignalSpy finished(w.scanner(), &ScanController::finished);
@@ -106,8 +152,55 @@ private Q_SLOTS:
             QVERIFY(w.gamesTab()->scanAction()->isEnabled());
             QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled());
             w.settings()->setScanManual(true);
+            w.settings()->setDownloadManual(true);
         }
         installLogHandler(nullptr);
+    }
+
+    // W2: Collapse all / Expand all hides the folder lines, and is remembered.
+    void expandToggle()
+    {
+        LogModel log(m_dir.filePath(u"data/log4.jsonl"_s));
+        {
+            MainWindow w(m_paths, &log, offline());
+            QToolButton *button = w.gamesTab()->expandButton();
+            QCOMPARE(button->text(), u"Collapse all"_s); // starts expanded
+            button->click();
+            QCOMPARE(button->text(), u"Expand all"_s);
+            w.close();
+        }
+        MainWindow w(m_paths, &log, offline());
+        QCOMPARE(w.gamesTab()->expandButton()->text(), u"Expand all"_s);
+        w.gamesTab()->expandButton()->click();
+        w.close();
+    }
+
+    // Spec 05 item 12: the game panel shows the newest stored version beside a
+    // library when it is newer than the game's.
+    void newestInPanel()
+    {
+        LogModel log(m_dir.filePath(u"data/log3.jsonl"_s));
+        {
+            LibraryStore store(m_paths.data + u"/libraries"_s);
+            QVERIFY(store.load());
+            QTemporaryDir incoming;
+            test::writeDll(incoming.filePath(u"x"_s), test::ver(310, 10, 0, 0));
+            QVERIFY(store.add({u"nvngx_dlss.dll"_s, test::ver(310, 10, 0, 0), u"0"_s, 0, u"NVIDIA/DLSS"_s, u"v310.10.0"_s,
+                               false, {}},
+                              incoming.filePath(u"x"_s)));
+        }
+        MainWindow w(m_paths, &log, offline());
+        GamePanel *panel = w.gamesTab()->panel();
+        const QList<ScannedGame> &games = w.gamesModel()->games();
+        QVERIFY2(games.size() > 1, "needs the scan saved by firstLaunchAndScan");
+        auto find = [&](const QString &name) {
+            return *std::ranges::find_if(games, [&](const ScannedGame &g) { return g.game.name == name; });
+        };
+        panel->showGame(find(u"Alpha Strike"_s), false); // DLSS 310.9.1
+        QVERIFY(!panel->files()->isColumnHidden(GamePanel::FileNewest));
+        QCOMPARE(panel->files()->topLevelItem(0)->child(0)->text(GamePanel::FileNewest), u"310.10.0"_s);
+        panel->showGame(find(u"Bravo Racing"_s), false); // XeSS: nothing newer stored
+        QVERIFY(panel->files()->isColumnHidden(GamePanel::FileNewest));
     }
 
     // Item 16: a mark on the Log tab while warnings are unread; opening the tab clears it.
@@ -115,7 +208,7 @@ private Q_SLOTS:
     {
         LogModel log(m_dir.filePath(u"data/log2.jsonl"_s));
         installLogHandler(&log);
-        MainWindow w(m_paths, &log);
+        MainWindow w(m_paths, &log, offline());
         w.tabs()->setCurrentIndex(MainWindow::GamesTabIndex);
         QSignalSpy added(&log, &LogModel::entryAdded);
         qCWarning(lcLibraries) << "something odd";

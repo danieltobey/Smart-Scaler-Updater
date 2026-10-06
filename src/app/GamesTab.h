@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Version.h"
+
+#include <QHash>
 #include <QWidget>
 
 class QAction;
@@ -25,8 +28,12 @@ public:
 
     void setStatus(const QString &text);
     void setUpdateAllEnabled(bool enabled, const QString &toolTip = {});
-    void setScanRunning(bool running);
+    // A task is running: the tasks can't be started again until it ends.
+    void setTaskRunning(bool running);
     QAction *scanAction() const { return m_scanAction; }
+    QAction *downloadAction() const { return m_downloadAction; }
+    // The newest version of each library in the library store, for the game panel (spec 05 S7).
+    void setNewestLibraries(const QHash<QString, Version> &newest);
     // Whether any scan result exists, for the placeholder line (W6).
     void setScanned(bool scanned);
     void saveState();
@@ -38,10 +45,12 @@ public:
     GamePanel *panel() const { return m_panel; }
     QPushButton *updateAllButton() const { return m_updateAll; }
     QLabel *placeholder() const { return m_placeholder; }
+    QToolButton *expandButton() const { return m_expand; }
 
 Q_SIGNALS:
     void updateAllRequested();
     void runScanRequested();
+    void downloadRequested();
     void openSettingsRequested();
 
 protected:
@@ -54,6 +63,8 @@ private:
     void onModelReset();
     void showPanelFor(const QModelIndex &proxyIndex);
     void closePanel();
+    // Shows every game's folder lines, or only the games' own rows (remembered, W7).
+    void setExpanded(bool expanded);
 
     GamesModel *m_model;
     AppSettings *m_settings;
@@ -66,7 +77,10 @@ private:
     QLabel *m_status;
     QPushButton *m_updateAll;
     QToolButton *m_taskMenu;
+    QToolButton *m_expand;
+    bool m_expanded = true;
     QAction *m_scanAction;
+    QAction *m_downloadAction;
     QString m_panelFolder; // the game shown in the panel, kept across rescans
     bool m_scanned = false;
     bool m_fitColumns = false;

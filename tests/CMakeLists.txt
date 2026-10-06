@@ -7,6 +7,8 @@ endfunction()
 
 ssu_test(tst_parsers)
 ssu_test(tst_peversion)
+ssu_test(tst_authenticode)
+ssu_test(tst_librarysources)
 ssu_test(tst_libraries)
 ssu_test(tst_discovery)
 ssu_test(tst_watcher)

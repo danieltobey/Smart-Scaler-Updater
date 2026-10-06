@@ -40,15 +40,18 @@ Applies to all work under `~/Documents/SSU`.
 | `CHANGES.md` | Human-readable summary of what has been built, with status |
 | `README.md` | What SSU is, for someone landing on the repo |
 | `AGENTS.md` | Entry point for other coding agents (Codex): points here and adds what lives only in Claude's memory |
-| `src/core/` | `ssucore` library: game discovery, library detection, the shared scan pass and saved last scan (`Scan.h`), structured logging (`Log.h`) |
+| `src/core/` | `ssucore` library: game discovery, library detection, the shared scan pass and saved last scan (`Scan.h`), structured logging (`Log.h`); spec 05's library sources, checks and download pass (`LibrarySources.h`), library store (`LibraryStore.h`; the scan's file records are `LibraryRecords.h`), code signature check (`Authenticode.h`, OpenSSL) |
 | `src/app/` | `ssugui` library (window, tabs, models) and the `ssu` executable (spec 04) |
-| `src/cli/` | `ssu-scan`, the command-line front end (spec 04 W12); takes discovery options as arguments, never the window's settings |
-| `tests/` | QtTest tests. Fixtures in `tests/fixtures/`; real DLLs copied by `tests/fetch-real-dlls.sh` into a git-ignored folder |
+| `src/cli/` | `ssu-scan`, the command-line front end (spec 04 W12); takes discovery options as arguments, never the window's settings. `--download <dir>` runs a library download pass into that store (needs `--share=network`) |
+| `tests/` | QtTest tests. Fixtures in `tests/fixtures/`, recorded GitHub responses in `tests/fixtures/github/`; real DLLs copied (and a few downloaded from the SDKs) by `tests/fetch-real-dlls.sh` into a git-ignored folder. Tests never use the network |
 | `data/catalogue.json` | The built-in catalogue of known upscaler libraries (spec 03 L1) |
-| `build.sh` | `./build.sh debug` or `./build.sh asan` builds and runs the tests inside the SDK (`flatpak run`). Run the window: `flatpak run --filesystem=home --socket=wayland --socket=fallback-x11 --share=ipc --device=dri --command=build-debug/src/app/ssu org.kde.Sdk//6.11` from the repo |
+| `data/authenticode-roots.pem` | The only root certificates trusted for vendor signatures (spec 05 S4.2) |
+| `build.sh` | `./build.sh debug` or `./build.sh asan` builds and runs the tests inside the SDK (`flatpak run`). Run the window: `flatpak run --filesystem=home --socket=wayland --socket=fallback-x11 --share=ipc --share=network --device=dri --command=build-debug/src/app/ssu org.kde.Sdk//6.11` from the repo |
 
 ## Pitfalls learned
 
 - moc can't parse raw string literals (`R"(...)"`) in a file with `Q_OBJECT`: it silently generates nothing and the link fails with "undefined reference to vtable". Put sample data in `tests/fixtures/samples/` or use escaped strings.
 - Code that runs on the global thread pool must not call `scanLibraries` (it blocks on the same pool); the window's scan uses its own `QThread`.
+- A `QList` shared between threads must be read with `.at()` or through a const reference: non-const `operator[]` detaches (copies) it, a data race ASan reports as use-after-free.
+- GitHub's unauthenticated API allows 60 requests per hour per IP, shared with everything else on the machine. Use the recorded responses in `tests/fixtures/github/`; a real pass costs 3-7.
 - `QT_NO_CAST_FROM_ASCII` is on: write string literals as `u"..."_s` (or `"..."_L1` for JSON keys).

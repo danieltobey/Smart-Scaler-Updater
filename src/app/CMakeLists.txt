@@ -4,6 +4,7 @@ qt_add_library(ssugui STATIC
     GamesModel.cpp GamesModel.h
     GamesTab.cpp GamesTab.h
     LogModel.cpp LogModel.h
+    LibraryController.cpp LibraryController.h
     LogTab.cpp LogTab.h
     MainWindow.cpp MainWindow.h
     ScanController.cpp ScanController.h

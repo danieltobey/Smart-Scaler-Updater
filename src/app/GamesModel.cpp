@@ -225,15 +225,6 @@ GamesProxy::GamesProxy(QObject *parent) : QSortFilterProxyModel(parent)
     setDynamicSortFilter(true);
 }
 
-void GamesProxy::setShowAll(bool on)
-{
-    if (on == m_showAll)
-        return;
-    beginFilterChange();
-    m_showAll = on;
-    endFilterChange(QSortFilterProxyModel::Direction::Rows);
-}
-
 void GamesProxy::setNameFilter(const QString &text)
 {
     if (text == m_name)
@@ -248,7 +239,7 @@ bool GamesProxy::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent
     if (sourceParent.isValid())
         return true; // a folder line shows with its game
     const QModelIndex index = sourceModel()->index(sourceRow, GamesModel::GameColumn);
-    if (!m_showAll && !index.data(GamesModel::HasLibrariesRole).toBool())
+    if (!index.data(GamesModel::HasLibrariesRole).toBool())
         return false;
     return m_name.isEmpty() || index.data(Qt::DisplayRole).toString().contains(m_name, Qt::CaseInsensitive);
 }

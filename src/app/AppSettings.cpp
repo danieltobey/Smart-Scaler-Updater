@@ -26,16 +26,6 @@ void AppSettings::setLaunched()
     m_settings.setValue(u"window/launched"_s, true);
 }
 
-bool AppSettings::showAllGames() const
-{
-    return m_settings.value(u"games/showAll"_s, false).toBool();
-}
-
-void AppSettings::setShowAllGames(bool on)
-{
-    m_settings.setValue(u"games/showAll"_s, on);
-}
-
 QStringList AppSettings::extraFolders() const
 {
     return m_settings.value(u"discovery/extraFolders"_s).toStringList();
@@ -73,6 +63,19 @@ void AppSettings::setScanManual(bool on)
         return;
     m_settings.setValue(u"tasks/scan/manual"_s, on);
     Q_EMIT scanManualChanged(on);
+}
+
+bool AppSettings::downloadManual() const
+{
+    return m_settings.value(u"tasks/download/manual"_s, true).toBool();
+}
+
+void AppSettings::setDownloadManual(bool on)
+{
+    if (on == downloadManual())
+        return;
+    m_settings.setValue(u"tasks/download/manual"_s, on);
+    Q_EMIT downloadManualChanged(on);
 }
 
 QDateTime AppSettings::logReadUpTo() const

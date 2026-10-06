@@ -1,0 +1,23 @@
+[
+ {
+  "name": "nvngx_dlss.dll",
+  "path": "lib/Windows_x86_64/rel/nvngx_dlss.dll",
+  "sha": "875981984f56e71b4fde6605484ef767dadf9910",
+  "size": 58956912,
+  "type": "file"
+ },
+ {
+  "name": "nvngx_dlssd.dll",
+  "path": "lib/Windows_x86_64/rel/nvngx_dlssd.dll",
+  "sha": "a9c3c1cbe2ef1c78fd68db5a778d72382040e677",
+  "size": 48343664,
+  "type": "file"
+ },
+ {
+  "name": "nvngx_dlssg.dll",
+  "path": "lib/Windows_x86_64/rel/nvngx_dlssg.dll",
+  "sha": "f43cac176a0fc8168d2baf5b7ec4eff63cd12975",
+  "size": 7460976,
+  "type": "file"
+ }
+]

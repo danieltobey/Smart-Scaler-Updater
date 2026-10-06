@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHashFunctions>
 #include <QString>
 #include <array>
 #include <compare>
@@ -21,5 +22,10 @@ struct Version {
 
     static std::optional<Version> fromString(QStringView text);
 };
+
+inline size_t qHash(const Version &v, size_t seed = 0)
+{
+    return qHashRange(v.parts.begin(), v.parts.end(), seed);
+}
 
 } // namespace ssu

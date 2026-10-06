@@ -19,9 +19,6 @@ public:
     bool firstLaunch() const;
     void setLaunched();
 
-    bool showAllGames() const;
-    void setShowAllGames(bool on);
-
     // Discovery settings (spec 02 items 12-13): changing one emits discoveryChanged.
     QStringList extraFolders() const;
     void setExtraFolders(const QStringList &folders);
@@ -31,6 +28,9 @@ public:
     // Scan for games is in Update All (spec 01 item 16).
     bool scanManual() const;
     void setScanManual(bool on);
+    // Download newer libraries is in Update All (spec 05 S6, ticked by default).
+    bool downloadManual() const;
+    void setDownloadManual(bool on);
 
     // Warnings and errors logged up to this time have been seen (spec 04 item 16).
     QDateTime logReadUpTo() const;
@@ -45,6 +45,7 @@ public:
 Q_SIGNALS:
     void discoveryChanged();
     void scanManualChanged(bool on);
+    void downloadManualChanged(bool on);
 
 private:
     QSettings m_settings;

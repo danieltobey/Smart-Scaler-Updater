@@ -1,0 +1,79 @@
+[
+ {
+  "name": "DroidSans.ttf",
+  "path": "bin/DroidSans.ttf",
+  "sha": "767c63ad000e3eea20f3cb7a43ba9f4154ed7a5d",
+  "size": 190044,
+  "type": "file"
+ },
+ {
+  "name": "basic_sample_frame_generation.exe",
+  "path": "bin/basic_sample_frame_generation.exe",
+  "sha": "d3fe7baebd31d02e11223c548ac34eebabd3da14",
+  "size": 148992,
+  "type": "file"
+ },
+ {
+  "name": "basic_sample_low_latency.exe",
+  "path": "bin/basic_sample_low_latency.exe",
+  "sha": "1cb8987b040bdcc16f39124397eb7212b789a765",
+  "size": 140800,
+  "type": "file"
+ },
+ {
+  "name": "basic_sample_shaders",
+  "path": "bin/basic_sample_shaders",
+  "sha": "243880fb9b24f52f5a436b75092bdddec6ab9a8c",
+  "size": 0,
+  "type": "dir"
+ },
+ {
+  "name": "basic_sample_super_resolution_dx11.exe",
+  "path": "bin/basic_sample_super_resolution_dx11.exe",
+  "sha": "928768f0175aafa24a1ebb117d913749252257ad",
+  "size": 162304,
+  "type": "file"
+ },
+ {
+  "name": "basic_sample_super_resolution_dx12.exe",
+  "path": "bin/basic_sample_super_resolution_dx12.exe",
+  "sha": "abecec21a85f0960bc9435346e758f61c70c15bd",
+  "size": 173056,
+  "type": "file"
+ },
+ {
+  "name": "basic_sample_super_resolution_vk.exe",
+  "path": "bin/basic_sample_super_resolution_vk.exe",
+  "sha": "af8f5f60366ea7fe584193dc8282e71cb2d03668",
+  "size": 272896,
+  "type": "file"
+ },
+ {
+  "name": "libxell.dll",
+  "path": "bin/libxell.dll",
+  "sha": "c321c6c6cd148dc614e6a339a27976ce0874d2e7",
+  "size": 415368,
+  "type": "file"
+ },
+ {
+  "name": "libxess.dll",
+  "path": "bin/libxess.dll",
+  "sha": "548837c12b215d189884d54db0a480cd3bf2bfd1",
+  "size": 77795704,
+  "type": "file"
+ },
+ {
+  "name": "libxess_dx11.dll",
+  "path": "bin/libxess_dx11.dll",
+  "sha": "1e0247ba23a841ff514841ff963b72b636802a4e",
+  "size": 156016,
+  "type": "file"
+ },
+ {
+  "name": "libxess_fg.dll",
+  "path": "bin/libxess_fg.dll",
+  "sha": "57a5da469d79e8dceea6af01961030219d391cdf",
+  "size": 22957432,
+  "type": "file"
+ }
+]

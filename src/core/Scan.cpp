@@ -15,7 +15,7 @@ using namespace Qt::StringLiterals;
 
 namespace ssu {
 
-QList<ScannedGame> scanLibraries(const QList<Game> &games, const Catalogue &catalogue, LibraryStore *store)
+QList<ScannedGame> scanLibraries(const QList<Game> &games, const Catalogue &catalogue, LibraryRecords *store)
 {
     // The store is only read while the tasks run, and updated afterwards.
     const LibraryScanner scanner(catalogue, store);

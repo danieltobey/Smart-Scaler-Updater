@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Catalogue.h"
-#include "LibraryStore.h"
+#include "LibraryRecords.h"
 
 #include <QHash>
 #include <QList>
@@ -34,7 +34,7 @@ struct GameLibraries {
     // A library's version went down, or a file SSU installed was replaced (L7).
     bool changedByGameUpdate = false;
     // The game folder scanned (canonical), and the records to save for it:
-    // pass both to LibraryStore::replaceGame.
+    // pass both to LibraryRecords::replaceGame.
     QString root;
     QHash<QString, LibraryRecord> records;
 
@@ -56,7 +56,7 @@ class LibraryScanner {
 public:
     // `store` holds what was seen last time and may be null (every version is
     // read). It is only read, so several scanners may share it across threads.
-    LibraryScanner(const Catalogue &catalogue, const LibraryStore *store);
+    LibraryScanner(const Catalogue &catalogue, const LibraryRecords *store);
 
     GameLibraries scan(const QString &gameFolder) const;
 
@@ -66,7 +66,7 @@ public:
 
 private:
     const Catalogue &m_catalogue;
-    const LibraryStore *m_store;
+    const LibraryRecords *m_store;
 };
 
 } // namespace ssu

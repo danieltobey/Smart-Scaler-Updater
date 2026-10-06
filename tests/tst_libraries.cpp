@@ -132,7 +132,7 @@ private Q_SLOTS:
         const QString game = dir.filePath(u"Game"_s);
         const QString dll = game + u"/nvngx_dlss.dll"_s;
         test::writeDll(dll, ver(310, 9, 1, 0));
-        LibraryStore store(dir.filePath(u"libraries.json"_s));
+        LibraryRecords store(dir.filePath(u"libraries.json"_s));
 
         auto scan = [&] {
             GameLibraries libs = LibraryScanner(catalogue(), &store).scan(game);
@@ -150,7 +150,7 @@ private Q_SLOTS:
         QByteArray garbage(QFileInfo(dll).size(), 'x');
         test::writeFile(dll, garbage);
         setModified(dll, time);
-        LibraryStore reloaded(dir.filePath(u"libraries.json"_s));
+        LibraryRecords reloaded(dir.filePath(u"libraries.json"_s));
         QVERIFY(reloaded.load());
         QCOMPARE(reloaded.size(), 1);
         store = reloaded;

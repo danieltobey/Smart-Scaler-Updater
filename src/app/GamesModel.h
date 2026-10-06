@@ -50,14 +50,13 @@ private:
     bool m_checked = false;
 };
 
-// Sorting (versions numerically, empty last), the name filter and Show all games.
+// Sorting (versions numerically, empty last), the name filter, and only games
+// with an upscaler library (spec 03 L9).
 class GamesProxy : public QSortFilterProxyModel {
     Q_OBJECT
 public:
     explicit GamesProxy(QObject *parent = nullptr);
 
-    void setShowAll(bool on);
-    bool showAll() const { return m_showAll; }
     void setNameFilter(const QString &text);
 
 protected:
@@ -65,7 +64,6 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
-    bool m_showAll = false;
     QString m_name;
 };
 

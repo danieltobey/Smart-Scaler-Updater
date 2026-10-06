@@ -3,6 +3,7 @@
 #include "GamesModel.h"
 #include "GamesTab.h"
 #include "Log.h"
+#include "LibraryController.h"
 #include "LogModel.h"
 #include "LogTab.h"
 #include "ScanController.h"
@@ -17,7 +18,7 @@ using namespace Qt::StringLiterals;
 
 namespace ssu {
 
-MainWindow::MainWindow(const AppPaths &paths, LogModel *log, QWidget *parent)
+MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::HttpFactory http, QWidget *parent)
     : QMainWindow(parent), m_paths(paths), m_log(log)
 {
     setWindowTitle(u"Smart Scaler Updater"_s);
@@ -26,6 +27,8 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, QWidget *parent)
     const Catalogue &catalogue = Catalogue::builtIn();
     m_scanner = new ScanController(catalogue, m_paths.data + u"/libraries.json"_s, m_paths.data + u"/last-scan.json"_s,
                                    this);
+
+    m_libraries = new LibraryController(m_paths.data + u"/libraries"_s, std::move(http), this);
 
     // The last scan is shown at once; reading it touches no game folder (W4, item 2).
     if (const std::optional<LastScan> last = LastScan::load(m_paths.data + u"/last-scan.json"_s, catalogue)) {
@@ -43,21 +46,40 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, QWidget *parent)
     m_tabs->addTab(m_settingsTab, QIcon::fromTheme(u"configure"_s), u"Settings"_s);
     setCentralWidget(m_tabs);
     m_games->setScanned(m_lastScan.isValid());
+    m_games->setNewestLibraries(m_libraries->newestStored());
 
     connect(m_games, &GamesTab::updateAllRequested, this, &MainWindow::updateAll);
     connect(m_games, &GamesTab::openSettingsRequested, this, [this] { m_tabs->setCurrentIndex(SettingsTabIndex); });
     connect(m_games, &GamesTab::runScanRequested, this, &MainWindow::runScan);
+    connect(m_games, &GamesTab::downloadRequested, this, &MainWindow::runDownload);
     connect(m_logTab, &LogTab::openGameRequested, this, &MainWindow::openGame);
     connect(m_scanner, &ScanController::started, this, [this] {
-        m_games->setScanRunning(true);
+        m_games->setTaskRunning(true);
         updateStatus();
     });
     connect(m_scanner, &ScanController::finished, this, &MainWindow::onScanFinished);
+    connect(m_libraries, &LibraryController::started, this, [this] {
+        m_games->setTaskRunning(true);
+        m_downloadProgress = u"Checking for newer libraries…"_s;
+        updateStatus();
+    });
+    connect(m_libraries, &LibraryController::progress, this, [this](qint64 received, qint64 total) {
+        if (!m_libraries->isRunning())
+            return; // a late report after the task ended
+        const QLocale locale;
+        m_downloadProgress = total > 0 ? u"Downloading libraries… %1 of %2"_s.arg(
+                                             locale.formattedDataSize(received, 0, QLocale::DataSizeSIFormat),
+                                             locale.formattedDataSize(total, 0, QLocale::DataSizeSIFormat))
+                                       : u"Checking for newer libraries…"_s;
+        updateStatus();
+    });
+    connect(m_libraries, &LibraryController::finished, this, &MainWindow::onDownloadFinished);
     connect(m_settings, &AppSettings::discoveryChanged, this, [this] {
         m_settingsChanged = m_lastScan.isValid();
         updateStatus();
     });
     connect(m_settings, &AppSettings::scanManualChanged, this, &MainWindow::updateStatus);
+    connect(m_settings, &AppSettings::downloadManualChanged, this, &MainWindow::updateStatus);
     connect(m_log, &LogModel::entryAdded, this, &MainWindow::updateLogMark);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateLogMark);
 
@@ -74,8 +96,26 @@ MainWindow::~MainWindow() = default;
 
 void MainWindow::updateAll()
 {
-    if (m_settings->scanManual())
+    if (taskRunning())
+        return;
+    if (m_settings->scanManual()) {
+        m_downloadAfterScan = m_settings->downloadManual();
         runScan();
+    } else if (m_settings->downloadManual()) {
+        runDownload();
+    }
+}
+
+void MainWindow::runDownload()
+{
+    if (taskRunning())
+        return;
+    m_libraries->start(m_gamesModel->games());
+}
+
+bool MainWindow::taskRunning() const
+{
+    return m_scanner->isRunning() || m_libraries->isRunning();
 }
 
 void MainWindow::runScan()
@@ -93,20 +133,34 @@ void MainWindow::onScanFinished(const LastScan &result)
     m_settingsChanged = false;
     m_gamesModel->setGames(result.games, true);
     m_games->setScanned(true);
-    m_games->setScanRunning(false);
+    m_games->setTaskRunning(false);
     qCInfo(lcApp).noquote() << u"Scan finished: %1 games, %2 with upscaler libraries"_s.arg(result.games.size())
                                    .arg(m_gamesModel->gamesWithLibraries());
+    updateStatus();
+    if (std::exchange(m_downloadAfterScan, false))
+        runDownload();
+}
+
+void MainWindow::onDownloadFinished(const DownloadSummary &)
+{
+    m_downloadProgress.clear();
+    m_games->setTaskRunning(false);
+    m_games->setNewestLibraries(m_libraries->newestStored());
     updateStatus();
 }
 
 void MainWindow::updateStatus()
 {
-    const bool running = m_scanner->isRunning();
-    const bool anyManual = m_settings->scanManual();
+    const bool running = taskRunning();
+    const bool anyManual = m_settings->scanManual() || m_settings->downloadManual();
     m_games->setUpdateAllEnabled(!running && anyManual,
                                  anyManual ? QString() : u"No tasks are included in Update All. Choose tasks in Settings, or run one from the arrow menu"_s);
-    if (running) {
+    if (m_scanner->isRunning()) {
         m_games->setStatus(u"Scanning…"_s);
+        return;
+    }
+    if (m_libraries->isRunning()) {
+        m_games->setStatus(m_downloadProgress);
         return;
     }
     if (!m_lastScan.isValid()) {

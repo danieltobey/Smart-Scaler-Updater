@@ -1,6 +1,6 @@
 # 05 Library sources and integrity
 
-**Status:** 🟢 Approved (2026-10-06, round 2). Q1-Q4 answered and S1-S11 approved by Daniel. Not built yet.
+**Status:** ✅ Verified (phase 1, 2026-10-06): automated verification 1-5 passes (also under sanitizers); a real pass against GitHub fetched and checked every library Daniel's games use; Daniel checked it in the window (verification 6). Approved 2026-10-06 (round 2).
 **Depends on:** spec 01 item 3 and the *Library sources* line of its Decided section; spec 03 L1, L3, R5 (catalogue, version reader, deferred catalogue check); spec 04 W1, W5, W10 (tasks, Update All, Settings); D2, D5, D7, D13.
 
 ## Summary
@@ -27,9 +27,9 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 - **S3. Download only what a game uses, and only the newest.** After a scan, SSU knows which catalogue names the user's games hold (spec 03). The task downloads the newest version of each of those names when it is newer than the copy in at least one game. Nothing is downloaded for a library no game has (an XeSS-free library costs no 100 MB). Older versions are fetched only when something asks for one (a pin, from the upgrade spec). Recommended by D2: no download the user waits for or pays disk space for without a use.
 - **S4. Integrity and authenticity, every file, every source.** A downloaded file is kept only if all of these pass; otherwise it is deleted, the previous copy is kept, and an error is logged with the reason:
   1. **Intact:** its git checksum and size match the repository's listing (catches truncated or damaged downloads).
-  2. **Authentic:** its Authenticode signature is valid over the file's contents, the signer's certificate chains to a root certificate bundled with SSU (the few roots the three vendors use), and the signer is the brand's vendor: *NVIDIA Corporation* for DLSS, *Advanced Micro Devices, Inc.* for FSR, *Intel Corporation* for XeSS. An expired signing certificate is accepted when the signature carries a valid timestamp from while it was valid (normal for released DLLs).
-  3. **Right file:** the version resource reads, and the catalogue name matches the file's own *OriginalFilename*.
-  4. **Not a development build:** only `rel/` paths are used for DLSS, and the file's description must not mark it as a development build (exact text **to verify** by comparing a `dev/` and a `rel/` file).
+  2. **Authentic:** its Authenticode signature is valid over the file's contents, the signer's certificate chains to a root certificate bundled with SSU (the few roots the three vendors use), and the signer is the brand's vendor: *NVIDIA Corporation* for DLSS, *Advanced Micro Devices* for FSR, *Intel Corporation* for XeSS (the certificates' organisation names, checked on real files). An expired signing certificate is accepted when the signature carries a valid timestamp from while it was valid (normal for released DLLs; Intel's certificate on XeSS 2.0.2 expired in February 2026).
+  3. **Right file:** the version resource reads. *(Built: the OriginalFilename comparison was dropped. NVIDIA's files hold a build number there, "CL 38868064", and AMD's have none. The listing's path and checksum already prove which file it is.)*
+  4. **Not a development build:** only `rel/` paths are used for DLSS, and the file must not be a development build. *(Checked while building: NVIDIA's `dev/` and `rel/` files have the same description, "NVIDIA DLSS - DVS PRODUCTION", and the same version. The marker is the build folder in the file's debug record, `…\wddm_amd64_develop\…` against `…\wddm_amd64_release\…`; dev builds also contain the text "Build - NON-PRODUCTION". SSU reads the debug record.)*
   The signature check is what makes the source safe: even if a repository or download were tampered with, SSU won't keep a file the vendor didn't sign. It's done with OpenSSL from the runtime, not by running anything.
 - **S5. The library store.** Verified files are kept in SSU's data folder (`~/.var/app/<app id>/data/ssu/libraries/<catalogue name>/<version>/`), with a small JSON index (version, checksum, source, tag, date). Downloads go to a temporary file and are moved in only after S4 passes, so a crash never leaves a half file in the store. Data folder, not cache, because the upgrade spec's re-apply (spec 01 item 9) needs the file again later and the desktop may clear caches.
   - **Pruning:** a version is deleted from the store when it is neither the newest nor in use by any game (installed by SSU or pinned). Keeps the store to a few hundred MB at most with no setting (D2). Backups of the games' own files are the backup spec's, not here.
@@ -61,10 +61,10 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 | Upscaler library source | *(not shown in phase 1, S11/Q1)* | official |
 
 ## Design notes
-- `ssucore` gets a `LibrarySources` component: one `Source` per vendor (repository, paths per catalogue name, signer name), a `LibraryStore` (folder + index) and a `Verifier` (checksum, Authenticode, version, development build). Network through `QNetworkAccessManager` on the task's own thread; JSON from GitHub's API.
+- `ssucore` gets a `LibrarySources` component: one `Source` per vendor (repository, paths per catalogue name, signer name), a `LibraryStore` (folder + index; the scan's saved file records are `LibraryRecords`) and a `Verifier` (checksum, Authenticode, version, development build). Network through `QNetworkAccessManager` on the task's own thread; JSON from GitHub's API.
 - Index of known files per vendor: tag → path → (git checksum, size, version once known), saved so a pass only lists tags newer than the last one seen.
 - Authenticode check with OpenSSL: read the PE certificate table (data directory 4), take the PKCS#7 `SignedData`, compute the Authenticode image hash (the file minus the checksum field, the certificate table entry and the certificate data) and compare it with the signed digest, then `PKCS7_verify` the signer against a store holding the bundled roots, using the timestamp's time when present. Every offset bounds-checked, as in the version reader. Unit-tested with the real files and with a copy with one byte changed, a stripped signature, and a file signed by another vendor.
-- Bundled roots: the DigiCert and other roots used by the three vendors' current and past signatures, found while building; a small PEM file in `data/`.
+- Bundled roots (`data/authenticode-roots.pem`): DigiCert Trusted Root G4 (NVIDIA's signatures; DigiCert timestamps on NVIDIA's and AMD's), DigiCert Assured ID Root CA, USERTrust RSA, and Sectigo's Public Code Signing and Public Time Stamping roots R46 (AMD's and Intel's signatures, Intel's timestamps). The two Sectigo roots aren't in the system store; they were checked to carry the same keys as their cross-certificates from USERTrust. The system store is never used.
 - Tests use recorded API responses and small local files (`tests/fixtures/`), never the network; one by-hand check runs against GitHub.
 
 ## Verification
@@ -74,6 +74,13 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 4. Automated: pruning keeps the newest and in-use versions and removes the rest (item 8); FSR 2.x files are stored as one set from one tag (item 9).
 5. Automated: no network request happens before the task runs; a failing vendor doesn't stop the others (items 10, 11). Run under sanitizers.
 6. By hand (Daniel's machine): Update All downloads only what his games need, the panel shows *Newest* versions, the Log reads clearly, the store's files match GitHub's checksums and their signatures are NVIDIA/AMD/Intel's, and no game folder changed (items 3, 10, 12).
+
+## Build notes (2026-10-06)
+- **Code:** `Authenticode` (the signature check), `LibraryStore` (store and index; the scan's saved file records were renamed `LibraryRecords`), `LibrarySources` (sources, the checks, the pass), the app's `LibraryController`, and `ssu-scan --download <dir>` to run a pass from the command line.
+- **Requests:** one per vendor per pass once the tags are known (a conditional request, which GitHub doesn't count when nothing changed), plus one listing per new tag. The first real pass made 7.
+- **One-time reads:** a file whose version isn't known yet is downloaded once to read it (item 2) and kept only if it improves on a game's copy. In the first real pass, XeSS's DirectX 11 and XeLL files were read and dropped this way; they're never downloaded again.
+- **Timestamps:** OpenSSL's own timestamp check rejects Sectigo's tokens over an optional certificate-ID attribute ("ess cert id not found"). SSU checks the token's signature, its signer's chain to a bundled root for timestamping at the time it signed, and that it covers this signature.
+- **Found on Daniel's machine:** Enshrouded's `nvngx_dlss.dll` and Darktide's `nvngx_dlssg.dll` are byte for byte NVIDIA's `dev/` builds of 310.9.1 (watermark in game). Enshrouded has a DLSS Updater backup beside it, so DLSS Updater put the file there. Same version as the release build, so S3 downloads nothing for them. **Proposal for the upgrade spec (open):** flag development builds in games and replace them with the release build of the same version.
 
 ## Answers (Daniel, round 1, 2026-10-06)
 1. **Q1:** agreed. No source dropdown in phase 1; official sources only, others later behind the same checks if a real gap appears (S11). Supersedes spec 01's *Upscaler Library Source* setting for now; recorded as D15.

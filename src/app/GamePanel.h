@@ -2,6 +2,7 @@
 
 #include "Scan.h"
 
+#include <QHash>
 #include <QWidget>
 
 class QFormLayout;
@@ -22,6 +23,11 @@ public:
     QString folder() const { return m_folder; }
     // The text of a fact row, e.g. fact(u"State:"); empty if there is none.
     QString fact(const QString &label) const;
+    // The newest stored version of each library (spec 05 S7); shown beside a
+    // library when it is newer than the game's copy. Takes effect at the next showGame().
+    void setNewest(const QHash<QString, Version> &newest) { m_newest = newest; }
+    QTreeWidget *files() const { return m_files; }
+    enum FileColumn { FileName, FileVersion, FileNewest, FileLibrary, FileOriginal };
 
 Q_SIGNALS:
     void closeRequested();
@@ -32,6 +38,7 @@ private:
     QTreeWidget *m_files;
     QLabel *m_noFiles;
     QString m_folder;
+    QHash<QString, Version> m_newest;
 };
 
 } // namespace ssu
