@@ -10,6 +10,8 @@ qt_add_library(ssucore STATIC
     LibrarySources.cpp LibrarySources.h
     LibraryStore.cpp LibraryStore.h
     LibraryRecords.cpp LibraryRecords.h
+    GameWriter.cpp GameWriter.h
+    Originals.cpp Originals.h
     Log.cpp Log.h
     OtherReaders.cpp OtherReaders.h
     PeVersion.cpp PeVersion.h

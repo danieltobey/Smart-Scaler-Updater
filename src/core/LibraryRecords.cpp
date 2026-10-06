@@ -87,4 +87,14 @@ void LibraryRecords::replaceGame(const QString &gameFolder, const QHash<QString,
     m_records.insert(records);
 }
 
+void LibraryRecords::recordWrite(const QString &file, qint64 size, qint64 modified,
+                                 const std::optional<Version> &version, bool installedBySsu)
+{
+    LibraryRecord &r = m_records[file];
+    r.size = size;
+    r.modified = modified;
+    r.version = version;
+    r.installedBySsu = installedBySsu;
+}
+
 } // namespace ssu

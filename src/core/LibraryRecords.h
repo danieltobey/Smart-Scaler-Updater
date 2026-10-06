@@ -33,6 +33,10 @@ public:
     const LibraryRecord *find(const QString &file) const;
     // Replaces every record under gameFolder with `records`.
     void replaceGame(const QString &gameFolder, const QHash<QString, LibraryRecord> &records);
+    // Records a file SSU just wrote (spec 06 V7), so the next scan doesn't
+    // take SSU's own change, even to an older version, for a game update.
+    void recordWrite(const QString &file, qint64 size, qint64 modified, const std::optional<Version> &version,
+                     bool installedBySsu);
     qsizetype size() const { return m_records.size(); }
 
 private:
