@@ -8,6 +8,7 @@ qt_add_library(ssugui STATIC
     LogTab.cpp LogTab.h
     MainWindow.cpp MainWindow.h
     ScanController.cpp ScanController.h
+    SelectorRows.h
     SettingsTab.cpp SettingsTab.h
 )
 target_include_directories(ssugui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
