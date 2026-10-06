@@ -66,4 +66,9 @@ struct Game {
     QString launchersText() const;
 };
 
+// A stable key for a game across scans, for data SSU keeps per game (spec 06
+// V12): "steam:<appid>", "heroic:<store>:<id>", "<launcher>:<id>" when the
+// launcher gives an ID, else "folder:<install folder>".
+QString gameKey(const Game &game);
+
 } // namespace ssu
