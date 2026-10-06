@@ -1,6 +1,6 @@
 # 02 Game discovery
 
-**Status:** 📝 Draft (2026-10-05, round 3). Every proposal and question is settled; waiting for Daniel's approval.
+**Status:** 🟢 Approved (2026-10-05, round 3). Ready to build.
 **Depends on:** spec 01 items 1, 8, 13 and 16; D2, D7, D8, D13.
 
 ## Summary
