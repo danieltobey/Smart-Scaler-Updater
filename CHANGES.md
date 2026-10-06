@@ -47,4 +47,5 @@ Automated tests pass; a read-only scan of Daniel's machine was rendered offscree
 ## Task controls and compact Settings (2026-10-06)
 - Settings now configures inclusion with *Include Scan for games in Update All*, with no Run now button. Games has an arrow menu beside Update All to run the scan independently. The folder list is about three rows high; the empty Games message no longer mentions an unavailable preset.
 - Daniel checked first-launch Settings, game results, saved layout/results after restart, and Log messages. Responsiveness was inconclusive because scanning was fast; game-folder timestamp verification remains pending.
-- Source and fixture test updated; build/runtime verification pending because Flatpak cannot run in the Codex sandbox and outside-sandbox execution is unavailable in this session. Queued-update distinction remains unimplemented.
+- Source and fixture test updated by Codex without building (Flatpak can't run in its sandbox). Built and tested afterwards by Claude: builds cleanly, all 9 test suites pass. By-hand look at the new controls still to do. Queued-update distinction remains unimplemented.
+- Timestamp check: no upscaler library in any Steam game folder changed since the app was first run; the files that did change are Steam's own (runtimes, Proton, game updates).

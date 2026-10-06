@@ -1,6 +1,6 @@
 # 04 Main window and settings
 
-**Status:** 🟡 Built (phase 1, 2026-10-06). W1-W12 agreed by Daniel as proposed (round 1). Automated verification 1-5 passes; by-hand verification 6 partly complete: Daniel confirmed launch, results, restart/layout persistence and Log; responsiveness and timestamp checks remain pending. Queued-update refinement approved 2026-10-06; implementation and verification 7 pending. Task-controls and compact Settings refinement implemented; build/runtime verification 8 pending.
+**Status:** 🟡 Built (phase 1, 2026-10-06). W1-W12 agreed by Daniel as proposed (round 1). Automated verification 1-5 passes; by-hand verification 6 partly complete: Daniel confirmed launch, results, restart/layout persistence and Log; responsiveness and timestamp checks remain pending. Queued-update refinement approved 2026-10-06; implementation and verification 7 pending. Task-controls and compact Settings refinement implemented (by Codex); it builds and all automated tests pass (checked by Claude, 2026-10-06), by-hand part of verification 8 pending. Timestamp check (2026-10-06): no upscaler library in any Steam game folder changed since the app was first run; the 184 files that did change are Steam's own (runtimes, Proton, game updates or play in Valheim, Big Walk, No Man's Sky, Oblivion Remastered). Responsiveness remains to judge.
 **Depends on:** spec 01 items 13-15, 17, 20-23 (window, tabs, permission, first launch); spec 02 (games, discovery settings); spec 03 L4, L5, L9 and items 8, 13 (what the table and panel show); D2, D7, D10, D11, D13.
 
 ## Summary
@@ -40,7 +40,7 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
 - Games holds Update All and an adjacent arrow menu offering *Scan for games*. The menu action runs independently of inclusion. While scanning, disable both actions. When no task is included, disable Update All with an explanation but keep the individual-task menu available. Later built tasks join the menu.
 - First launch still opens Settings. The empty Games message is *No games scanned yet. Press Update All to find games.* It does not refer to an unbuilt preset.
 - Keep native theme spacing and compact groups; reduce the extra-folders list to about three text rows with scrolling and reduce the extra gap before Compatibility mode.
-- This supersedes the *Manual* label, *Run now* placement and first-launch placeholder in W5, W6 and W10. Implementation is present; build and runtime verification are pending.
+- This supersedes the *Manual* label, *Run now* placement and first-launch placeholder in W5, W6 and W10. Built; automated tests pass; by-hand check pending.
 
 ## Required behaviour
 **Window**
