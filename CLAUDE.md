@@ -24,7 +24,7 @@ Applies to all work under `~/Documents/SSU`.
 
 | Tool | Version | Why |
 |---|---|---|
-| (none yet: the language and toolkit are chosen in the spec phase, see `docs/decisions.md`) | | |
+| (none yet: C++ / Qt 6 on the latest KDE Flatpak runtime, D10; versions pinned when the first code is written) | | |
 
 ## Layout
 

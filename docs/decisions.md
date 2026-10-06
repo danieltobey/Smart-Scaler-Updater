@@ -12,7 +12,9 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D6 | 2026-10-05 | SSU runs as a background service; the GUI configures it (supersedes D4's "on demand") | Accepted |
 | D7 | 2026-10-05 | Every automatic choice is a default the user can override | Accepted |
 | D8 | 2026-10-05 | Discover games in Steam and other launchers' usual locations | Accepted |
-| D9 | 2026-10-05 | The user chooses service or on-demand at first launch; service is the default (amends D6) | Accepted |
+| D9 | 2026-10-05 | The user chooses service or on-demand at first launch; service is the default (amends D6) | Superseded by D11 |
+| D10 | 2026-10-05 | C++ and Qt 6 Widgets on the KDE Flatpak runtime | Accepted |
+| D11 | 2026-10-05 | Service vs on demand is the "Run at startup" switch in Settings and the tray menu (replaces D9's first-launch question) | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -59,11 +61,30 @@ SSU decides automatically (source, upgrade method, which games and features), an
 Steam is the main case, but SSU also looks in the usual locations used by other launchers (Heroic, Lutris, Bottles, …), even though Daniel doesn't use them much.
 
 ## D9: Service or on demand, chosen at first launch
-**Date:** 2026-10-05. **Status:** Accepted. **Amends** D6.
+**Date:** 2026-10-05. **Status:** Superseded by D11. **Amends** D6.
 
 The first-launch confirmation also asks whether SSU runs as a background service or only on demand. Service is the default, so accepting the default takes no extra step. In on-demand mode, **Update All** and the Settings **Run now** buttons do the work.
 
 Why: Daniel wants users who don't want a background process to be able to opt out. It is consistent with D7 (overridable defaults) and costs D2 nothing as long as the question shares the first-launch screen.
+
+## D10: Language and UI toolkit
+**Date:** 2026-10-05. **Status:** Accepted. Daniel delegated the choice (spec 01, P7), judged by the stability, simplicity and speed of the end product.
+
+**C++ (latest standard the runtime's compiler supports) with Qt 6 Widgets, on the KDE Flatpak runtime.** One binary: the window and the background service are the same program, and the service runs without a window.
+
+Options considered:
+- *C++ / Qt 6 Widgets (chosen).* Native look on KDE (Daniel's desktop, Bazzite's default). Everything the spec needs is built in or in KDE Frameworks: table view with hideable columns, tray icon (StatusNotifierItem), notifications, file watching, thread pool for parallel tasks, D-Bus for the portals. The KDE runtime ships it, so the Flatpak stays small. Fast start and low memory for an always-running service. Mature and stable. Daniel can read the code.
+- *C++ / Qt Quick + Kirigami.* KDE's modern look, but its table views are weaker than Widgets' for the Games table, and the extra QML layer adds complexity for no gain here.
+- *Python + PySide6.* Simple to write, but slower to start and heavier for a process that runs all day, and errors show up at run time, not at compile time.
+- *Rust + GTK4/libadwaita.* Looks foreign on KDE, and libadwaita has no tray icon.
+- *Rust + Qt (cxx-qt), Slint, Tauri, egui.* Bindings or immature tray/table support add risk without a benefit we need.
+
+Risk: C++ memory errors. Mitigated by Qt's object ownership, avoiding manual memory management, and running the tests under sanitizers.
+
+## D11: Run at startup replaces the first-launch service question
+**Date:** 2026-10-05. **Status:** Accepted. **Supersedes** D9.
+
+First launch opens on the Settings tab (Daniel). Whether SSU runs as a service is the **Run at startup** switch, in Settings and in the tray menu. When it is off, SSU works only while it's open. It uses the desktop's background portal. If the desktop doesn't allow that, the switch opens a dialog explaining how to turn autostart on or off by hand.
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->

@@ -22,4 +22,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 
 | Spec | Status |
 |---|---|
-| [01 Product overview](01-product-overview.md) | 📝 Draft (round 5: GUI outline agreed, Q1-Q7 open, then P7) |
+| [01 Product overview](01-product-overview.md) | 📝 Draft (round 6: GUI agreed except Q8; P7 decided (D10); Required behaviour next) |
