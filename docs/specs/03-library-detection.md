@@ -1,6 +1,6 @@
 # 03 Library detection and versioning
 
-**Status:** 📝 Draft (2026-10-05, round 2). L1-L9 agreed by Daniel; L5 changed to one line per folder. Awaiting approval.
+**Status:** 🟢 Approved (2026-10-05, round 2). Ready to build.
 **Depends on:** spec 01 items 2, 9 and 22; spec 02 (games, items 12-13 hand folder recognition to this spec); D2, D5, D7, D13.
 
 ## Summary
