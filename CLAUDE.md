@@ -39,6 +39,7 @@ Applies to all work under `~/Documents/SSU`.
 | `docs/decisions.md` | Cross-cutting decisions (ADR-style log) |
 | `CHANGES.md` | Human-readable summary of what has been built, with status |
 | `README.md` | What SSU is, for someone landing on the repo |
+| `AGENTS.md` | Entry point for other coding agents (Codex): points here and adds what lives only in Claude's memory |
 | `src/core/` | `ssucore` library: game discovery, library detection, the shared scan pass and saved last scan (`Scan.h`), structured logging (`Log.h`) |
 | `src/app/` | `ssugui` library (window, tabs, models) and the `ssu` executable (spec 04) |
 | `src/cli/` | `ssu-scan`, the command-line front end (spec 04 W12); takes discovery options as arguments, never the window's settings |
