@@ -1,6 +1,6 @@
 # 05 Library sources and integrity
 
-**Status:** 📝 Draft (2026-10-06, round 2). Q1-Q4 answered by Daniel (round 1); awaiting approval of S1-S11 as a whole.
+**Status:** 🟢 Approved (2026-10-06, round 2). Q1-Q4 answered and S1-S11 approved by Daniel. Not built yet.
 **Depends on:** spec 01 item 3 and the *Library sources* line of its Decided section; spec 03 L1, L3, R5 (catalogue, version reader, deferred catalogue check); spec 04 W1, W5, W10 (tasks, Update All, Settings); D2, D5, D7, D13.
 
 ## Summary
@@ -82,4 +82,4 @@ Out (and why): putting files into games, choosing which games to upgrade, FSR 3.
 4. **Q4:** agreed. Streamline is not fetched here; the upgrade spec decides whether to upgrade it (S8).
 
 ## Open questions
-None. Approval of S1-S11 is pending.
+None. S1-S11 approved by Daniel (2026-10-06).
