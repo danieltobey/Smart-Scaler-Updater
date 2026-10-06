@@ -15,6 +15,7 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D9 | 2026-10-05 | The user chooses service or on-demand at first launch; service is the default (amends D6) | Superseded by D11 |
 | D10 | 2026-10-05 | C++ and Qt 6 Widgets on the KDE Flatpak runtime | Accepted |
 | D11 | 2026-10-05 | Service vs on demand is the "Run at startup" switch in Settings and the tray menu (replaces D9's first-launch question) | Accepted |
+| D12 | 2026-10-05 | Run at startup is on by default | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -85,6 +86,13 @@ Risk: C++ memory errors. Mitigated by Qt's object ownership, avoiding manual mem
 **Date:** 2026-10-05. **Status:** Accepted. **Supersedes** D9.
 
 First launch opens on the Settings tab (Daniel). Whether SSU runs as a service is the **Run at startup** switch, in Settings and in the tray menu. When it is off, SSU works only while it's open. It uses the desktop's background portal. If the desktop doesn't allow that, the switch opens a dialog explaining how to turn autostart on or off by hand.
+
+## D12: Run at startup defaults to on
+**Date:** 2026-10-05. **Status:** Accepted. **Completes** D11.
+
+Run at startup is on by default (Daniel, on recommendation).
+
+Why: D2 and D6. With it off, the default schedules only run while the window is open, so most users would never get automatic upkeep, and a game update could silently undo an upgrade. Turning it off is one click in Settings or the tray menu (D7). Cost: the first launch may show the desktop's background-permission prompt once (whether KDE prompts is to verify).
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->

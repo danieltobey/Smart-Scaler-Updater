@@ -1,7 +1,7 @@
 # 01 Product overview
 
-**Status:** 📝 Draft (2026-10-05, round 7). GUI agreed; language and toolkit decided (D10). Next: Run at startup default, then numbered Required behaviour. **Not buildable yet.**
-**Depends on:** D2 (guiding principle), D3 (platforms), D5 (scope), D6 (service), D7 (overridable defaults), D8 (game discovery).
+**Status:** 📝 Draft (2026-10-05, round 8). Required behaviour drafted; Run at startup default on (D12). Next: Daniel reviews Required behaviour, Q9, Q10. **Not buildable yet.**
+**Depends on:** D2 (guiding principle), D3 (platforms), D5 (scope), D6 (service), D7 (overridable defaults), D8 (game discovery), D10 (toolkit), D11/D12 (Run at startup).
 
 ## Summary
 SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date automatically. It runs in the background and upgrades each game when a newer version is released or the game updates.
@@ -24,7 +24,7 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
   - **Games tab:** only the games table, always shown. The user can hide columns they don't care about (e.g. XeSS). Clicking a game opens that game's panel. Below the table, **Update All** runs every update task (see Settings) as parallel as possible: check for SSU updates, refresh the anti-cheat list, fetch newer upscaler libraries, scan for new games, upgrade every game that needs it. By default it runs only the tasks enabled for automatic updates in Settings.
   - **Game panel:** the game's information (each library: original → current version and date, upgrade method, anti-cheat reason if skipped) and its settings: method, version (latest or pinned), upgrade on/off, **Undo this game**, open the game folder. **DLSS preset** selection if possible (**to verify**: done through DXVK-NVAPI driver-setting overrides in launch options, so it shares the `localconfig.vdf` question).
   - **Log tab:** filterable by message type (info, notification, warning, error, …) and by source (each game, "all games", and each app feature that writes messages). **Important** messages carry a separate flag and appear in a dedicated area at the top: things that need the user's attention, such as an update in progress or an error. They can hold buttons or links elsewhere in the app (e.g. click a game's error to open its panel). When there are errors or warnings, the Log tab shows a mark.
-  - **Settings tab:** not restricted in length. Every task that updates something is listed separately, each with its own frequency and a **Run now** button: download newer upscaler libraries, upgrade games, check for SSU updates (installed through the Flatpak update portal if possible, **to verify**, otherwise the user is told), download the anti-cheat list, scan for games, and any later task of the same kind. Frequencies: *When something changes* (game scan and game upgrades only, using the file watcher), *Daily*, *Weekly*, *Never*. Defaults: scan and upgrades on change; libraries, anti-cheat list and SSU updates daily. **Run at startup** (D11). **Upscaler Library Source** has one choice per manufacturer (NVIDIA, AMD, Intel), default official. **Anti-cheat** is one three-way choice: *Skip all games with anti-cheat* (default) / *Skip only games on SSU's incompatibility list* / *Don't skip*; the per-game override stays. GPU-aware and notification switches. **Undo everything**.
+  - **Settings tab:** not restricted in length. Every task that updates something is listed separately, each with its own frequency and a **Run now** button: download newer upscaler libraries, upgrade games, check for SSU updates (installed through the Flatpak update portal if possible, **to verify**, otherwise the user is told), download the anti-cheat list, scan for games, and any later task of the same kind. Frequencies: *When something changes* (game scan and game upgrades only, using the file watcher), *Daily*, *Weekly*, *Never*. Defaults: scan and upgrades on change; libraries, anti-cheat list and SSU updates daily. **Run at startup** (D11, default on, D12). **Upscaler Library Source** has one choice per manufacturer (NVIDIA, AMD, Intel), default official. **Anti-cheat** is one three-way choice: *Skip all games with anti-cheat* (default) / *Skip only games on SSU's incompatibility list* / *Don't skip*; the per-game override stays. GPU-aware and notification switches. **Undo everything**.
   - **First launch:** opens straight on the Settings tab, with no banner or wizard. The user configures and runs the updates they want from there (from Daniel, Q8: going straight to Settings is the streamlined path, because users who want to start quickly don't have to click through anything first).
   - **System tray icon:** shows a mark when something needs attention; a click opens the window. Right-click menu: Update All, Pause automatic updates, Run at startup (D11), Open log, Quit. If SSU runs only on demand, the icon is shown only while SSU is open.
 - **Backup:** SSU backs up every file before changing it, so **Undo** can always restore the game's original state.
@@ -43,16 +43,75 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
 - **Language and toolkit (was P7):** C++ and Qt 6 Widgets on the KDE Flatpak runtime (D10).
 
 ## Required behaviour
-To be written next (P7 doesn't affect it). Themes: discover games · detect upscaler libraries and versions · get newer versions · upgrade methods A/B/C · back up / upgrade / undo · the service's triggers and safety (never during updates or play) · GPU and anti-cheat rules · notifications · GUI status, log and settings.
+Draft (round 8), written from the Decided section above. Items marked **(inferred)** fill a gap the Decided section doesn't state and need Daniel's check. Each follow-on spec refines its own items.
+
+**Games and libraries**
+1. **Game discovery.** SSU must find installed games in every Steam library folder and in the usual locations of other launchers (Heroic, Lutris, Bottles, …) (D8). New and removed games are picked up by the *Scan for games* task.
+2. **Library detection.** For each game, SSU must find every DLSS, FSR and XeSS library (super resolution, frame generation, ray reconstruction, …) and read its version, without changing anything (D5).
+3. **Library sources.** SSU must download newer libraries from the source chosen for each manufacturer (default: the vendor's official releases), and must check each download is intact and authentic before using it **(inferred)**.
+
+**Upgrading**
+4. **Method choice.** For each game SSU must pick the upgrade method: B (C for DLSS on NVIDIA) if the game already runs on GE-Proton or Proton-CachyOS, A otherwise. SSU must never change a game's Proton version.
+5. **Launch options safety.** Methods B and C (and DLSS presets) must not lose the user's existing launch options, and must be written only when Steam won't overwrite them (to verify: Steam closed or not).
+6. **GPU-aware.** When the setting is on (default), SSU must only upgrade libraries a GPU in the machine can use.
+7. **Anti-cheat.** SSU must detect anti-cheat with the updatable list and the read-only folder check, skip games as the Anti-cheat setting says, and show a one-line reason in the game's panel. Detection must never run or change anything.
+8. **Never during updates or play.** SSU must not change a game while it is running or while its launcher is installing or updating it.
+9. **Re-apply.** When a game update puts back an older library, SSU must re-apply the version it had before. This is silent (log only).
+10. **Overrides.** Every automatic choice (method, version or pin, upgrade on/off, anti-cheat skip, preset) must be overridable per game, and the global ones in Settings (D7). An override is never a required step.
+
+**Backup and undo**
+11. **Backup first.** Before changing any file or launch option, SSU must back up the original. If the backup fails, the change must not happen.
+12. **Undo.** *Undo this game* must restore the game's original files and launch options exactly. *Undo everything* does it for every game.
+
+**Running**
+13. **Run at startup** is **on by default** (D12). When it is on, SSU starts at login with no window and stays idle until a task is due. When it is off, SSU works only while its window is open.
+14. **Closing the window** keeps SSU running in the tray when Run at startup is on, and quits SSU when it is off **(inferred)**.
+15. **Tasks.** Each task (download libraries, upgrade games, check for SSU updates, download the anti-cheat list, scan for games) must run at its own frequency from Settings. *When something changes* must use file watching (Steam's `appmanifest_*.acf` and other launchers' equivalents), not polling.
+16. **Update All** must run every task enabled for automatic updates, in parallel where possible. **Run now** runs a single task.
+17. **Pause automatic updates** (tray menu) must stop every scheduled and on-change task until it is resumed. Update All and Run now still work **(inferred)**.
+
+**Telling the user**
+18. **Notifications.** After a pass, one notification lists every game changed, with one line per upscaler, games grouped by old version as in the Decided section. Errors go in a separate notification that opens the Log tab, filtered to errors. Re-applies don't notify. Each can be switched off in Settings.
+19. **Log.** Every action, skip and error must be logged with its type, its source and an Important flag. The Log tab shows a mark while there are unread warnings or errors.
+20. **Tray icon** with the attention mark and the right-click menu from the Decided section.
+
+**Window**
+21. **Games tab** (default tab), **Game panel**, **Log tab** and **Settings tab** as described in the Decided section.
+22. **First launch** opens on the Settings tab, with no banner or wizard.
+
+**Distribution**
+23. SSU must ship as a Flatpak (KDE runtime, D10) and run on Bazzite. Other platforms only where nearly free (D3).
+
+## Settings
+Defaults in one place (the Settings tab section above describes them).
+
+| Setting | Values | Default |
+|---|---|---|
+| Run at startup | on / off | **on** (D12) |
+| Scan for games | When something changes / Daily / Weekly / Never | When something changes |
+| Upgrade games | When something changes / Daily / Weekly / Never | When something changes |
+| Download newer libraries | Daily / Weekly / Never | Daily |
+| Download anti-cheat list | Daily / Weekly / Never | Daily |
+| Check for SSU updates | Daily / Weekly / Never | Daily |
+| Upscaler Library Source (NVIDIA, AMD, Intel) | official / other suggested sources | official |
+| Anti-cheat | Skip all with anti-cheat / Skip only incompatibility list / Don't skip | Skip all with anti-cheat |
+| GPU-aware | on / off | on |
+| Notifications (updates, errors) | on / off each | on |
+| Per game: method, version, upgrade, anti-cheat override, DLSS preset | | automatic |
+
+## Verification
+This overview isn't verified on its own. Each follow-on spec verifies the items it covers. Spec 01 becomes ✅ when every item above is covered by a verified follow-on spec.
 
 ## Likely follow-on specs
 Game discovery · Library detection and versioning · Library sources and integrity · Upgrade methods · Backup and undo · Background service · Main window and settings · Packaging (Flatpak).
 
 ## Open questions
-- **Run at startup default:** on or off? (Q8 banner proposal rejected; its "default on" part is still to settle.)
+- **Q9, first launch:** Do automatic tasks start right away with the defaults (games may be upgraded within a minute of first launch), or only after the user presses Update All or Run now once? Recommendation (D2): start right away. Anti-cheat games are skipped by default, every change can be undone, and a user who installs SSU wants the result.
+- **Q10, Pause:** Does a pause last until it's resumed (also across restarts), or until the next login?
+- Check the **(inferred)** items in Required behaviour: 3, 14, 17.
 
 Other:
-1. Settle the Run at startup default, then write the numbered Required behaviour.
+1. Approve Required behaviour (round 8), then merge spec 01 into `main` as 🟢 Approved.
 2. Verify: notification markup through the Flatpak portal on KDE; Valve Proton and `PROTON_*_UPGRADE`; Steam overwriting `localconfig.vdf`; AreWeAntiCheatYet data format and licence; DLSS preset overrides through DXVK-NVAPI and which presets each DLSS version offers; Flatpak self-update portal; whether KDE's background portal lets an app turn autostart on and off itself (if not, Run at startup shows a dialog explaining how).
 
 ## Facts from Daniel's machine (2026-10-05)
