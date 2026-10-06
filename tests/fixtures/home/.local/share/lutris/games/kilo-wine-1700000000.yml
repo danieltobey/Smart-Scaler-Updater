@@ -1,0 +1,7 @@
+game:
+  exe: '@HOME@/Games/Kilo/kilo.exe'
+  prefix: '@HOME@/Games/Kilo/prefix'
+system: {}
+wine:
+  version: lutris-GE-Proton8-26-x86_64
+  dxvk: true

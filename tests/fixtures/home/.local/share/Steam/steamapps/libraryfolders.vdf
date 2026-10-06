@@ -1,0 +1,20 @@
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"@HOME@/.local/share/Steam"
+		"label"		""
+		"apps"
+		{
+			"10"		"1000"
+		}
+	}
+	"1"
+	{
+		"path"		"@HOME@/SecondDrive/SteamLibrary"
+	}
+	"2"
+	{
+		"path"		"@HOME@/UnpluggedDrive/SteamLibrary"
+	}
+}

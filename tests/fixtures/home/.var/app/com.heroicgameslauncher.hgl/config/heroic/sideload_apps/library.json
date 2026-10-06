@@ -1,0 +1,20 @@
+{
+  "games": [
+    {
+      "runner": "sideload",
+      "app_name": "pk48RzmfkjEgarVjZPbpdQ",
+      "title": "Hotel Sideloaded",
+      "install": { "executable": "@HOME@/Games/Hotel/hotel.exe", "platform": "Windows", "is_dlc": false },
+      "folder_name": "@HOME@/Games/Hotel",
+      "is_installed": true
+    },
+    {
+      "runner": "sideload",
+      "app_name": "removedOne",
+      "title": "Not Installed",
+      "install": { "executable": "@HOME@/Games/Gone/gone.exe", "platform": "Windows" },
+      "folder_name": "@HOME@/Games/Gone",
+      "is_installed": false
+    }
+  ]
+}

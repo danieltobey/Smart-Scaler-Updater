@@ -1,6 +1,6 @@
 # 03 Library detection and versioning
 
-**Status:** 🟢 Approved (2026-10-05, round 2). Ready to build.
+**Status:** 🟢 Approved (2026-10-05, round 2). Phase 1 built 2026-10-05; refinements R1-R7 below pending Daniel's OK.
 **Depends on:** spec 01 items 2, 9 and 22; spec 02 (games, items 12-13 hand folder recognition to this spec); D2, D5, D7, D13.
 
 ## Summary
@@ -36,6 +36,19 @@ Out (and why): downloading libraries and knowing the newest version (library sou
   - The game's name is the folder's name.
 - **L9. What the Games table shows** (spec 02 hand-off). The table lists only games with at least one catalogue library; a *Show all games* switch above the table lists the rest too (empty library columns). Library columns, each hideable: **DLSS**, **DLSS FG**, **DLSS RR**, **FSR**, **FSR FG**, **XeSS**, **XeSS FG**, each the version found (L4, L5), with the original version in its tooltip when it differs. Streamline, XeLL and shown-only items appear only in the panel. Recommended because one column per brand would hide that frame generation is often on an older version than super resolution.
 
+## Refinements found while building (2026-10-05, build phase 1)
+Each needs Daniel's OK.
+
+- **R1. No memory-mapping.** The version reader reads only the parts of the file it needs, with plain reads. If a game update cuts a DLL short during a scan, SSU shows *unknown version* instead of crashing.
+- **R2. DLSS Updater backs up every library it touches,** not only DLSS. The survey found `.dlsss` files for `sl.*`, `libxess*`, `libxell` and `amd_fidelityfx_*` too. L6 applies to every catalogue name: `<name>.dlsss` beside `<name>.dll`.
+- **R3. The catalogue has 31 names:** DLSS (4), Streamline (10), FSR 3.1/4 (5), FSR 3.0 `ffx_*` (6: `ffx_fsr3_x64`, `ffx_fsr3upscaler_x64`, `ffx_frameinterpolation_x64`, `ffx_opticalflow_x64`, `ffx_backend_dx12_x64`, `ffx_backend_vk_x64`), XeSS and XeLL (4), and the Unity FSR plugin (2: `com.thenakeddev.fsr.runtime` and `.hdrp`). `nvngx.dll` (NVIDIA's NGX core, seen in 2 games) is left out on purpose: it isn't an upscaler.
+- **R4. Several files, one column.** When several files in one folder belong to the same column (`libxess` and `libxess_dx11`), the column shows the highest known version.
+- **R5. Catalogue integrity check deferred.** Checking a downloaded catalogue (item 3) is for the library sources spec (spec 04). Phase 1 only falls back to the built-in copy when a downloaded one can't be read.
+- **R6. Changed by game update, in part.** Phase 1 flags a version that went down, or a file SSU installed being replaced (the upgrade spec will mark files SSU installed). A launcher saying the game was updated (Steam's `buildid` changing) isn't built yet.
+- **R7. Real-DLL test versions.** The expected versions come from each DLL's own `FileVersion` string. The FSR 4 test copy (Assassin's Creed Black Flag Resynced) is 4.0.3.604, not the 4.1.1.2740 seen in another game in the survey.
+
+**By-hand check, 2026-10-05 (Daniel's machine, read-only):** 18 games hold a catalogue library, not the survey's 27. Every `common` folder holding an exact catalogue name is listed, and compatibility mode finds no extra ones, so the survey's 27 came from its looser name search. The versions match the survey. DLSS Updater originals show for 15 games, and Darktide shows its two folder lines. Walking all game folders took about 130 ms with a warm disk cache. File times were unchanged afterwards. Not yet checked: a cold-disk scan, and the Games table itself (main window spec).
+
 ## Required behaviour
 Draft, follows L1-L9.
 
@@ -48,7 +61,7 @@ Draft, follows L1-L9.
 7. **Comparison.** Versions compare by their four numbers in order.
 8. **Display.** Versions are shown short, as in L4. The panel lists every file with its path, feature, full version and family label.
 9. **One line per folder.** A game with libraries in more than one folder must show one line per folder under the game, each with its own versions; actions on the game apply to every folder (L5).
-10. **Other tools' backups.** A DLSS Updater backup (`<name>.dlsss`) beside a library gives that library's original version (L6). Backups are never counted as libraries and never changed. A backup with no library beside it is logged (info).
+10. **Other tools' backups.** A DLSS Updater backup (`<name>.dlsss`) beside any catalogue library gives that library's original version (L6, R2). Backups are never counted as libraries and never changed. A backup with no library beside it is logged (info).
 11. **Change tracking.** SSU must save each library's path, size, modification time and version, re-read a version only when size or time changed, and mark a game whose library went to a lower version or changed while SSU's upgrade was in place as *changed by game update* (L7).
 12. **Folder search recognition.** A searched folder is a game when it holds a catalogue library, with the game folder chosen as in L8.
 13. **Games table filter and columns.** Only games with a catalogue library are listed unless *Show all games* is on; library columns as in L9, each hideable.
@@ -65,6 +78,11 @@ Draft, follows L1-L9.
 - Catalogue format: JSON, `{ "name": "nvngx_dlssg.dll", "brand": "DLSS", "feature": "frame generation", "role": "upgradable", "family": [{"from": "310.0.0.0", "label": "DLSS 4"}] }`. Signed or checksummed like the anti-cheat list (library sources spec decides how).
 - The walk uses `QDirIterator` over names only; files are opened only for catalogue matches and `.dlsss` backups. Runs in the scan's thread pool, one game per task.
 - Saved data per library: game, relative path, catalogue name, size, modification time, version, original version (from SSU's backup, another tool's backup, or the first time SSU saw it).
+
+## Build status
+**Phase 1, built 2026-10-05:** catalogue, version reader, library search, backups, change tracking and the column/folder-line data, shown by `ssu-scan`. Automated tests for verification 1-8.
+
+Not built yet: the Games table, game panel, *Show all games* switch and column hiding (main window spec).
 
 ## Verification
 1. Automated: the catalogue matches exact names in any case and ignores look-alikes (`mfsrcsnk.dll`, `nvngx_dlss.dll.bak`) (items 2, 3).

@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"60"
+	"Universe"		"1"
+	"name"		"Foxtrot Far Away"
+	"StateFlags"		"4"
+	"installdir"		"Foxtrot Far Away"
+	"InstalledDepots"
+	{
+		"601"
+		{
+			"manifest"		"5566849738478017518"
+		}
+	}
+}

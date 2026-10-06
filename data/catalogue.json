@@ -1,0 +1,343 @@
+{
+  "format": 1,
+  "version": "2026-10-05",
+  "libraries": [
+    {
+      "name": "nvngx_dlss.dll",
+      "brand": "DLSS",
+      "feature": "super resolution",
+      "role": "upgradable",
+      "column": "DLSS",
+      "family": [
+        {
+          "from": "2.0.0.0",
+          "label": "DLSS 2"
+        },
+        {
+          "from": "3.0.0.0",
+          "label": "DLSS 3"
+        },
+        {
+          "from": "310.0.0.0",
+          "label": "DLSS 4"
+        }
+      ]
+    },
+    {
+      "name": "nvngx_dlssg.dll",
+      "brand": "DLSS",
+      "feature": "frame generation",
+      "role": "upgradable",
+      "column": "DLSS FG",
+      "family": [
+        {
+          "from": "1.0.0.0",
+          "label": "DLSS 3"
+        },
+        {
+          "from": "310.0.0.0",
+          "label": "DLSS 4"
+        }
+      ]
+    },
+    {
+      "name": "nvngx_dlssd.dll",
+      "brand": "DLSS",
+      "feature": "ray reconstruction",
+      "role": "upgradable",
+      "column": "DLSS RR",
+      "family": [
+        {
+          "from": "3.0.0.0",
+          "label": "DLSS 3.5"
+        },
+        {
+          "from": "310.0.0.0",
+          "label": "DLSS 4"
+        }
+      ]
+    },
+    {
+      "name": "nvngx_deepdvc.dll",
+      "brand": "DLSS",
+      "feature": "RTX Dynamic Vibrance",
+      "role": "shown"
+    },
+    {
+      "name": "sl.interposer.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.common.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.dlss.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.dlss_g.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.dlss_d.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.reflex.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.pcl.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.nis.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.deepdvc.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "sl.nrd.dll",
+      "brand": "Streamline",
+      "feature": "Streamline",
+      "role": "streamline"
+    },
+    {
+      "name": "amd_fidelityfx_upscaler_dx12.dll",
+      "brand": "FSR",
+      "feature": "super resolution",
+      "role": "upgradable",
+      "column": "FSR",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "3.1.0.0",
+          "label": "FSR 3.1"
+        },
+        {
+          "from": "4.0.0.0",
+          "label": "FSR 4"
+        }
+      ]
+    },
+    {
+      "name": "amd_fidelityfx_framegeneration_dx12.dll",
+      "brand": "FSR",
+      "feature": "frame generation",
+      "role": "upgradable",
+      "column": "FSR FG",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "3.1.0.0",
+          "label": "FSR 3.1"
+        },
+        {
+          "from": "4.0.0.0",
+          "label": "FSR 4"
+        }
+      ]
+    },
+    {
+      "name": "amd_fidelityfx_loader_dx12.dll",
+      "brand": "FSR",
+      "feature": "loader",
+      "role": "upgradable",
+      "fourthIsBuild": true
+    },
+    {
+      "name": "amd_fidelityfx_dx12.dll",
+      "brand": "FSR",
+      "feature": "super resolution and frame generation",
+      "role": "upgradable",
+      "column": "FSR",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "1.0.0.0",
+          "label": "FSR 3.1"
+        }
+      ]
+    },
+    {
+      "name": "amd_fidelityfx_vk.dll",
+      "brand": "FSR",
+      "feature": "super resolution and frame generation",
+      "role": "upgradable",
+      "column": "FSR",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "1.0.0.0",
+          "label": "FSR 3.1"
+        }
+      ]
+    },
+    {
+      "name": "ffx_fsr3_x64.dll",
+      "brand": "FSR",
+      "feature": "FSR 3.0 (fixed into the game)",
+      "role": "shown",
+      "family": [
+        {
+          "from": "0.0.0.0",
+          "label": "FSR 3.0"
+        }
+      ]
+    },
+    {
+      "name": "ffx_fsr3upscaler_x64.dll",
+      "brand": "FSR",
+      "feature": "FSR 3.0 (fixed into the game)",
+      "role": "shown",
+      "family": [
+        {
+          "from": "0.0.0.0",
+          "label": "FSR 3.0"
+        }
+      ]
+    },
+    {
+      "name": "ffx_frameinterpolation_x64.dll",
+      "brand": "FSR",
+      "feature": "FSR 3.0 (fixed into the game)",
+      "role": "shown",
+      "family": [
+        {
+          "from": "0.0.0.0",
+          "label": "FSR 3.0"
+        }
+      ]
+    },
+    {
+      "name": "ffx_opticalflow_x64.dll",
+      "brand": "FSR",
+      "feature": "FSR 3.0 (fixed into the game)",
+      "role": "shown",
+      "family": [
+        {
+          "from": "0.0.0.0",
+          "label": "FSR 3.0"
+        }
+      ]
+    },
+    {
+      "name": "ffx_backend_dx12_x64.dll",
+      "brand": "FSR",
+      "feature": "FSR 3.0 (fixed into the game)",
+      "role": "shown",
+      "family": [
+        {
+          "from": "0.0.0.0",
+          "label": "FSR 3.0"
+        }
+      ]
+    },
+    {
+      "name": "ffx_backend_vk_x64.dll",
+      "brand": "FSR",
+      "feature": "FSR 3.0 (fixed into the game)",
+      "role": "shown",
+      "family": [
+        {
+          "from": "0.0.0.0",
+          "label": "FSR 3.0"
+        }
+      ]
+    },
+    {
+      "name": "libxess.dll",
+      "brand": "XeSS",
+      "feature": "super resolution",
+      "role": "upgradable",
+      "column": "XeSS",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "1.0.0.0",
+          "label": "XeSS 1"
+        },
+        {
+          "from": "2.0.0.0",
+          "label": "XeSS 2"
+        }
+      ]
+    },
+    {
+      "name": "libxess_dx11.dll",
+      "brand": "XeSS",
+      "feature": "super resolution (DirectX 11)",
+      "role": "upgradable",
+      "column": "XeSS",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "1.0.0.0",
+          "label": "XeSS 1"
+        },
+        {
+          "from": "2.0.0.0",
+          "label": "XeSS 2"
+        }
+      ]
+    },
+    {
+      "name": "libxess_fg.dll",
+      "brand": "XeSS",
+      "feature": "frame generation",
+      "role": "upgradable",
+      "column": "XeSS FG",
+      "fourthIsBuild": true,
+      "family": [
+        {
+          "from": "1.0.0.0",
+          "label": "XeSS 1"
+        },
+        {
+          "from": "2.0.0.0",
+          "label": "XeSS 2"
+        }
+      ]
+    },
+    {
+      "name": "libxell.dll",
+      "brand": "XeSS",
+      "feature": "low latency (XeLL)",
+      "role": "upgradable",
+      "fourthIsBuild": true
+    },
+    {
+      "name": "com.thenakeddev.fsr.runtime.dll",
+      "brand": "FSR",
+      "feature": "Unity FSR plugin",
+      "role": "shown"
+    },
+    {
+      "name": "com.thenakeddev.fsr.runtime.hdrp.dll",
+      "brand": "FSR",
+      "feature": "Unity FSR plugin (HDRP)",
+      "role": "shown"
+    }
+  ]
+}

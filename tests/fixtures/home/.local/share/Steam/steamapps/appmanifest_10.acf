@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"10"
+	"Universe"		"1"
+	"name"		"Alpha Strike"
+	"StateFlags"		"4"
+	"installdir"		"Alpha Strike"
+	"InstalledDepots"
+	{
+		"101"
+		{
+			"manifest"		"5566849738478017518"
+		}
+	}
+}

@@ -1,0 +1,18 @@
+Arch: win64
+Custom_Path: false
+DLLOverrides: {}
+Environment: Gaming
+External_Programs:
+  0b9d6a4e-1c2f-4a7e-9c55-7a1d2f0e3b11:
+    arguments: ''
+    executable: lima.exe
+    folder: '@HOME@/Games/Lima'
+    id: 0b9d6a4e-1c2f-4a7e-9c55-7a1d2f0e3b11
+    name: Lima Bottled
+    path: '@HOME@/Games/Lima/lima.exe'
+Installed_Dependencies:
+- vcredist2019
+- d3dx9
+Name: Gaming
+Runner: soda-9.0-1
+Versioning: false

@@ -1,0 +1,15 @@
+Arch: win64
+DLLOverrides: {}
+External_Programs:
+  abc-123:
+    executable: game.exe
+    name: 'It''s a game'
+    path: "/games/x/game.exe"
+Installed_Dependencies:
+- vcredist2019
+- d3dx9
+Items:
+  - name: first
+    value: 1
+  - name: second
+Runner: soda-9.0-1  # comment

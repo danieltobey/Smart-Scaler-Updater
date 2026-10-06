@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"20"
+	"Universe"		"1"
+	"name"		"Bravo Racing"
+	"StateFlags"		"6"
+	"installdir"		"Bravo Racing"
+	"InstalledDepots"
+	{
+		"201"
+		{
+			"manifest"		"5566849738478017518"
+		}
+	}
+}

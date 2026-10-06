@@ -18,13 +18,18 @@ Applies to all work under `~/Documents/SSU`.
 4. **Branches.** `main` holds approved specs and working code. Each spec (or spec phase) gets a `feature/<topic>` branch. Spec, code and status updates go there. Merge into `main` with `--no-ff` once it's verified or Daniel accepts it. Small fixes and status updates may go straight on `main`. Delete merged feature branches.
 5. **Latest tools.** Use the latest stable release of every tool and library, unless something is pinned. Record pins and the reason in the table below.
 6. **Never touch a real game install without a backup.** Until the backup/restore spec is built and verified, test only against copies or test fixtures, never Daniel's installed games.
-7. **Context health.** Tell Daniel when `/clear` or `/compact` would help. Before suggesting either, close out the session: commit, update spec statuses, `CHANGES.md` and memory, and note next steps.
+7. **Background and parallel work** (from Daniel). Run network tasks (downloads, installs, fetches) and slow tasks (compiling, long test runs, big scans) as background tasks, never in the foreground. Run independent tasks in parallel, e.g. two builds or a build and a file survey, instead of one after another.
+8. **Context health.** Tell Daniel when `/clear` or `/compact` would help. Before suggesting either, close out the session: commit, update spec statuses, `CHANGES.md` and memory, and note next steps.
 
 ## Toolchain pins
 
 | Tool | Version | Why |
 |---|---|---|
-| (none yet: C++ / Qt 6 on the latest KDE Flatpak runtime, D10; versions pinned when the first code is written) | | |
+| KDE runtime and SDK | `org.kde.Sdk//6.11` | Latest KDE Flatpak runtime (D10). Builds and tests run inside it, so the compiler and Qt match what the Flatpak ships |
+| Qt | 6.11.2 | Ships with the KDE 6.11 runtime |
+| GCC | 15.2 | The SDK's compiler |
+| C++ standard | C++23 | Latest standard GCC 15 fully supports |
+| CMake, Ninja | 4.4.2, 1.13.2 | From the SDK |
 
 ## Layout
 
@@ -34,7 +39,13 @@ Applies to all work under `~/Documents/SSU`.
 | `docs/decisions.md` | Cross-cutting decisions (ADR-style log) |
 | `CHANGES.md` | Human-readable summary of what has been built, with status |
 | `README.md` | What SSU is, for someone landing on the repo |
+| `src/core/` | `ssucore` library: game discovery and library detection |
+| `src/cli/` | `ssu-scan`, a command-line stand-in for the Games table until the main window spec is built |
+| `tests/` | QtTest tests. Fixtures in `tests/fixtures/`; real DLLs copied by `tests/fetch-real-dlls.sh` into a git-ignored folder |
+| `data/catalogue.json` | The built-in catalogue of known upscaler libraries (spec 03 L1) |
+| `build.sh` | `./build.sh debug` or `./build.sh asan` builds and runs the tests inside the SDK (`flatpak run`) |
 
 ## Pitfalls learned
 
-(none yet)
+- moc can't parse raw string literals (`R"(...)"`) in a file with `Q_OBJECT`: it silently generates nothing and the link fails with "undefined reference to vtable". Put sample data in `tests/fixtures/samples/` or use escaped strings.
+- `QT_NO_CAST_FROM_ASCII` is on: write string literals as `u"..."_s` (or `"..."_L1` for JSON keys).

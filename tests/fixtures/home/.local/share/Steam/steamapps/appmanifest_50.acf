@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"50"
+	"Universe"		"1"
+	"name"		"Echo Uninstalled"
+	"StateFlags"		"4"
+	"installdir"		"Echo Uninstalled"
+	"InstalledDepots"
+	{
+		"501"
+		{
+			"manifest"		"5566849738478017518"
+		}
+	}
+}
