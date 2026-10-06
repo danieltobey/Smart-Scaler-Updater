@@ -118,6 +118,7 @@ Other:
 ## Facts from Daniel's machine (2026-10-05)
 - GPU: NVIDIA RTX 4080 SUPER (plus the AMD Raphael integrated GPU in the CPU). Desktop: KDE.
 - Custom Proton builds installed: GE-Proton10-34, GE-Proton11-3, GE-Proton11-7, Proton-CachyOS Latest, plus SteamTinkerLaunch.
+- Heroic (Flatpak) keeps a copy of the AreWeAntiCheatYet data at `~/.var/app/com.heroicgameslauncher.hgl/config/heroic/areweanticheatyet.json`: a JSON list of 1167 entries with `name`, `status`, `anticheats`, `native`, `notes`. The sample entry seen has no store ID field, so matching may need names or another source (for the anti-cheat spec; found 2026-10-05, session 5).
 - Bazzite's `/usr/bin/dlss-swapper` and `dlss-swapper-dll` are launch-option wrappers (`dlss-swapper %command%`) that set the variables listed in P1 C.
 
 ## References
