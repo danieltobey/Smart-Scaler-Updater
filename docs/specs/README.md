@@ -23,3 +23,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 | Spec | Status |
 |---|---|
 | [01 Product overview](01-product-overview.md) | 🟢 Approved (round 10; built through follow-on specs) |
+| [02 Game discovery](02-game-discovery.md) | 🟢 Approved (round 3) |
