@@ -14,8 +14,11 @@
 #include "MainWindow.h"
 #include "ScanController.h"
 #include "TestSupport.h"
+#include "VersionSelector.h"
 
 #include <QAction>
+#include <QComboBox>
+#include <QLineEdit>
 #include <QHeaderView>
 #include <QStandardItemModel>
 #include <QLabel>
@@ -291,6 +294,41 @@ private Q_SLOTS:
         }
         QVERIFY(!w.choices()->hasQueued());
         QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
+        w.choices()->choices().setChoice(key, u"DLSS"_s, VersionChoice::latest());
+    }
+
+    // Spec 06 V3, V4: a pick and a note made in the game panel reach the game's choices.
+    void pickFromPanel()
+    {
+        LogModel log(m_dir.filePath(u"data/log6.jsonl"_s));
+        MainWindow w(m_paths, &log, offline());
+        const ScannedGame game = *w.gamesModel()->game(w.gamesModel()->index(0, 0));
+        const QString key = gameKey(game.game);
+        w.gamesTab()->openGame(game.game.folder);
+        VersionSelector *dlss = w.gamesTab()->panel()->selector(u"DLSS"_s);
+        QVERIFY(dlss);
+        const QList<SelectorEntry> entries = dlss->row().entries;
+        QCOMPARE(entries.first().kind, SelectorEntry::Latest);
+        const auto original = std::ranges::find_if(entries, [](const SelectorEntry &e) {
+            return e.choice() == VersionChoice::original();
+        });
+        QVERIFY(original != entries.end());
+
+        QSignalSpy applied(w.choices(), &ChoiceController::finished);
+        const int index = int(original - entries.begin());
+        dlss->combo()->setCurrentIndex(index);
+        Q_EMIT dlss->combo()->activated(index); // as a user's pick
+        QCOMPARE(w.choices()->choices().choice(key, u"DLSS"_s), VersionChoice::original());
+        QVERIFY(applied.size() == 1 || applied.wait(10000));
+
+        dlss = w.gamesTab()->panel()->selector(u"DLSS"_s); // the panel may have rebuilt it
+        QVERIFY(dlss);
+        QCOMPARE(dlss->combo()->currentIndex(), index);
+        if (original->version) {
+            QTest::keyClicks(dlss->note(), u"crisp"_s);
+            QCOMPARE(w.choices()->choices().note(key, u"DLSS"_s, *original->version), u"crisp"_s);
+            w.choices()->choices().setNote(key, u"DLSS"_s, *original->version, {});
+        }
         w.choices()->choices().setChoice(key, u"DLSS"_s, VersionChoice::latest());
     }
 };

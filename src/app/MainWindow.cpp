@@ -114,10 +114,8 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     connect(m_choices, &ChoiceController::gameUpdated, this, &MainWindow::onGameUpdated);
     // Queued: the pick that caused it may still be inside the panel's own signal.
     connect(m_choices, &ChoiceController::rowsChanged, m_games, &GamesTab::refreshPanel, Qt::QueuedConnection);
-#ifdef SSU_SETTINGS_RESTORE // MERGE: drop this guard once SettingsTab has the Restore all button (spec 06 V11)
     m_settingsTab->setRestoreCounter([this] { return gamesToRestore(); });
     connect(m_settingsTab, &SettingsTab::restoreAllRequested, this, &MainWindow::restoreAllOriginals);
-#endif
     connect(m_settings, &AppSettings::discoveryChanged, this, [this] {
         m_settingsChanged = m_lastScan.isValid();
         updateStatus();
