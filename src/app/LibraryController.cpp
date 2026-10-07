@@ -54,8 +54,10 @@ void LibraryController::start(const QList<ScannedGame> &games, const QHash<QStri
         });
         if (m_result.downloaded.isEmpty() && m_result.failedChecks == 0 && m_result.unreachable == 0)
             qCInfo(lcLibraries).noquote() << "No newer libraries for your games";
-        if (m_versions && !names.isEmpty())
+        if (m_versions && !names.isEmpty()) {
+            Q_EMIT listingVersions();
             m_versions->refresh(m_http, names);
+        }
     });
     m_thread->setObjectName(u"ssu-libraries"_s);
     connect(m_thread, &QThread::finished, m_thread, &QObject::deleteLater);
@@ -65,6 +67,24 @@ void LibraryController::start(const QList<ScannedGame> &games, const QHash<QStri
     });
     Q_EMIT started();
     m_thread->start();
+}
+
+QString downloadProgressText(const QString &what, qint64 received, qint64 total)
+{
+    if (total <= 0)
+        return u"Downloading %1…"_s.arg(what);
+    received = std::clamp<qint64>(received, 0, total);
+    constexpr qint64 MB = 1000 * 1000;
+    const int percent = int(received * 100 / total);
+    if (total < 10 * MB)
+        return u"Downloading %1… %2%"_s.arg(what).arg(percent);
+    const qint64 shown = received == total ? (total + MB / 2) / MB : received / (10 * MB) * 10;
+    return u"Downloading %1… %2% (%3 of %4 MB)"_s.arg(what).arg(percent).arg(shown).arg((total + MB / 2) / MB);
+}
+
+QString listingVersionsText()
+{
+    return u"Listing available versions…"_s;
 }
 
 } // namespace ssu

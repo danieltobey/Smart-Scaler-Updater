@@ -1,4 +1,5 @@
 #include "ChoiceController.h"
+#include "LibraryController.h"
 #include "ChoiceApplier.h"
 #include "LibraryRecords.h"
 #include "LibraryStore.h"
@@ -96,10 +97,20 @@ QList<SelectorRow> ChoiceController::rows(const ScannedGame &game) const
             continue;
         const QString name = lead->entry->name;
 
-        // The game's own version: the kept original, else the file (SSU never changed it).
+        // The game's own version, its launch version (V6, Q7): the kept original,
+        // else DLSS Updater's backup beside the file, else the file itself.
+        // `untouched` is what the game holds without SSU's changes, which
+        // Latest never goes below (ChoiceApplier): the kept original once SSU
+        // changed the file, else the file as found.
         std::optional<Version> own = lead->version;
-        if (const auto kept = m_originals.find(key, lead->relativePath))
+        std::optional<Version> untouched = lead->version;
+        if (const auto kept = m_originals.find(key, lead->relativePath)) {
             own = kept->absent ? std::nullopt : kept->version;
+            if (!kept->installedSha256.isEmpty())
+                untouched = own;
+        } else if (lead->original && lead->originalSource == u"DLSS Updater backup"_s) {
+            own = lead->original;
+        }
         const auto isStored = [&](const Version &v) {
             return std::ranges::any_of(stored, [&](const StoredLibrary &e) { return e.name == name && e.version == v; });
         };
@@ -116,8 +127,8 @@ QList<SelectorRow> ChoiceController::rows(const ScannedGame &game) const
         // Latest: what applying it gives, never below the game's own version
         // (ChoiceApplier); an unknown version is never upgraded.
         SelectorEntry latest;
-        latest.version = own;
-        if (const auto newest = store.newest(name); newest && own && newest->version > *own)
+        latest.version = untouched;
+        if (const auto newest = store.newest(name); newest && untouched && newest->version > *untouched)
             latest.version = newest->version;
         latest.downloaded = latest.version && isStored(*latest.version);
         annotate(latest);
@@ -329,19 +340,16 @@ QString ChoiceController::fetch(const QList<MissingLibrary> &missing, LibrarySto
             unknown.insert(f);
     }
     if (!unknown.isEmpty()) {
-        Q_EMIT progress(u"Listing versions…"_s);
+        Q_EMIT progress(listingVersionsText());
         m_versions.refresh(m_http, unknown);
     }
     const AuthenticodeVerifier verifier;
-    const QLocale locale;
     for (const MissingLibrary &m : missing) {
         const QString what = describeLibrary(m.name, m.version);
         Q_EMIT progress(u"Downloading %1…"_s.arg(what));
         const QString error = fetchMissing({m}, m_versions, store, verifier, http, [&](qint64 received, qint64 total) {
             if (total > 0)
-                Q_EMIT progress(u"Downloading %1… %2 of %3"_s.arg(
-                    what, locale.formattedDataSize(received, 0, QLocale::DataSizeSIFormat),
-                    locale.formattedDataSize(total, 0, QLocale::DataSizeSIFormat)));
+                Q_EMIT progress(downloadProgressText(what, received, total));
         });
         if (!error.isEmpty())
             return error;

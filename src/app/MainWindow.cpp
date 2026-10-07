@@ -74,11 +74,14 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     connect(m_libraries, &LibraryController::progress, this, [this](qint64 received, qint64 total) {
         if (!m_libraries->isRunning())
             return; // a late report after the task ended
-        const QLocale locale;
-        m_downloadProgress = total > 0 ? u"Downloading libraries… %1 of %2"_s.arg(
-                                             locale.formattedDataSize(received, 0, QLocale::DataSizeSIFormat),
-                                             locale.formattedDataSize(total, 0, QLocale::DataSizeSIFormat))
+        m_downloadProgress = total > 0 ? downloadProgressText(u"libraries"_s, received, total)
                                        : u"Checking for newer libraries…"_s;
+        updateStatus();
+    });
+    connect(m_libraries, &LibraryController::listingVersions, this, [this] {
+        if (!m_libraries->isRunning())
+            return;
+        m_downloadProgress = listingVersionsText();
         updateStatus();
     });
     connect(m_libraries, &LibraryController::finished, this, &MainWindow::onDownloadFinished);

@@ -279,6 +279,17 @@ private Q_SLOTS:
         w.choices()->choices().setChoice(key, u"DLSS"_s, VersionChoice::latest());
     }
 
+    // Spec 05 S7: percentage, megabytes in 10 MB steps, the full total once done.
+    void downloadProgress()
+    {
+        constexpr qint64 MB = 1000 * 1000;
+        QCOMPARE(downloadProgressText(u"libraries"_s, 119 * MB, 291 * MB), u"Downloading libraries… 40% (110 of 291 MB)"_s);
+        QCOMPARE(downloadProgressText(u"libraries"_s, 111 * MB, 291 * MB), u"Downloading libraries… 38% (110 of 291 MB)"_s);
+        QCOMPARE(downloadProgressText(u"libraries"_s, 291 * MB, 291 * MB), u"Downloading libraries… 100% (291 of 291 MB)"_s);
+        QCOMPARE(downloadProgressText(u"DLSS 310.4.0"_s, 2 * MB, 4 * MB), u"Downloading DLSS 310.4.0… 50%"_s);
+        QCOMPARE(downloadProgressText(u"libraries"_s, 0, 0), u"Downloading libraries…"_s);
+    }
+
     // Spec 06 V3, V4: a pick and a note made in the game panel reach the game's choices.
     void pickFromPanel()
     {

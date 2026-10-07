@@ -101,8 +101,9 @@ Built by three agents in parallel (CLAUDE.md rule 7): the panel, the controller 
 - **List rules:**
   - When the original is also a vendor release, it is one release entry with the original mark, and no separate *Original* follows. Picking it sets *Original*: the exact bytes, no download. Otherwise *Original* ends the list, even when its version is unknown.
   - *Latest* shows what it would give: the newest stored version above the game's own, else the game's own version.
+  - The launch version, which floors the list and labels *Original*, is the kept original, else DLSS Updater's backup beside the file (V6), else the file itself. *(Fixed 2026-10-07: the backup was ignored until SSU had kept an original, so on Daniel's copies, which DLSS Updater had moved to 310.9.1, every list held only 310.9.1.)*
   - Before any release list is fetched, stored versions at or above the launch version are listed. A locked version missing from the list is added so it still shows.
-- **Network (D13):** *Download newer libraries* also refreshes the release lists. A pick is the permission to download what it needs, including the release list if a picked release isn't cached.
+- **Network (D13):** *Download newer libraries* also refreshes the release lists, after its downloads, with *Listing available versions…* in the status line (spec 05 S7). A pick is the permission to download what it needs, including the release list if a picked release isn't cached.
 - **One task at a time:** a pick made while a scan or download runs is held (*Queued until the current task has finished*) and runs afterwards. Update All waits for held picks. The scan and the picks share one set of library records.
 - **After each scan:** game updates become the new originals and choices are re-applied (V8); waiting choices are applied to games now idle (V3). A waiting choice that fails stays waiting and is retried at the next scan, with an Important error each time.
 - **Failed pick:** the previous choice comes back, the row reads *Couldn't change it: …*, and an Important error is logged with the game as source.

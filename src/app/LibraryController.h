@@ -39,6 +39,8 @@ public:
 Q_SIGNALS:
     void started();
     void progress(qint64 received, qint64 total);
+    // The downloads are done; the vendor release lists are being refreshed (spec 05 S7).
+    void listingVersions();
     void finished(const ssu::DownloadSummary &summary);
 
 private:
@@ -48,5 +50,12 @@ private:
     VendorVersions *m_versions = nullptr;
     DownloadSummary m_result;
 };
+
+// Status line text for a download (spec 05 S7): "Downloading libraries… 50% (110 of 230 MB)".
+// Megabytes move in 10 MB steps so they don't flicker; under 10 MB only the percentage shows.
+QString downloadProgressText(const QString &what, qint64 received, qint64 total);
+
+// While the vendor release lists are refreshed.
+QString listingVersionsText();
 
 } // namespace ssu
