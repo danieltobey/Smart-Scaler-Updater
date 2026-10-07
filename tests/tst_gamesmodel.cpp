@@ -48,7 +48,8 @@ private Q_SLOTS:
             m_games << scan(n);
     }
 
-    // Item 5, 6 (verification 1): rows, folder lines, highest version, empty cells.
+    // Items 5, 6, 9 (verification 1): one row per game, highest version, per-folder
+    // versions in the tooltip and Status, empty cells.
     void rows()
     {
         GamesModel model;
@@ -58,16 +59,16 @@ private Q_SLOTS:
 
         const QModelIndex delta = model.index(0, 0);
         QCOMPARE(delta.data().toString(), u"Delta"_s);
-        QCOMPARE(model.rowCount(delta), 2); // one line per folder
-        QCOMPARE(model.index(0, 0, delta).data().toString(), u"binaries"_s);
-        QCOMPARE(model.index(1, 0, delta).data().toString(), u"binaries/plugins"_s);
-        QCOMPARE(model.index(0, col(u"DLSS"_s), delta).data().toString(), u"310.2.0"_s);
-        QCOMPARE(model.index(1, col(u"DLSS"_s), delta).data().toString(), u"310.10.0"_s);
-        QCOMPARE(model.index(0, col(u"DLSS"_s)).data().toString(), u"310.10.0"_s); // highest on the game row
+        QCOMPARE(model.rowCount(delta), 0); // no folder lines (spec 03 L5)
+        QVERIFY(!model.index(0, 0, delta).isValid());
+        QCOMPARE(model.index(0, col(u"DLSS"_s)).data().toString(), u"310.10.0"_s); // highest of the folders
+        QCOMPARE(model.index(0, col(u"DLSS"_s)).data(Qt::ToolTipRole).toString(),
+                 u"binaries/: 310.2.0\nbinaries/plugins/: 310.10.0"_s);
         QCOMPARE(model.index(0, col(u"DLSS FG"_s)).data().toString(), u"310.9.1"_s);
+        QVERIFY(!model.index(0, col(u"DLSS FG"_s)).data(Qt::ToolTipRole).isValid()); // in one folder only
         QVERIFY(!model.index(0, col(u"XeSS"_s)).data().isValid());
-        QCOMPARE(model.parent(model.index(1, 0, delta)), delta);
-        QCOMPARE(model.game(model.index(1, 3, delta))->game.name, u"Delta"_s);
+        QCOMPARE(model.index(0, GamesModel::statusColumn()).data().toString(), u"Versions differ between folders"_s);
+        QCOMPARE(model.game(model.index(0, 3))->game.name, u"Delta"_s);
 
         const QModelIndex alpha = model.index(1, 0);
         QCOMPARE(model.rowCount(alpha), 0); // one folder: no child lines
@@ -152,7 +153,6 @@ private Q_SLOTS:
         };
         proxy.sort(GamesModel::GameColumn, Qt::AscendingOrder);
         QCOMPARE(names(), (QStringList{u"Alpha"_s, u"Delta"_s, u"Echo"_s})); // Bravo has no library
-        QCOMPARE(proxy.rowCount(proxy.index(1, 0)), 2);                       // Delta's folder lines stay
 
         // Numerically: 3.7.20 < 310.9.1 < 310.10.0 (as text 310.10 would come first); empty last both ways.
         proxy.sort(col(u"DLSS"_s), Qt::AscendingOrder);

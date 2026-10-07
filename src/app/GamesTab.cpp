@@ -36,14 +36,11 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
     connect(m_filter, &QLineEdit::textChanged, m_proxy, &GamesProxy::setNameFilter);
     top->addWidget(m_filter, 1);
     top->addStretch(1);
-    m_expand = new QToolButton;
-    m_expand->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    connect(m_expand, &QToolButton::clicked, this, [this] { setExpanded(!m_expanded); });
-    top->addWidget(m_expand);
     layout->addLayout(top);
 
     m_view = new QTreeView;
     m_view->setModel(m_proxy);
+    m_view->setRootIsDecorated(false); // one row per game (spec 03 L5)
     m_view->setSortingEnabled(true);
     m_view->setAlternatingRowColors(true);
     m_view->setUniformRowHeights(true);
@@ -190,8 +187,6 @@ bool GamesTab::eventFilter(QObject *watched, QEvent *event)
 
 void GamesTab::onModelReset()
 {
-    // Games with several library folders show their folder lines unless collapsed (W2).
-    setExpanded(m_expanded);
     if (m_fitColumns && m_model->rowCount() > 0) {
         m_fitColumns = false;
         for (int c = 0; c < m_model->columnCount(); ++c)
@@ -209,18 +204,6 @@ void GamesTab::onModelReset()
         }
     }
     updatePlaceholder();
-}
-
-void GamesTab::setExpanded(bool expanded)
-{
-    m_expanded = expanded;
-    if (expanded)
-        m_view->expandAll();
-    else
-        m_view->collapseAll();
-    m_expand->setText(expanded ? u"Collapse all"_s : u"Expand all"_s);
-    m_expand->setIcon(QIcon::fromTheme(expanded ? u"collapse-all"_s : u"expand-all"_s));
-    m_expand->setToolTip(expanded ? u"Show one line per game"_s : u"Show each game's library folders"_s);
 }
 
 void GamesTab::showPanelFor(const QModelIndex &proxyIndex)
@@ -294,7 +277,6 @@ void GamesTab::restoreState()
         m_fitColumns = true; // first time: fit the columns to the first games shown
     }
     m_panelFolder = QString::fromUtf8(m_settings->state(u"gamesPanelFolder"_s));
-    m_expanded = m_settings->flag(u"gamesExpanded"_s, true);
     if (!m_splitter->restoreState(m_settings->state(u"gamesSplitter"_s)))
         m_splitter->setSizes({600, 400});
 }
@@ -305,7 +287,6 @@ void GamesTab::saveState()
     m_settings->setState(u"gamesHeaderColumns"_s, QByteArray::number(GamesModel::columnTotal()));
     m_settings->setState(u"gamesSplitter"_s, m_splitter->saveState());
     m_settings->setState(u"gamesPanelFolder"_s, m_panelFolder.toUtf8());
-    m_settings->setFlag(u"gamesExpanded"_s, m_expanded);
 }
 
 } // namespace ssu

@@ -69,7 +69,7 @@ Automated tests pass, also under sanitizers. A real pass from the command line a
 ## Games list and Settings wording (2026-10-06, Daniel's requests)
 | Change | Status |
 |---|---|
-| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered | ✅ |
+| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered (removed 2026-10-07 with the folder lines, below) | ✅ |
 | *Show all games* removed: the table lists only games with an upscaler library | ✅ |
 | Shorter explanations under *Extra game folders* and *Compatibility mode* | ✅ |
 
@@ -98,3 +98,9 @@ Automated tests pass (18 suites, also under sanitizers). The by-hand check on co
 | *Download newer libraries* also refreshes the vendor release lists, and keeps every version a game is locked to | 🟡 |
 | FSR FG column removed (six library columns); frame-generation version in the FSR cell's tooltip; old saved table layouts reset once | 🟡 |
 | Settings: *Restore all games to original upscaler versions*, with one confirmation | 🟡 |
+
+## One row per game (2026-10-07, Daniel's request; specs 03 L5, 04 W2)
+| Change | Status |
+|---|---|
+| Games table is a flat list: no folder lines under a game, no expand arrows, *Collapse all* / *Expand all* removed | 🟡 |
+| A game with several library folders shows the highest version per column; when folders differ, the cell's tooltip lists each folder's version and Status reads *Versions differ between folders* | 🟡 |
