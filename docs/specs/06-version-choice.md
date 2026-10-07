@@ -43,7 +43,7 @@ Recorded as D16 (supersedes D14).
 - **V2. What the list holds, top to bottom:**
   - **Latest (310.9.1)**: the default. Shows what it currently means.
   - Every vendor release from newest down to the game's **launch version** (Q7), with no duplicates. Labelled by version and date: *310.9.1 (Sep 8)*. Versions in the library store carry a *downloaded* mark (an icon).
-  - **Original (310.7.128)**: the game's own file, with its own mark. When the original is also a vendor release, the two are one entry with both marks.
+  - **Original (310.7.128, Jun 12)**: the game's own file, with its own mark, dated like the releases. Its date is the build date in the DLL's header, since many originals were never published (no release to date them by), and the file's time on disk only says when it was installed. No date when the header has no plausible one. When the original is also a vendor release, the two are one entry with both marks, dated by the release. *(Daniel, 2026-10-07: the original shows a date like the rest.)*
   - Each entry with a note shows a note icon, with the note as its tooltip. A rated entry shows its thumb. So the user can read notes and ratings before switching.
 - **V3. Picking an entry acts at once and locks.** A specific version or *Original* locks that upscaler for that game. Automatic passes leave it alone until the user picks *Latest* again. Picking is the permission to download and change the game (D13).
   - If the version isn't downloaded, it is downloaded and checked exactly as in spec 05 (intact, vendor-signed, not a development build), then swapped in (V7). The status line shows progress. If the download or check fails, the selector goes back to the previous choice and an Important error says why.
@@ -147,7 +147,7 @@ Draft, follows V1-V12; renumbered once agreed.
 - Tests run entirely on fixture folders (rule 6): fake game folders with real DLLs from `tests/fetch-real-dlls.sh`, a `.dlsss` case, a lone `.dlsss`, an original on "another file system" (simulated `EXDEV`), a corrupted kept original, a failed write.
 
 ## Verification
-1. Automated: the list for a game with original 310.7.128 shows *Latest*, vendor releases 310.9.1 down to the first release at or above the launch version, and *Original (310.7.128)* (items 1, 2). Recorded GitHub responses only.
+1. Automated: the list for a game with original 310.7.128 shows *Latest*, vendor releases 310.9.1 down to the first release at or above the launch version, and *Original (310.7.128)*, dated by its build when its header has a date; a DLSS Updater backup gives the launch version before SSU has kept anything (items 1, 2). Recorded GitHub responses only.
 2. Automated: picking an undownloaded version downloads, checks and swaps it; a failed check reverts the choice; the game file is byte-identical to the vendor file (items 3, 4, 9).
 3. Automated: *Original* after a swap restores a byte-identical file with its old modification time; with a `.dlsss`, the `.dlsss` is the source and is untouched (items 7, 8, 9).
 4. Automated: a simulated game update replaces the original and re-applies the lock (item 10); a thumbs-down version doesn't change what *Latest* picks (item 2); FSR 2.x files swap as one set (item 1).

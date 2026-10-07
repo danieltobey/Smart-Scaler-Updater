@@ -15,6 +15,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 using namespace ssu;
@@ -208,6 +209,20 @@ private Q_SLOTS:
         QCOMPARE(describe(row), (QStringList{u"Latest 310.9.1.0"_s, u"Release 310.9.1.0"_s, u"Release 310.7.0.0"_s,
                                              u"Release 310.6.0.0 o"_s}));
         QCOMPARE(row.entries.at(3).choice(), VersionChoice::original());
+    }
+
+    // V2: Original is dated by its build, read from the DLSS Updater backup.
+    void originalDatedByBuild()
+    {
+        writeDll(dlssPath(), ver(310, 9, 1, 0));
+        QByteArray backup = makePe(ver(310, 7, 128, 0));
+        put32(backup, 0x48, 1749686400); // built 2025-06-12
+        writeFile(gameFolder() + u"/bin/nvngx_dlss.dlsss"_s, backup);
+        const SelectorRow row = dlssRow(scan());
+        QCOMPARE(row.entries.last().kind, SelectorEntry::Original);
+        QCOMPARE(*row.entries.last().version, ver(310, 7, 128, 0));
+        QCOMPARE(row.entries.last().date, QDateTime::fromSecsSinceEpoch(1749686400, QTimeZone::UTC).toLocalTime().date());
+        QVERIFY(!row.entries.first().date.isValid()); // Latest stays undated
     }
 
     // V2: an original that is a vendor release is one entry with both marks; picking it is Original.

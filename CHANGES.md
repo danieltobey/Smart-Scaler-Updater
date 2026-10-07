@@ -109,4 +109,5 @@ Automated tests pass (18 suites, also under sanitizers). The by-hand check on co
 | Change | Status |
 |---|---|
 | Selectors list every release back to the game's launch version when a DLSS Updater backup is beside the file (the list held only the newest version on games DLSS Updater had moved) | 🟡 |
+| *Original* is dated like the releases, by the build date in the DLL's header: *Original (310.7.128, Jun 12)* | 🟡 |
 | Status line: *Downloading libraries… 40% (110 of 291 MB)*, megabytes in 10 MB steps; *Listing available versions…* while the release lists refresh after the downloads (it showed the last download's message for about 20 s) | 🟡 |
