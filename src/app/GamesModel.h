@@ -7,8 +7,8 @@
 
 namespace ssu {
 
-// The Games table (spec 04 W2): one top-level row per game, and one child row
-// per library folder for a game with libraries in several folders (spec 03 L5).
+// The Games table (spec 04 W2): one row per game, whatever its library folders
+// (spec 03 L5).
 class GamesModel : public QAbstractItemModel {
     Q_OBJECT
 public:
@@ -46,10 +46,7 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
 
 private:
-    QStringList childFolders(int gameRow) const;
-
     QList<ScannedGame> m_games;
-    QList<QStringList> m_children; // per game: folder lines, empty if only one
     bool m_checked = false;
 };
 

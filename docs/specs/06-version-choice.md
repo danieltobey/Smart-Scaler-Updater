@@ -1,7 +1,7 @@
 # 06 Version choice and originals
 
 **Status:** 🟡 Built, phases 1 (core) and 2 (game panel), 2026-10-06; verification 1-5 automated and passing, 6 (by hand) pending. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
-**Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (folder lines, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
+**Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (several library folders, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
 
 ## Summary
 In the game panel, each upscaler the game has gets a version selector. It lists *Latest* (the default, which always follows the newest version), every vendor release back to the game's launch version, and the game's original files. Picking a version locks the game to it: SSU downloads it if needed, checks it and swaps it in. Beside each selector are a thumbs up/down and a note, both per game and per version, for the user's own reference. The only thing SSU keeps from a game is its original upscaler files, so *Original* can always be chosen even when the vendor never published that build.

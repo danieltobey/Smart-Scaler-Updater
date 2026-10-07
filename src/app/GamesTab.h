@@ -56,7 +56,6 @@ public:
     GamePanel *panel() const { return m_panel; }
     QPushButton *updateAllButton() const { return m_updateAll; }
     QLabel *placeholder() const { return m_placeholder; }
-    QToolButton *expandButton() const { return m_expand; }
 
 Q_SIGNALS:
     void updateAllRequested();
@@ -78,8 +77,6 @@ private:
     void onModelReset();
     void showPanelFor(const QModelIndex &proxyIndex);
     void closePanel();
-    // Shows every game's folder lines, or only the games' own rows (remembered, W7).
-    void setExpanded(bool expanded);
 
     GamesModel *m_model;
     AppSettings *m_settings;
@@ -92,8 +89,6 @@ private:
     QLabel *m_status;
     QPushButton *m_updateAll;
     QToolButton *m_taskMenu;
-    QToolButton *m_expand;
-    bool m_expanded = true;
     QAction *m_scanAction;
     QAction *m_downloadAction;
     QString m_panelFolder; // the game shown in the panel, kept across rescans

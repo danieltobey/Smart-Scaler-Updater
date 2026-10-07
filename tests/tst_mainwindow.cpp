@@ -164,24 +164,6 @@ private Q_SLOTS:
         installLogHandler(nullptr);
     }
 
-    // W2: Collapse all / Expand all hides the folder lines, and is remembered.
-    void expandToggle()
-    {
-        LogModel log(m_dir.filePath(u"data/log4.jsonl"_s));
-        {
-            MainWindow w(m_paths, &log, offline());
-            QToolButton *button = w.gamesTab()->expandButton();
-            QCOMPARE(button->text(), u"Collapse all"_s); // starts expanded
-            button->click();
-            QCOMPARE(button->text(), u"Expand all"_s);
-            w.close();
-        }
-        MainWindow w(m_paths, &log, offline());
-        QCOMPARE(w.gamesTab()->expandButton()->text(), u"Expand all"_s);
-        w.gamesTab()->expandButton()->click();
-        w.close();
-    }
-
     // Spec 06 V1: a table layout saved with the old seven library columns
     // (FSR FG) is dropped rather than hiding the wrong column; the new one is kept.
     void oldHeaderState()
