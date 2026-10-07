@@ -196,6 +196,20 @@ private Q_SLOTS:
         QCOMPARE(m_controller->rows(scan()).size(), 1);
     }
 
+    // V6, Q7: a DLSS Updater backup beside the file is the launch version, even
+    // before SSU has kept anything: the list goes down to it, and Latest is the
+    // newer file DLSS Updater put there (found on Daniel's copies, 2026-10-07).
+    void rowsFromDlssUpdaterBackup()
+    {
+        writeDll(dlssPath(), ver(310, 9, 1, 0));
+        writeDll(gameFolder() + u"/bin/nvngx_dlss.dlsss"_s, ver(310, 6, 0, 0));
+        refreshLists();
+        const SelectorRow row = dlssRow(scan());
+        QCOMPARE(describe(row), (QStringList{u"Latest 310.9.1.0"_s, u"Release 310.9.1.0"_s, u"Release 310.7.0.0"_s,
+                                             u"Release 310.6.0.0 o"_s}));
+        QCOMPARE(row.entries.at(3).choice(), VersionChoice::original());
+    }
+
     // V2: an original that is a vendor release is one entry with both marks; picking it is Original.
     void mergedOriginal()
     {

@@ -104,3 +104,9 @@ Automated tests pass (18 suites, also under sanitizers). The by-hand check on co
 |---|---|
 | Games table is a flat list: no folder lines under a game, no expand arrows, *Collapse all* / *Expand all* removed | 🟡 |
 | A game with several library folders shows the highest version per column; when folders differ, the cell's tooltip lists each folder's version and Status reads *Versions differ between folders* | 🟡 |
+
+## Hand-check fixes (2026-10-07, specs 05 S7, 06 V2)
+| Change | Status |
+|---|---|
+| Selectors list every release back to the game's launch version when a DLSS Updater backup is beside the file (the list held only the newest version on games DLSS Updater had moved) | 🟡 |
+| Status line: *Downloading libraries… 40% (110 of 291 MB)*, megabytes in 10 MB steps; *Listing available versions…* while the release lists refresh after the downloads (it showed the last download's message for about 20 s) | 🟡 |
