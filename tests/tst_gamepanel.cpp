@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QSignalSpy>
+#include <QLocale>
 #include <QTest>
 #include <QToolButton>
 
@@ -98,6 +99,10 @@ private Q_SLOTS:
         QVERIFY(VersionSelector::entryLabel(old, false).endsWith(u"2021)"_s));
         QCOMPARE(VersionSelector::entryLabel(entry(SelectorEntry::Latest, std::nullopt), false), u"Latest"_s);
         QCOMPARE(VersionSelector::entryLabel(entry(SelectorEntry::Original, std::nullopt), false), u"Original"_s);
+        SelectorEntry dated = entry(SelectorEntry::Original, ver(310, 7, 128, 0));
+        dated.date = QDate(QDate::currentDate().year(), 6, 12);
+        QCOMPARE(VersionSelector::entryLabel(dated, false),
+                 u"Original (310.7.128, %1)"_s.arg(QLocale().toString(dated.date, u"MMM d"_s)));
         QCOMPARE(picks.count(), 0); // setting rows isn't a pick
     }
 

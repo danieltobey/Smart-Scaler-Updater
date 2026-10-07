@@ -4,6 +4,7 @@
 #include "LibraryRecords.h"
 #include "LibraryStore.h"
 #include "Log.h"
+#include "PeVersion.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -104,12 +105,16 @@ QList<SelectorRow> ChoiceController::rows(const ScannedGame &game) const
         // changed the file, else the file as found.
         std::optional<Version> own = lead->version;
         std::optional<Version> untouched = lead->version;
+        const QString livePath = rootOf(game) + u'/' + lead->relativePath;
+        QString ownPath = livePath; // the original's file, for its build date (V2)
         if (const auto kept = m_originals.find(key, lead->relativePath)) {
             own = kept->absent ? std::nullopt : kept->version;
+            ownPath = kept->absent ? QString() : m_originals.filePath(*kept);
             if (!kept->installedSha256.isEmpty())
                 untouched = own;
         } else if (lead->original && lead->originalSource == u"DLSS Updater backup"_s) {
             own = lead->original;
+            ownPath = livePath.chopped(4) + u".dlsss"_s; // "<name>.dll" -> "<name>.dlsss" (spec 03 L6)
         }
         const auto isStored = [&](const Version &v) {
             return std::ranges::any_of(stored, [&](const StoredLibrary &e) { return e.name == name && e.version == v; });
@@ -171,6 +176,8 @@ QList<SelectorRow> ChoiceController::rows(const ScannedGame &game) const
             original.version = own;
             original.original = true;
             original.downloaded = own && isStored(*own);
+            if (const auto built = ownPath.isEmpty() ? std::nullopt : readPeBuildTime(ownPath))
+                original.date = built->toLocalTime().date();
             annotate(original);
             row.entries.append(original);
         }

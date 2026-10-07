@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QList>
+#include <QTimeZone>
 #include <QtEndian>
 
 #include <algorithm>
@@ -318,6 +319,31 @@ PeVersionResult readPeVersion(QByteArrayView image)
 PeVersionResult readPeVersion(const PeRead &read, qint64 size)
 {
     return readVersion(Reader(&read, size));
+}
+
+std::optional<QDateTime> readPeBuildTime(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    const QByteArray head = file.read(4096);
+    const auto u32 = [&](qsizetype at) -> std::optional<quint32> {
+        if (at < 0 || at + 4 > head.size())
+            return std::nullopt;
+        return qFromLittleEndian<quint32>(head.constData() + at);
+    };
+    if (!head.startsWith("MZ"))
+        return std::nullopt;
+    const auto peOffset = u32(0x3c);
+    if (!peOffset || u32(qsizetype(*peOffset)) != 0x00004550u) // "PE\0\0"
+        return std::nullopt;
+    const auto stamp = u32(qsizetype(*peOffset) + 8);
+    if (!stamp)
+        return std::nullopt;
+    const QDateTime time = QDateTime::fromSecsSinceEpoch(*stamp, QTimeZone::UTC);
+    if (time.date().year() < 2000 || time > QDateTime::currentDateTimeUtc().addDays(1))
+        return std::nullopt;
+    return time;
 }
 
 PeVersionResult readPeVersionFile(const QString &path)

@@ -178,16 +178,22 @@ QString VersionSelector::entryLabel(const SelectorEntry &e, bool fourthIsBuild)
     case SelectorEntry::Latest:
         return version.isEmpty() ? u"Latest"_s : u"Latest (%1)"_s.arg(version);
     case SelectorEntry::Original:
-        return version.isEmpty() ? u"Original"_s : u"Original (%1)"_s.arg(version);
     case SelectorEntry::Release:
         break;
     }
-    if (!e.date.isValid())
-        return version;
-    const QLocale locale;
-    const QString date = locale.toString(e.date, e.date.year() == QDate::currentDate().year() ? u"MMM d"_s
-                                                                                              : u"MMM d, yyyy"_s);
-    return u"%1 (%2)"_s.arg(version, date);
+    QString date;
+    if (e.date.isValid())
+        date = QLocale().toString(e.date, e.date.year() == QDate::currentDate().year() ? u"MMM d"_s : u"MMM d, yyyy"_s);
+    if (e.kind == SelectorEntry::Original) {
+        // "Original (310.7.128, Jun 12)": dated by its build (V2).
+        QStringList parts;
+        if (!version.isEmpty())
+            parts << version;
+        if (!date.isEmpty())
+            parts << date;
+        return parts.isEmpty() ? u"Original"_s : u"Original (%1)"_s.arg(parts.join(u", "_s));
+    }
+    return date.isEmpty() ? version : u"%1 (%2)"_s.arg(version, date);
 }
 
 bool VersionSelector::sameShape(const SelectorRow &row) const
