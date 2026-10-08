@@ -1,6 +1,6 @@
 # 06 Version choice and originals
 
-**Status:** 🟡 Built, phases 1 (core) and 2 (game panel), 2026-10-06; verification 1-5 automated and passing, 6 (by hand) pending. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
+**Status:** ✅ Verified 2026-10-07: phases 1 (core) and 2 (game panel) built; verification 1-5 automated and passing, 6 checked by hand on copies of five games. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
 **Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (several library folders, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
 
 ## Summary
@@ -153,7 +153,7 @@ Draft, follows V1-V12; renumbered once agreed.
 3. Automated: *Original* after a swap restores a byte-identical file with its old modification time; with a `.dlsss`, the `.dlsss` is the source and is untouched (items 7, 8, 9).
 4. Automated: a simulated game update replaces the original and re-applies the lock (item 10); a thumbs-down version doesn't change what *Latest* picks (item 2); FSR 2.x files swap as one set (item 1).
 5. Automated: uninstall removes a game's originals and choices; an unreachable folder keeps them (item 11). Under sanitizers.
-6. By hand, on copies of Daniel's game folders only (rule 6): the selectors, marks, notes and ratings read clearly; swapping back and forth works.
+6. By hand, on copies of Daniel's game folders only (rule 6): the selectors, marks, notes and ratings read clearly; swapping back and forth works. **Passed 2026-10-07** on reflink copies of Crysis 3 Remastered, Darktide, Cyberpunk 2077, Void Crew and Helldivers 2 (SSU run with a separate home, so no real game was visible to it). Daniel picked *Original*, a downloaded 310.9.1, and *Restore all* (5 games). Afterwards every one of the 19 files with a DLSS Updater backup matched its `.dlsss` byte for byte with the backup's file time, the 28 others and every `.dlsss` matched the real games, and no stray files were left. The check found four problems, fixed and covered by tests before it passed: the list ignored `.dlsss` launch versions, *Original* didn't restore from `.dlsss`, the progress text, and the missing date on *Original*.
 
 ## Open questions
 None. Q7-Q12 answered by Daniel (round 2). To verify while building: listing versions with ranged reads (design notes), and whether XeSS FG needs a matching `libxess` (V1).
