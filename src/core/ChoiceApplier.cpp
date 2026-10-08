@@ -11,7 +11,6 @@
 #include <QFileInfo>
 
 #include <algorithm>
-#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -67,28 +66,6 @@ qint64 modifiedMs(const QString &path)
     return QFileInfo(path).lastModified(QTimeZone::UTC).toMSecsSinceEpoch();
 }
 
-// The DLSS Updater backup beside a library: "<name>.dlsss" (spec 03 L6).
-QString dlssUpdaterBackupOf(const QString &file)
-{
-    return file.endsWith(".dll"_L1, Qt::CaseInsensitive) ? file.chopped(4) + u".dlsss"_s : QString();
-}
-
-// Whether the file at `path` (scanned as `version`) differs from another
-// (`otherVersion`, `otherSize` bytes, SHA-256 from `otherSha`): by version and
-// size first, so only files that look equal are read whole.
-bool differs(const QString &path, const std::optional<Version> &version, const std::optional<Version> &otherVersion,
-             qint64 otherSize, const std::function<QString()> &otherSha)
-{
-    const QFileInfo info(path);
-    if (!info.isFile())
-        return true;
-    if (version && otherVersion && *version != *otherVersion)
-        return true;
-    if (info.size() != otherSize)
-        return true;
-    return fileSha256(path) != otherSha();
-}
-
 // One file's change for the log and the task's results (spec 07 U10):
 // "nvngx_dlss.dll 310.2.0 → 310.9.1"; `name` is the file name or its path.
 QString changeText(const QString &name, const LibraryFile &f, const QString &to)
@@ -113,8 +90,10 @@ QString restoreText(const QString &name, const Step &step, const std::optional<K
                       (version ? step.file->entry->shortVersion(*version) : u"unknown"_s) + u" (original)"_s);
 }
 
+// With `indexOnly`, nothing is read but the scan, the kept originals' index
+// and the store's index (wouldChange, on the GUI thread).
 Plan makePlan(const LibraryStore &store, const Originals &originals, const VendorVersions *versions,
-              const ScannedGame &game, const QString &selector, const VersionChoice &choice)
+              const ScannedGame &game, const QString &selector, const VersionChoice &choice, bool indexOnly = false)
 {
     Plan result;
     const QString key = gameKey(game.game);
@@ -144,9 +123,16 @@ Plan makePlan(const LibraryStore &store, const Originals &originals, const Vendo
         };
         // Whether that is an NVIDIA development build (spec 07 U7).
         const auto originalIsDevelopment = [&](const LibraryFile *f) {
-            if (const auto kept = originals.find(key, f->relativePath))
-                return !kept->absent && f->entry->brand == "DLSS"_L1 && isDevelopmentBuildFile(originals.filePath(*kept));
-            return f->developmentBuild;
+            const auto kept = originals.find(key, f->relativePath);
+            if (!kept)
+                return f->developmentBuild;
+            if (kept->absent || f->entry->brand != "DLSS"_L1)
+                return false;
+            if (!indexOnly)
+                return isDevelopmentBuildFile(originals.filePath(*kept));
+            // From the index: SSU put a file of the original's own version in
+            // its place, which Latest does only for a development build.
+            return !kept->installedSha256.isEmpty() && f->version == kept->version && !f->developmentBuild;
         };
         // Latest's target: the newest stored version above the game's own. A
         // development build counts as older than the release of its own
@@ -325,34 +311,26 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
 QStringList ChoiceApplier::wouldChange(const ScannedGame &game, const QString &selector) const
 {
     const QString key = gameKey(game.game);
-    const QString root = rootOf(game);
-    const Plan plan = makePlan(m_store, m_originals, m_versions, game, selector, m_choices.choice(key, selector));
+    const Plan plan =
+        makePlan(m_store, m_originals, m_versions, game, selector, m_choices.choice(key, selector), true);
     if (!plan.missing.isEmpty())
         return {};
+    // By the scanned versions and sizes only: no file is read.
     QStringList changes;
     for (const Step &step : plan.steps) {
-        const QString path = root + u'/' + step.file->relativePath;
-        const QString name = QFileInfo(step.file->relativePath).fileName();
+        const LibraryFile &f = *step.file;
+        const QString name = QFileInfo(f.relativePath).fileName();
         if (step.install) {
-            const bool development = step.file->developmentBuild && step.file->version == step.install->version;
-            const QString source = m_store.filePath(*step.install);
-            if (development || differs(path, step.file->version, step.install->version, step.install->size,
-                                       [&] { return fileSha256(source); }))
+            if (!f.version || *f.version != step.install->version || f.developmentBuild || f.size != step.install->size)
                 changes.append(installText(name, step));
             continue;
         }
-        const auto kept = m_originals.find(key, step.file->relativePath);
+        const auto kept = m_originals.find(key, f.relativePath);
         bool change = false;
-        if (kept) {
-            change = kept->absent ? QFileInfo::exists(path)
-                                  : differs(path, step.file->version, kept->version, kept->size,
-                                            [&] { return kept->sha256; });
-        } else if (step.file->originalSource == DlssUpdaterSource) {
-            const QFileInfo backup(dlssUpdaterBackupOf(path));
-            change = backup.isFile()
-                     && differs(path, step.file->version, step.file->original, backup.size(),
-                                [&] { return fileSha256(backup.filePath()); });
-        }
+        if (kept)
+            change = kept->absent || f.version != kept->version || f.size != kept->size;
+        else if (f.originalSource == DlssUpdaterSource)
+            change = f.original && f.original != f.version;
         if (change)
             changes.append(restoreText(name, step, kept));
     }
@@ -466,10 +444,12 @@ QHash<QString, QSet<Version>> ChoiceApplier::versionsInUse(const QList<ScannedGa
 
 bool differsFromOriginals(const Originals &originals, const ScannedGame &game)
 {
-    const QString root = rootOf(game);
     const QString key = gameKey(game.game);
     for (const KeptOriginal &kept : originals.forGame(key)) {
-        if (!kept.installedSha256.isEmpty() || (kept.absent && QFileInfo::exists(root + u'/' + kept.relativePath)))
+        const bool present = std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {
+            return f.relativePath == kept.relativePath;
+        });
+        if (!kept.installedSha256.isEmpty() || (kept.absent && present))
             return true;
     }
     return std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {

@@ -66,7 +66,9 @@ public:
                                         const std::function<void(int done, int total)> &progress = {});
 
     // True when running the task would change one of the game's files: the
-    // Status column's "Upgrade available" (U10). Reads only.
+    // Status column's "Upgrade available" (U10). Reads no file: decided from
+    // the scan, GameChoices, the kept originals' index and the store's index,
+    // so it may run on the GUI thread (ChoiceApplier::wouldChange).
     bool upgradeAvailable(const ScannedGame &game, const UpgradeContext &context) const;
 
 private:
