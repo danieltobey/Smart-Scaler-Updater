@@ -72,8 +72,9 @@ public:
     // What apply() would change for the game's current choice, as in
     // ApplyResult::changes, without changing anything (spec 07 U10's "Upgrade
     // available"). Empty when nothing would change or a download is needed
-    // first. Doesn't look at the install state. Reads files only when their
-    // version and size match what they would be replaced with.
+    // first. Doesn't look at the install state. Cheap enough for the GUI
+    // thread: decided from the scan's versions and sizes, the kept originals'
+    // index and the store's index, without reading any file.
     QStringList wouldChange(const ScannedGame &game, const QString &selector) const;
 
     // V8: files a game update replaced become the new originals, and the
@@ -99,7 +100,7 @@ private:
 
 // Whether one of the game's upscaler files isn't its original (spec 07 U4's
 // "already upgraded"; spec 06 V11's count): SSU changed one, or DLSS Updater
-// replaced one SSU hasn't kept yet (by version, so nothing is read whole).
+// replaced one SSU hasn't kept yet. From the scan and the index only: no file is read.
 bool differsFromOriginals(const Originals &originals, const ScannedGame &game);
 
 // Downloads what a choice is missing (V3): each lead release and the paired

@@ -229,6 +229,22 @@ private Q_SLOTS:
         QCOMPARE(upgradeSummaryText(second), u"All games are up to date"_s);
     }
 
+    // upgradeAvailable runs on the GUI thread, also on the saved last scan:
+    // it reads no game folder, only the scan and the indexes.
+    void upgradeAvailableReadsNoFiles()
+    {
+        test::writeDll(folder(u"Quebec"_s) + u"/nvngx_dlss.dll"_s, ver(310, 2, 0, 0));
+        test::writeFile(folder(u"Quebec"_s) + u"/nvngx_dlssg.dll"_s, test::makeDevelopmentPe(ver(310, 9, 1, 0)));
+        const ScannedGame quebec = scan(u"Quebec"_s, u"17"_s);
+        QVERIFY(QDir(folder(u"Quebec"_s)).removeRecursively()); // e.g. a drive not mounted
+        QVERIFY(m_upgrader->upgradeAvailable(quebec, context()));
+        m_choices->setChoice(u"steam:17"_s, u"DLSS"_s, VersionChoice::original());
+        QVERIFY(m_upgrader->upgradeAvailable(quebec, context())); // the development build
+        m_choices->setChoice(u"steam:17"_s, u"DLSS FG"_s, VersionChoice::original());
+        QVERIFY(!m_upgrader->upgradeAvailable(quebec, context()));
+        QVERIFY(m_originals->games().isEmpty());
+    }
+
     // Verification 2: a development build on Latest is replaced by the release
     // build of the same version; on Original it stays.
     void developmentBuilds()
