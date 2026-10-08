@@ -132,7 +132,7 @@ void SettingsTab::confirmRestoreAll()
 {
     const int games = m_restoreCounter ? m_restoreCounter() : 0;
     if (games <= 0) {
-        QMessageBox::information(this, m_restore->text(), u"No game has upscaler files changed by SSU."_s);
+        QMessageBox::information(this, m_restore->text(), u"Every game already has its original upscaler files."_s);
         return;
     }
     QMessageBox box(QMessageBox::Question, m_restore->text(),

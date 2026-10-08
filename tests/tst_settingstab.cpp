@@ -53,7 +53,7 @@ private Q_SLOTS:
         QSignalSpy requested(&tab, &SettingsTab::restoreAllRequested);
 
         // No counter, or nothing changed: a message, no request.
-        QCOMPARE(press(tab, u"OK"_s), u"No game has upscaler files changed by SSU."_s);
+        QCOMPARE(press(tab, u"OK"_s), u"Every game already has its original upscaler files."_s);
         int games = 0;
         tab.setRestoreCounter([&] { return games; });
         press(tab, u"OK"_s);
