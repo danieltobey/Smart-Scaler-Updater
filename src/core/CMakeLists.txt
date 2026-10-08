@@ -31,6 +31,7 @@ qt_add_resources(ssucore catalogue
     PREFIX /ssu
     BASE ${PROJECT_SOURCE_DIR}/data
     FILES ${PROJECT_SOURCE_DIR}/data/catalogue.json ${PROJECT_SOURCE_DIR}/data/authenticode-roots.pem
+          ${PROJECT_SOURCE_DIR}/data/anticheat.json
 )
 target_include_directories(ssucore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ssucore PUBLIC Qt6::Core Qt6::Network Qt6::Sql Qt6::Concurrent PRIVATE OpenSSL::Crypto)
