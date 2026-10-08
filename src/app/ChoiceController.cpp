@@ -361,8 +361,9 @@ QString ChoiceController::fetch(const QList<MissingLibrary> &missing, LibrarySto
     for (const MissingLibrary &m : missing) {
         const QString what = describeLibrary(m.name, m.version);
         Q_EMIT progress(u"Downloading %1…"_s.arg(what));
+        ProgressThrottle throttle;
         const QString error = fetchMissing({m}, m_versions, store, verifier, http, [&](qint64 received, qint64 total) {
-            if (total > 0)
+            if (total > 0 && throttle.due(received, total))
                 Q_EMIT progress(downloadProgressText(what, received, total));
         });
         if (!error.isEmpty())

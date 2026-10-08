@@ -6,6 +6,7 @@
 #include "Scan.h"
 #include "VendorVersions.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QThread>
@@ -51,9 +52,19 @@ private:
     DownloadSummary m_result;
 };
 
-// Status line text for a download (spec 05 S7): "Downloading libraries… 50% (110 of 230 MB)".
-// Megabytes move in 10 MB steps so they don't flicker; under 10 MB only the percentage shows.
+// Status line text for a download (spec 05 S7): "Downloading libraries… 50% (115 of 230 MB)".
+// Under 10 MB only the percentage shows.
 QString downloadProgressText(const QString &what, qint64 received, qint64 total);
+
+// Lets a download's progress through at most once a second, plus its first
+// report and the finished one, so the status line doesn't flicker (spec 05 S7).
+class ProgressThrottle {
+public:
+    bool due(qint64 received, qint64 total);
+
+private:
+    QElapsedTimer m_shown;
+};
 
 // While the vendor release lists are refreshed.
 QString listingVersionsText();
