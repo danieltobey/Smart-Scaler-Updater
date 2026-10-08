@@ -1,0 +1,12 @@
+[
+ {"url": "", "name": "Halo: The Master Chief Collection", "native": false, "status": "Supported", "anticheats": ["Easy Anti-Cheat"],
+  "notes": [["Works", "https://example.org"]], "updates": [], "storeIds": {"steam": "976730"}, "slug": "halo", "dateChanged": "2024-01-19T04:40:56.000Z"},
+ {"url": "", "name": "Fortnite", "native": false, "status": "Denied", "anticheats": ["Easy Anti-Cheat", "BattlEye"],
+  "notes": [], "updates": [], "storeIds": {"epic": {"namespace": "abc", "slug": "fortnite"}}, "slug": "fortnite", "dateChanged": ""},
+ {"url": "", "name": "Quiet Game", "native": true, "status": "Supported", "anticheats": [],
+  "notes": [], "updates": [], "storeIds": {"steam": "111"}, "slug": "quiet", "dateChanged": ""},
+ {"url": "", "name": "ARC Raiders", "native": false, "status": "Running", "anticheats": ["Easy Anti-Cheat"],
+  "notes": [], "updates": [], "storeIds": {"steam": "1808500", "epic": {"namespace": "b4", "slug": "arc-raiders"}}, "slug": "arc", "dateChanged": ""},
+ {"url": "", "name": "Gears of War: Reloaded", "native": false, "status": "Running", "anticheats": ["Easy Anti-Cheat"],
+  "notes": [], "updates": [], "storeIds": {}, "slug": "gears", "dateChanged": ""}
+]

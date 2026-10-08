@@ -1,0 +1,12 @@
+
+
+[2026-10-07 17:07:59] Client version: 1788652215
+[2026-10-07 17:07:59] SSGL: UI mode (0->7)
+[2026-10-07 18:00:01] AppID 892970 adding PID 22861 as a tracked process "/home/u/valheim.x86_64"
+[2026-10-07 18:00:01] AppID 892970 adding PID 22862 as a tracked process
+[2026-10-07 18:00:36] AppID 892970 no longer tracking PID 22862, exit code -1
+[2026-10-07 18:00:36] AppID 892970 no longer tracking PID 22861, exit code 0
+[2026-10-07 18:00:36] Remove 892970 from running list
+[2026-10-07 18:10:00] AppID 13894493440550371328 adding PID 45642 as a tracked process "/home/u/shortcut"
+[2026-10-07 18:10:00] AppID 13894493440550371328 no longer tracking PID 45642, exit code 0
+[2026-10-07 18:10:00] Remove -1059903445 from running list
