@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameChoices.h"
+#include "LibraryController.h"
 #include "LibrarySources.h"
 
 #include <QDateTime>
@@ -96,6 +97,7 @@ private:
     bool m_settingsChanged = false;
     bool m_downloadAfterScan = false;
     QString m_downloadProgress; // status line text while downloading
+    ProgressThrottle m_downloadThrottle;
     QString m_choiceProgress;   // status line text while applying a pick
 };
 

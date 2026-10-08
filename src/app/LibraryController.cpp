@@ -78,8 +78,18 @@ QString downloadProgressText(const QString &what, qint64 received, qint64 total)
     const int percent = int(received * 100 / total);
     if (total < 10 * MB)
         return u"Downloading %1… %2%"_s.arg(what).arg(percent);
-    const qint64 shown = received == total ? (total + MB / 2) / MB : received / (10 * MB) * 10;
+    const qint64 shown = received == total ? (total + MB / 2) / MB : received / MB;
     return u"Downloading %1… %2% (%3 of %4 MB)"_s.arg(what).arg(percent).arg(shown).arg((total + MB / 2) / MB);
+}
+
+bool ProgressThrottle::due(qint64 received, qint64 total)
+{
+    if (total > 0 && received >= total)
+        return true; // the finished report
+    if (m_shown.isValid() && m_shown.elapsed() < 1000)
+        return false;
+    m_shown.start();
+    return true;
 }
 
 QString listingVersionsText()

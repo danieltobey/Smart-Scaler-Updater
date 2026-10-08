@@ -69,11 +69,12 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     connect(m_libraries, &LibraryController::started, this, [this] {
         m_games->setTaskRunning(true);
         m_downloadProgress = u"Checking for newer libraries…"_s;
+        m_downloadThrottle = {};
         updateStatus();
     });
     connect(m_libraries, &LibraryController::progress, this, [this](qint64 received, qint64 total) {
-        if (!m_libraries->isRunning())
-            return; // a late report after the task ended
+        if (!m_libraries->isRunning() || (total > 0 && !m_downloadThrottle.due(received, total)))
+            return; // a late report after the task ended, or too soon after the last one
         m_downloadProgress = total > 0 ? downloadProgressText(u"libraries"_s, received, total)
                                        : u"Checking for newer libraries…"_s;
         updateStatus();
