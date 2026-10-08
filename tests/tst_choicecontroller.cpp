@@ -418,6 +418,23 @@ private Q_SLOTS:
         QCOMPARE(m_controller->gamesToRestore({scan()}), 0);
     }
 
+    // Spec 07: Upgrade games uses the same applier as picks, and a game
+    // scanned again after a swap keeps its anti-cheat files.
+    void applierAndRescan()
+    {
+        const QByteArray stocked = stock(ver(310, 9, 1, 0));
+        ScannedGame game = scan();
+        game.libraries.antiCheatFiles = {u"Easy Anti-Cheat"_s};
+        ApplyResult result;
+        m_controller->withApplier(m_records.get(), [&](ChoiceApplier &applier) { result = applier.apply(game, u"DLSS"_s); });
+        QCOMPARE(result.status, ApplyResult::Done);
+        QCOMPARE(readFile(dlssPath()), stocked); // the store as on disk, the controller's originals
+        QVERIFY(m_controller->originals().find(key(), u"bin/nvngx_dlss.dll"_s));
+        const ScannedGame again = m_controller->rescan(game);
+        QCOMPARE(again.libraries.files.first().version, ver(310, 9, 1, 0));
+        QCOMPARE(again.libraries.antiCheatFiles, QStringList{u"Easy Anti-Cheat"_s});
+    }
+
     // Picks held while another task runs start with runQueued(), on the games as last scanned.
     void heldPicks()
     {
