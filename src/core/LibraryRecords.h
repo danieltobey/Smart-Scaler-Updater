@@ -17,6 +17,9 @@ struct LibraryRecord {
     QString originalSource;
     bool installedBySsu = false; // set by the upgrade spec once SSU replaces a file
     bool developmentBuild = false; // spec 07 U7, read with the version
+    // Not known yet: saved before spec 07, or the file was put back by SSU.
+    // The next scan reads it even if the file is unchanged.
+    bool developmentBuildUnread = false;
 };
 
 // Saved library records, keyed by the file's full path. Only library data is

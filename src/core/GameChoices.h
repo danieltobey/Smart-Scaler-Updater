@@ -107,14 +107,23 @@ private:
         bool isEmpty() const { return !choice.isLocked() && !waiting && versions.isEmpty(); }
     };
     using GameData = QHash<QString, SelectorData>; // selector -> data
+    // Per game, not per selector (spec 07 U4, U10).
+    struct GameFlags {
+        bool upgradeAnyway = false;
+        QStringList knownAntiCheats;
+        QStringList loggedSkips;
+        bool isEmpty() const { return !upgradeAnyway && knownAntiCheats.isEmpty() && loggedSkips.isEmpty(); }
+    };
 
     // Saves after a change; drops entries back at their defaults.
     void changedLocked(const QString &gameKey, const QString &selector);
+    void flagsChangedLocked(const QString &gameKey);
     bool saveLocked() const;
 
     QString m_path;
     mutable QMutex m_mutex;
     QHash<QString, GameData> m_games;
+    QHash<QString, GameFlags> m_flags;
 };
 
 } // namespace ssu

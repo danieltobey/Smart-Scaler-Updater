@@ -42,6 +42,11 @@ struct ApplyResult {
     QList<MissingLibrary> missing;
     QString error;
     int changed = 0; // files written or restored
+    // One per file changed (spec 07 U10): "nvngx_dlss.dll 310.2.0 → 310.9.1",
+    // "nvngx_dlss.dll 310.9.1 (development build) → 310.9.1",
+    // "nvngx_dlss.dll 310.9.1 → 310.7.128 (original)". Each is also logged,
+    // with the file's path in the game folder in place of its name.
+    QStringList changes = {};
 };
 
 // Puts a game's version choices into its folder (spec 06 V3, V8, V11): for each
@@ -64,6 +69,13 @@ public:
     // Every selector the game has.
     ApplyResult applyAll(const ScannedGame &game);
 
+    // What apply() would change for the game's current choice, as in
+    // ApplyResult::changes, without changing anything (spec 07 U10's "Upgrade
+    // available"). Empty when nothing would change or a download is needed
+    // first. Doesn't look at the install state. Reads files only when their
+    // version and size match what they would be replaced with.
+    QStringList wouldChange(const ScannedGame &game, const QString &selector) const;
+
     // V8: files a game update replaced become the new originals, and the
     // game's choices are applied again (silently: logged as info). Returns the
     // selectors re-applied.
@@ -84,6 +96,11 @@ private:
     LibraryRecords *m_records;
     const VendorVersions *m_versions = nullptr;
 };
+
+// Whether one of the game's upscaler files isn't its original (spec 07 U4's
+// "already upgraded"; spec 06 V11's count): SSU changed one, or DLSS Updater
+// replaced one SSU hasn't kept yet (by version, so nothing is read whole).
+bool differsFromOriginals(const Originals &originals, const ScannedGame &game);
 
 // Downloads what a choice is missing (V3): each lead release and the paired
 // files that shipped alongside it, through spec 05's checks. Blocks. Returns

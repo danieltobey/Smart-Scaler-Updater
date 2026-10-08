@@ -5,6 +5,7 @@
 
 #include "LibrarySources.h"
 #include "PeVersion.h"
+#include "Scan.h"
 #include "TestSupport.h"
 
 #include <QDir>
@@ -427,6 +428,73 @@ private Q_SLOTS:
                                                       {u"libxess.dll"_s, ver(1, 3, 0, 0)}});
         QCOMPARE(s.unreachable, 2);
         QCOMPARE(s.downloaded, QStringList{u"XeSS super resolution 2.0.2"_s});
+    }
+
+    // Spec 07 U5, U7: what the download pass is asked for. A development
+    // build needs the release of its own version; DLSS is left out without an
+    // NVIDIA card, but not when no card can be read.
+    void oldestInGamesRules()
+    {
+        const auto file = [](const QString &name, const Version &v, bool development = false) {
+            LibraryFile f;
+            f.relativePath = name;
+            f.entry = Catalogue::builtIn().match(name);
+            f.version = v;
+            f.developmentBuild = development;
+            return f;
+        };
+        ScannedGame a;
+        a.libraries.files = {file(u"nvngx_dlssg.dll"_s, ver(310, 9, 1, 0), true),
+                             file(u"nvngx_dlss.dll"_s, ver(310, 2, 0, 0)), file(u"libxess.dll"_s, ver(1, 3, 0, 0)),
+                             file(u"sl.interposer.dll"_s, ver(2, 7, 0, 0))};
+        ScannedGame b;
+        b.libraries.files = {file(u"nvngx_dlssg.dll"_s, ver(310, 9, 1, 0)), file(u"nvngx_dlss.dll"_s, ver(310, 3, 0, 0))};
+
+        const QHash<QString, Version> any = oldestInGames({a, b}); // no readable card: nothing left out
+        QCOMPARE(any.size(), 3);
+        QVERIFY(any.value(u"nvngx_dlssg.dll"_s) < ver(310, 9, 1, 0));
+        QVERIFY(any.value(u"nvngx_dlssg.dll"_s) > ver(310, 9, 0, 0));
+        QCOMPARE(any.value(u"nvngx_dlss.dll"_s), ver(310, 2, 0, 0));
+        QVERIFY(!any.contains(u"sl.interposer.dll"_s)); // Streamline is never upgraded (U9)
+
+        GpuVendors nvidia;
+        nvidia.nvidia = true;
+        nvidia.intel = true;
+        QCOMPARE(oldestInGames({a, b}, nvidia), any);
+
+        GpuVendors amd;
+        amd.amd = true;
+        const QHash<QString, Version> noDlss = oldestInGames({a, b}, amd);
+        QCOMPARE(noDlss.keys(), QStringList{u"libxess.dll"_s});
+    }
+
+    // Spec 07 U7: a game's development build of DLSS FG 310.9.1 makes the
+    // pass fetch the release build of the same version.
+    void releaseForDevelopmentBuild()
+    {
+        REQUIRE_REAL_DLLS();
+        QTemporaryDir dir;
+        const QString game = dir.filePath(u"Game"_s);
+        test::writeFile(game + u"/nvngx_dlssg.dll"_s, realDll(u"dlssg-310.9.1-dev.dll"_s));
+        ScannedGame scanned;
+        scanned.libraries = LibraryScanner(Catalogue::builtIn(), nullptr).scan(game);
+        QCOMPARE(scanned.libraries.files.size(), 1);
+        QVERIFY(scanned.libraries.files[0].developmentBuild);
+        FakeGitHub server;
+        LibraryStore store(dir.filePath(u"store"_s));
+        GpuVendors nvidia;
+        nvidia.nvidia = true;
+        const DownloadSummary s = run(server, store, oldestInGames({scanned}, nvidia));
+        QCOMPARE(s.downloaded, QStringList{u"DLSS frame generation 310.9.1"_s});
+        QCOMPARE(readFile(store.filePath(*store.newest(u"nvngx_dlssg.dll"_s))), realDll(u"dlssg-310.9.1-rel.dll"_s));
+
+        // Without an NVIDIA card nothing is asked for at all.
+        server.clearLog();
+        GpuVendors amd;
+        amd.amd = true;
+        LibraryStore other(dir.filePath(u"other"_s));
+        QCOMPARE(run(server, other, oldestInGames({scanned}, amd)).requests, 0);
+        QVERIFY(server.requested().isEmpty());
     }
 
     // FSR 3.1's single file comes from the newest 1.1.x tag.

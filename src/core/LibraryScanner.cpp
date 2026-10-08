@@ -144,10 +144,15 @@ GameLibraries LibraryScanner::scan(const QString &gameFolder) const
         const QString path = root + u'/' + f.relativePath;
         const LibraryRecord *previous = m_store ? m_store->find(path) : nullptr;
         const bool unchanged = previous && previous->size == f.size && previous->modified == f.modified;
+        // Only NVIDIA makes development builds that show a watermark (spec 07 U7).
+        const bool nvidia = f.entry->brand == "DLSS"_L1;
         if (unchanged) {
             f.version = previous->version;
+            f.developmentBuild = previous->developmentBuild;
+            if (nvidia && previous->developmentBuildUnread)
+                f.developmentBuild = isDevelopmentBuildFile(path);
         } else {
-            const PeVersionResult read = readPeVersionFile(path);
+            const PeVersionResult read = readPeVersionFile(path, nvidia ? &f.developmentBuild : nullptr);
             f.version = read.version;
             if (!f.version) {
                 f.versionError = read.error;
@@ -194,6 +199,7 @@ GameLibraries LibraryScanner::scan(const QString &gameFolder) const
         r.version = f.version;
         r.original = f.original;
         r.originalSource = f.originalSource;
+        r.developmentBuild = f.developmentBuild;
         r.installedBySsu = previous && unchanged && previous->installedBySsu;
         result.records.insert(path, r);
     }

@@ -286,6 +286,12 @@ QString readDebugPath(const Reader &r)
     return {};
 }
 
+// NVIDIA builds its development DLLs in a "*_develop" folder (spec 05 S4.4).
+bool isDevelopmentPath(const QString &pdbPath)
+{
+    return pdbPath.contains(u"_develop\\"_s, Qt::CaseInsensitive);
+}
+
 std::optional<PeSignatureLayout> readSignatureLayout(const Reader &r, QString &error)
 {
     const auto headers = readHeaders(r, error);
@@ -346,14 +352,18 @@ std::optional<QDateTime> readPeBuildTime(const QString &path)
     return time;
 }
 
-PeVersionResult readPeVersionFile(const QString &path)
+PeVersionResult readPeVersionFile(const QString &path, bool *developmentBuild)
 {
+    if (developmentBuild)
+        *developmentBuild = false;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
         return failure(file.errorString());
     PeVersionResult result = readVersion(Reader(&file));
     if (!result.version && file.error() != QFileDevice::NoError)
         result.error = file.errorString();
+    else if (developmentBuild && result.version)
+        *developmentBuild = isDevelopmentPath(readDebugPath(Reader(&file)));
     return result;
 }
 
@@ -364,6 +374,17 @@ namespace ssu {
 QString readPeDebugPath(QByteArrayView image)
 {
     return readDebugPath(Reader(image));
+}
+
+bool isDevelopmentBuild(QByteArrayView image)
+{
+    return isDevelopmentPath(readDebugPath(Reader(image)));
+}
+
+bool isDevelopmentBuildFile(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) && isDevelopmentPath(readDebugPath(Reader(&file)));
 }
 
 std::optional<PeSignatureLayout> readPeSignatureLayout(QByteArrayView image, QString *error)

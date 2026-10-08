@@ -43,6 +43,10 @@ bool LibraryRecords::load()
         r.original = Version::fromString(o.value("original"_L1).toString());
         r.originalSource = o.value("originalSource"_L1).toString();
         r.installedBySsu = o.value("installedBySsu"_L1).toBool();
+        // Absent in records saved before spec 07 (or not read yet): read it at the next scan.
+        const QJsonValue development = o.value("developmentBuild"_L1);
+        r.developmentBuild = development.toBool();
+        r.developmentBuildUnread = !development.isBool();
         m_records.insert(it.key(), r);
     }
     return true;
@@ -62,6 +66,8 @@ bool LibraryRecords::save() const
             o.insert("originalSource"_L1, r.originalSource);
         if (r.installedBySsu)
             o.insert("installedBySsu"_L1, true);
+        if (!r.developmentBuildUnread)
+            o.insert("developmentBuild"_L1, r.developmentBuild);
         files.insert(it.key(), o);
     }
     QDir().mkpath(QFileInfo(m_path).path());
@@ -95,6 +101,10 @@ void LibraryRecords::recordWrite(const QString &file, qint64 size, qint64 modifi
     r.modified = modified;
     r.version = version;
     r.installedBySsu = installedBySsu;
+    // A file from the library store is a release build (spec 05 S4.4); an
+    // original put back may be a development build: read at the next scan.
+    r.developmentBuild = false;
+    r.developmentBuildUnread = !installedBySsu;
 }
 
 } // namespace ssu

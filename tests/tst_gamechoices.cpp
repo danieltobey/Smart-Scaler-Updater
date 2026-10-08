@@ -208,6 +208,46 @@ private Q_SLOTS:
         QVERIFY2(error.contains(u"selector"_s), qPrintable(error));
     }
 
+    // Spec 07 U4, U10: per-game Upgrade anyway, known anti-cheat and logged
+    // skips, saved beside the selectors; defaults aren't stored.
+    void upgradeFlags()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(u"choices.json"_s);
+        {
+            GameChoices choices(path);
+            QVERIFY(!choices.upgradeAnyway(u"steam:1"_s));
+            QVERIFY(choices.knownAntiCheats(u"steam:1"_s).isEmpty());
+            QVERIFY(choices.loggedSkips(u"steam:1"_s).isEmpty());
+            choices.setUpgradeAnyway(u"steam:1"_s, true);
+            choices.setKnownAntiCheats(u"steam:2"_s, {u"GameGuard"_s, u"Easy Anti-Cheat"_s, u"GameGuard"_s});
+            choices.setLoggedSkips(u"steam:3"_s, {u"no NVIDIA"_s});
+            choices.setChoice(u"steam:1"_s, u"DLSS"_s, VersionChoice::original());
+            // A game with only these still counts.
+            const QStringList keys = choices.gameKeys();
+            QCOMPARE(QSet<QString>(keys.begin(), keys.end()), (QSet<QString>{u"steam:1"_s, u"steam:2"_s, u"steam:3"_s}));
+        }
+        GameChoices loaded(path);
+        QVERIFY(loaded.load());
+        QVERIFY(loaded.upgradeAnyway(u"steam:1"_s));
+        QCOMPARE(loaded.choice(u"steam:1"_s, u"DLSS"_s).kind, VersionChoice::Original);
+        QCOMPARE(loaded.knownAntiCheats(u"steam:2"_s), (QStringList{u"Easy Anti-Cheat"_s, u"GameGuard"_s}));
+        QCOMPARE(loaded.loggedSkips(u"steam:3"_s), QStringList{u"no NVIDIA"_s});
+        QCOMPARE(loaded.gameKeys().size(), 3);
+
+        // Back at the defaults: nothing kept.
+        loaded.setUpgradeAnyway(u"steam:1"_s, false);
+        loaded.setChoice(u"steam:1"_s, u"DLSS"_s, VersionChoice::latest());
+        loaded.setKnownAntiCheats(u"steam:2"_s, {});
+        QCOMPARE(loaded.gameKeys(), QStringList{u"steam:3"_s});
+        loaded.removeGame(u"steam:3"_s);
+        QVERIFY(loaded.gameKeys().isEmpty());
+        GameChoices reloaded(path);
+        QVERIFY(reloaded.load());
+        QVERIFY(reloaded.gameKeys().isEmpty());
+        QVERIFY(reloaded.loggedSkips(u"steam:3"_s).isEmpty());
+    }
+
     void gameKeys()
     {
         Game steam;
