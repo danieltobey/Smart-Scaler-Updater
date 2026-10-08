@@ -1,7 +1,7 @@
 # 06 Version choice and originals
 
-**Status:** 🟢 Approved (2026-10-06, round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
-**Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (folder lines, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
+**Status:** ✅ Verified 2026-10-07: phases 1 (core) and 2 (game panel) built; verification 1-5 automated and passing, 6 checked by hand on copies of five games. Approved 2026-10-06 (round 3). Reworked from round 1's *Backup and undo* after Daniel's answers; V1-V12 as amended by his round 2 answers (below).
+**Depends on:** spec 01 items 9-12 and the *Backup* line of its Decided section, amended by D16; spec 03 L5, L6, L7, R2 (several library folders, DLSS Updater backups, change tracking); spec 04 W3 (game panel); spec 05 S2, S4, S5 (versions from files, checks, library store); D2, D7, D13, D16. CLAUDE.md rule 6: no real game install is changed until this spec is built and verified.
 
 ## Summary
 In the game panel, each upscaler the game has gets a version selector. It lists *Latest* (the default, which always follows the newest version), every vendor release back to the game's launch version, and the game's original files. Picking a version locks the game to it: SSU downloads it if needed, checks it and swaps it in. Beside each selector are a thumbs up/down and a note, both per game and per version, for the user's own reference. The only thing SSU keeps from a game is its original upscaler files, so *Original* can always be chosen even when the vendor never published that build.
@@ -29,7 +29,7 @@ Recorded as D16 (supersedes D14).
 12. **Q12:** yes, named **Restore all games to original upscaler versions** (V11).
 
 ## Facts from Daniel's machine (2026-10-06, read-only)
-- **Many originals are not vendor releases.** 10 library folders have DLSS **310.7.128** as their original (from DLSS Updater's backups), and Void Crew has **3.1.11**. NVIDIA's repository has neither: its tags go 310.7.0 → 310.9.1 and 3.1.10 → 3.1.13. So for those games, the kept original is the only copy of that build anywhere. It's what makes *Original* possible, not only a precaution.
+- **Many originals are not vendor releases.** 10 library folders have DLSS **310.7.128** as their original (from DLSS Updater's backups). NVIDIA's repository doesn't have it: its releases go 310.7.0 → 310.9.1. So for those games, the kept original is the only copy of that build anywhere. It's what makes *Original* possible, not only a precaution. *(Corrected while building: Void Crew's 3.1.11 **is** a vendor release. NVIDIA's "3.1.10" release holds DLSS 3.1.11, so release names and file versions don't always match. Spec 05 S2 reads versions from files for this reason.)*
 - 122 `.dlsss` files take 2.05 GB; 79 of them are different files (1.24 GB).
 - The Steam library and SSU's data folder are on the same file system (`/var/home`).
 - Vendor tags: DLSS 26 (v2.2.1 to v310.9.1), FidelityFX 16, XeSS 12.
@@ -43,7 +43,7 @@ Recorded as D16 (supersedes D14).
 - **V2. What the list holds, top to bottom:**
   - **Latest (310.9.1)**: the default. Shows what it currently means.
   - Every vendor release from newest down to the game's **launch version** (Q7), with no duplicates. Labelled by version and date: *310.9.1 (Sep 8)*. Versions in the library store carry a *downloaded* mark (an icon).
-  - **Original (310.7.128)**: the game's own file, with its own mark. When the original is also a vendor release, the two are one entry with both marks.
+  - **Original (310.7.128, Jun 12)**: the game's own file, with its own mark, dated like the releases. Its date is the build date in the DLL's header, since many originals were never published (no release to date them by), and the file's time on disk only says when it was installed. No date when the header has no plausible one. When the original is also a vendor release, the two are one entry with both marks, dated by the release. *(Daniel, 2026-10-07: the original shows a date like the rest.)*
   - Each entry with a note shows a note icon, with the note as its tooltip. A rated entry shows its thumb. So the user can read notes and ratings before switching.
 - **V3. Picking an entry acts at once and locks.** A specific version or *Original* locks that upscaler for that game. Automatic passes leave it alone until the user picks *Latest* again. Picking is the permission to download and change the game (D13).
   - If the version isn't downloaded, it is downloaded and checked exactly as in spec 05 (intact, vendor-signed, not a development build), then swapped in (V7). The status line shows progress. If the download or check fails, the selector goes back to the previous choice and an Important error says why.
@@ -60,8 +60,58 @@ Recorded as D16 (supersedes D14).
 - **V8. A game update replaces the original** (Q8). When a scan finds an upscaler file changed by something other than SSU (spec 03 L7), that file is what the game now ships. It becomes the new *Original*, and the previous kept original is released. SSU then re-applies the game's selection (*Latest* or the locked version, spec 01 item 9, silently). If the game's own update is newer than the locked version, nothing is special: the lock still holds.
 - **V9. Keeping and removing originals** (answer 5, Q11). A game's originals are removed when its launcher says it is uninstalled, together with its selections, notes and ratings. A game that only *can't be reached* (another drive not mounted, an SD card out) keeps everything. Otherwise SSU would lose the only copy of a 310.7.128 and leave its own file in the game when the drive comes back.
 - **V10. Library store keeps what's locked.** Spec 05's pruning already keeps versions in use. A version locked by any game counts as in use. A version nobody uses any more is pruned after the next pass and loses its *downloaded* mark; picking it again downloads it again.
-- **V11. Leaving SSU** (Q12). Settings has one button for people leaving SSU: **Restore all games to original upscaler versions**. After one confirmation (*14 games will get their original upscaler files back*), it sets every selector of every game to *Original*. Spec 01's *Undo everything* becomes this.
+- **V11. Leaving SSU** (Q12). Settings has one button for people leaving SSU: **Restore all games to original upscaler versions**. After one confirmation (*14 games will get their original upscaler files back*), it sets every selector of every game to *Original*. Spec 01's *Undo everything* becomes this. Like *Original* itself (V3, V6), this also puts back the game's own files where DLSS Updater replaced them, from its `.dlsss` backups, which stay where they are; those games are in the count. *(Made explicit 2026-10-07, when *Original* was fixed to do this.)* When no game would change, it says *Every game already has its original upscaler files* and does nothing.
 - **V12. Where it's stored.** Selections, notes and ratings go in one JSON file in SSU's data folder (`game-choices.json`), keyed by game (store and ID, or folder for folder-search games) and upscaler column. Written atomically. Not in Settings' INI: it's data about games, and V9 removes it per game.
+
+## Build notes (phase 1, 2026-10-06)
+Phase 1 is the core, with no window changes. It was built by three agents in parallel (CLAUDE.md rule 7). Phase 2 adds the game panel's selectors, the notes and thumbs, removing the FSR FG column, and the Settings button.
+
+- **Code:**
+  - `Originals`: kept originals, hard links or copies, the index, `.dlsss` intake, game updates, release.
+  - `GameWriter`: the only writer into game folders.
+  - `GameChoices`: choices, waiting flags, notes and ratings.
+  - `VendorVersions`: release lists and `fetchRelease`.
+  - `ChoiceApplier`: applying choices, game updates, restore all, versions in use, and `fetchMissing`.
+  - Catalogue entries have a `selector`. FSR frame generation and the loader belong to *FSR*, and XeLL to *XeSS FG*.
+  - `gameKey()` gives each game a stable key (`steam:<id>`, …).
+  - `LibraryRecords::recordWrite` notes SSU's own writes, so the next scan doesn't take a deliberate older version for a game update ("version went down").
+- **Listing versions (design notes, checked against GitHub):**
+  - The design notes assumed one request per file path. In fact one commits request **per series folder** covers every file in it: 4 requests in total (DLSS, FSR 2.x, FSR 3.1, XeSS). The version of each file at each commit is then read with partial downloads.
+  - First real run: 4 API requests, 232 partial downloads, 34 s. Second run: 4 conditional requests (not counted by GitHub) and nothing downloaded, 0.18 s.
+- **Releases found (2026-10-06):**
+  - DLSS: `nvngx_dlss` 23 (2.2.16 to 310.9.1), `nvngx_dlssg` 6, `nvngx_dlssd` 9.
+  - FSR SDK 2.x: 4 releases (upscaler 4.0.2 to 4.1.1).
+  - FSR 3.1: 5 releases of `amd_fidelityfx_dx12` and `_vk`.
+  - XeSS: `libxess` 9, `libxess_dx11` 3, `libxess_fg` 5, `libxell` 5.
+  - No release is missed. The two DLSS tags without commits of their own (v2.3.2, v3.1.0a) add no files.
+- **Paired files:**
+  - FSR SDK 2.x files are downloaded and swapped as one set from one commit.
+  - XeLL isn't a set member. It follows XeSS FG as "the XeLL released at or before that frame-generation release" (`releaseAlongside`).
+  - `libxess` and `libxess_dx11` are both XeSS leads. Each follows its own newest version under *Latest*. Under a locked version, `libxess_dx11` follows the lead's release.
+- **Never while busy (V3):** phase 1 waits while the launcher is installing or updating the game. Steam's "running" flag isn't reliable (a game showed as running for hours while closed). On Linux, replacing a DLL while a game runs is safe: the running game keeps the old file until it restarts. A real running check stays with the upgrade spec, as spec 02 R9 planned.
+- **Restoring Original copies the kept file back** rather than linking it. The kept file then stays independent of whatever later writes into the game folder.
+
+## Build notes (phase 2, 2026-10-06)
+Built by three agents in parallel (CLAUDE.md rule 7): the panel, the controller and window wiring, and the columns and Settings button.
+
+- **Code:**
+  - `VersionSelector` (app): one row per selector in the panel's *Versions* section, above *Upscaler libraries*. Line 1 is the name and the list; line 2 is thumbs up/down and the note box. A status line appears when there is something to say. Marks (downloaded, original, note, thumb) are drawn after each label.
+  - `ChoiceController` (app): builds the selector rows, runs picks, waiting choices, game updates, uninstalls and *Restore all* on its own thread. It owns `game-choices.json`, `originals/`, `vendor-versions.json` and `game-folders.json` (each game key's folder, for V9).
+  - `SelectorRows.h`: the rows the controller builds and the panel shows.
+- **List rules:**
+  - When the original is also a vendor release, it is one release entry with the original mark, and no separate *Original* follows. Picking it sets *Original*: the exact bytes, no download. Otherwise *Original* ends the list, even when its version is unknown.
+  - *Latest* shows what it would give: the newest stored version above the game's own, else the game's own version.
+  - *Original* (and a locked version equal to it) puts back DLSS Updater's backup when DLSS Updater replaced the file, keeping the backup as the original first (V6); it acts whenever the game's file differs from its original, not only when SSU changed it. *(Fixed 2026-10-07: on Daniel's copies, picking Original changed nothing.)*
+  - The launch version, which floors the list and labels *Original*, is the kept original, else DLSS Updater's backup beside the file (V6), else the file itself. *(Fixed 2026-10-07: the backup was ignored until SSU had kept an original, so on Daniel's copies, which DLSS Updater had moved to 310.9.1, every list held only 310.9.1.)*
+  - Before any release list is fetched, stored versions at or above the launch version are listed. A locked version missing from the list is added so it still shows.
+- **Network (D13):** *Download newer libraries* also refreshes the release lists, after its downloads, with *Listing available versions…* in the status line (spec 05 S7). A pick is the permission to download what it needs, including the release list if a picked release isn't cached.
+- **One task at a time:** a pick made while a scan or download runs is held (*Queued until the current task has finished*) and runs afterwards. Update All waits for held picks. The scan and the picks share one set of library records.
+- **After each scan:** game updates become the new originals and choices are re-applied (V8); waiting choices are applied to games now idle (V3). A waiting choice that fails stays waiting and is retried at the next scan, with an Important error each time.
+- **Failed pick:** the previous choice comes back, the row reads *Couldn't change it: …*, and an Important error is logged with the game as source.
+- **Uninstall (V9):** a game's data is removed when the game is missing from the scan, its folder is gone, and the folder that held it still exists. If that folder is gone too (drive not mounted) or SSU never knew the game's folder, everything is kept.
+- **FSR FG column removed:** the table has six library columns. The FSR cell's tooltip names the frame-generation version. A table layout saved with seven columns is dropped once (otherwise the hidden FSR FG column would hide XeSS).
+- **Settings:** *Leaving SSU* group with **Restore all games to original upscaler versions**. One confirmation names the number of games; with none, an information message and nothing happens.
+- **Test fixture note:** the fixture `dlss-310.9.1.dll` doesn't match the size in the recorded 310.9.1 listing, so the automated pick-and-swap test uses DLSS FG.
 
 ## Required behaviour
 Draft, follows V1-V12; renumbered once agreed.
@@ -98,12 +148,12 @@ Draft, follows V1-V12; renumbered once agreed.
 - Tests run entirely on fixture folders (rule 6): fake game folders with real DLLs from `tests/fetch-real-dlls.sh`, a `.dlsss` case, a lone `.dlsss`, an original on "another file system" (simulated `EXDEV`), a corrupted kept original, a failed write.
 
 ## Verification
-1. Automated: the list for a game with original 310.7.128 shows *Latest*, vendor releases 310.9.1 down to the first release at or above the launch version, and *Original (310.7.128)* (items 1, 2). Recorded GitHub responses only.
+1. Automated: the list for a game with original 310.7.128 shows *Latest*, vendor releases 310.9.1 down to the first release at or above the launch version, and *Original (310.7.128)*, dated by its build when its header has a date; a DLSS Updater backup gives the launch version before SSU has kept anything (items 1, 2). Recorded GitHub responses only.
 2. Automated: picking an undownloaded version downloads, checks and swaps it; a failed check reverts the choice; the game file is byte-identical to the vendor file (items 3, 4, 9).
 3. Automated: *Original* after a swap restores a byte-identical file with its old modification time; with a `.dlsss`, the `.dlsss` is the source and is untouched (items 7, 8, 9).
 4. Automated: a simulated game update replaces the original and re-applies the lock (item 10); a thumbs-down version doesn't change what *Latest* picks (item 2); FSR 2.x files swap as one set (item 1).
 5. Automated: uninstall removes a game's originals and choices; an unreachable folder keeps them (item 11). Under sanitizers.
-6. By hand, on copies of Daniel's game folders only (rule 6): the selectors, marks, notes and ratings read clearly; swapping back and forth works.
+6. By hand, on copies of Daniel's game folders only (rule 6): the selectors, marks, notes and ratings read clearly; swapping back and forth works. **Passed 2026-10-07** on reflink copies of Crysis 3 Remastered, Darktide, Cyberpunk 2077, Void Crew and Helldivers 2 (SSU run with a separate home, so no real game was visible to it). Daniel picked *Original*, a downloaded 310.9.1, and *Restore all* (5 games). Afterwards every one of the 19 files with a DLSS Updater backup matched its `.dlsss` byte for byte with the backup's file time, the 28 others and every `.dlsss` matched the real games, and no stray files were left. The check found four problems, fixed and covered by tests before it passed: the list ignored `.dlsss` launch versions, *Original* didn't restore from `.dlsss`, the progress text, and the missing date on *Original*.
 
 ## Open questions
 None. Q7-Q12 answered by Daniel (round 2). To verify while building: listing versions with ranged reads (design notes), and whether XeSS FG needs a matching `libxess` (V1).

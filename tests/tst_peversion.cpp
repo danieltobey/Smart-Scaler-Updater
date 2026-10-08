@@ -4,6 +4,7 @@
 #include "PeVersion.h"
 #include "TestSupport.h"
 
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -72,6 +73,29 @@ private Q_SLOTS:
 
     // Real DLLs copied by tests/fetch-real-dlls.sh (git-ignored, vendor files).
     // Expected versions are from the files' own FileVersion strings.
+    // Spec 06 V2: the original's date is its build time stamp, when plausible.
+    void buildTime()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(u"a.dll"_s);
+        QByteArray pe = test::makePe(ver(1, 0, 0, 0));
+        test::writeFile(path, pe);
+        QVERIFY(!readPeBuildTime(path)); // 0: none
+        test::put32(pe, 0x48, 1749686400);   // 2025-06-12 00:00 UTC
+        test::writeFile(path, pe);
+        QCOMPARE(readPeBuildTime(path)->date(), QDate(2025, 6, 12));
+        test::put32(pe, 0x48, 0xF0000000u); // 2097: a reproducible build's hash
+        test::writeFile(path, pe);
+        QVERIFY(!readPeBuildTime(path));
+        test::writeFile(path, "MZ");
+        QVERIFY(!readPeBuildTime(path));
+        QVERIFY(!readPeBuildTime(dir.filePath(u"missing.dll"_s)));
+
+        const QString real = test::fixturesDir() + u"/real-dlls/dlss-310.9.1.dll"_s;
+        if (QFileInfo::exists(real))
+            QCOMPARE(readPeBuildTime(real)->date(), QDate(2026, 9, 2));
+    }
+
     void realDlls_data()
     {
         QTest::addColumn<QString>("file");

@@ -3,6 +3,7 @@
 // that is always offline and counts what was asked.
 
 #include "AppSettings.h"
+#include "ChoiceController.h"
 #include "GamePanel.h"
 #include "GamesModel.h"
 #include "GamesTab.h"
@@ -13,8 +14,13 @@
 #include "MainWindow.h"
 #include "ScanController.h"
 #include "TestSupport.h"
+#include "VersionSelector.h"
 
 #include <QAction>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QHeaderView>
+#include <QStandardItemModel>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -105,9 +111,10 @@ private Q_SLOTS:
             QVERIFY(!w.gamesTab()->scanAction()->isEnabled());
             QVERIFY(finished.wait(10000));
             // Then Download newer libraries, with the scan's result: NVIDIA and
-            // Intel are asked (the games have DLSS and XeSS), and are offline.
+            // Intel are asked (the games have DLSS and XeSS), and are offline;
+            // then their release lists (spec 06 V2), offline too.
             QVERIFY(downloaded.wait(10000));
-            QCOMPARE(m_requests, 2);
+            QCOMPARE(m_requests, 4);
             QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
             QVERIFY(w.gamesTab()->downloadAction()->isEnabled());
             QCOMPARE(w.scanner()->scansStarted(), 1);
@@ -157,21 +164,35 @@ private Q_SLOTS:
         installLogHandler(nullptr);
     }
 
-    // W2: Collapse all / Expand all hides the folder lines, and is remembered.
-    void expandToggle()
+    // Spec 06 V1: a table layout saved with the old seven library columns
+    // (FSR FG) is dropped rather than hiding the wrong column; the new one is kept.
+    void oldHeaderState()
     {
-        LogModel log(m_dir.filePath(u"data/log4.jsonl"_s));
+        AppPaths paths = m_paths;
+        paths.settings = m_dir.filePath(u"config/header.ini"_s);
         {
-            MainWindow w(m_paths, &log, offline());
-            QToolButton *button = w.gamesTab()->expandButton();
-            QCOMPARE(button->text(), u"Collapse all"_s); // starts expanded
-            button->click();
-            QCOMPARE(button->text(), u"Expand all"_s);
+            QStandardItemModel old(0, 10); // Game, Launcher, 7 library columns, Status
+            QHeaderView header(Qt::Horizontal);
+            header.setModel(&old);
+            header.setSectionHidden(6, true); // FSR FG, where XeSS is now
+            AppSettings settings(paths.settings);
+            settings.setState(u"gamesHeader"_s, header.saveState());
+        }
+        LogModel log(m_dir.filePath(u"data/log5.jsonl"_s));
+        const int xess = GamesModel::libraryColumn(int(Catalogue::columns().indexOf(u"XeSS"_s)));
+        QCOMPARE(xess, 6);
+        {
+            MainWindow w(paths, &log, offline());
+            QHeaderView *header = w.gamesTab()->view()->header();
+            QCOMPARE(header->count(), GamesModel::columnTotal());
+            QVERIFY(!header->isSectionHidden(xess));
+            header->setSectionHidden(GamesModel::libraryColumn(0), true); // DLSS
             w.close();
         }
-        MainWindow w(m_paths, &log, offline());
-        QCOMPARE(w.gamesTab()->expandButton()->text(), u"Expand all"_s);
-        w.gamesTab()->expandButton()->click();
+        MainWindow w(paths, &log, offline());
+        QHeaderView *header = w.gamesTab()->view()->header();
+        QVERIFY(header->isSectionHidden(GamesModel::libraryColumn(0)));
+        QVERIFY(!header->isSectionHidden(xess));
         w.close();
     }
 
@@ -226,6 +247,90 @@ private Q_SLOTS:
         QVERIFY(added.wait());
         QCOMPARE(w.logTab()->importantCount(), 1);
         installLogHandler(nullptr);
+    }
+
+    // Spec 06: a pick made while a scan runs waits for it, then runs on the
+    // games the scan found; nothing else starts while it runs.
+    void pickHeldBehindScan()
+    {
+        LogModel log(m_dir.filePath(u"data/log5.jsonl"_s));
+        MainWindow w(m_paths, &log, offline());
+        const QModelIndex alpha = w.gamesModel()->index(0, 0);
+        QCOMPARE(alpha.data().toString(), u"Alpha Strike"_s);
+        const ScannedGame game = *w.gamesModel()->game(alpha);
+        const QString key = gameKey(game.game);
+
+        QSignalSpy scanned(w.scanner(), &ScanController::finished);
+        QSignalSpy applied(w.choices(), &ChoiceController::finished);
+        w.runScan();
+        QVERIFY(w.scanner()->isRunning());
+        w.pickVersion(game.game.folder, u"DLSS"_s, VersionChoice::original());
+        QVERIFY(w.choices()->hasQueued());
+        QVERIFY(!w.choices()->isRunning());
+        QCOMPARE(w.choices()->choices().choice(key, u"DLSS"_s), VersionChoice::original()); // saved at once
+        QVERIFY(scanned.wait(10000));
+        QVERIFY(w.choices()->isRunning() || applied.size() == 1);
+        if (applied.isEmpty()) {
+            QVERIFY(!w.gamesTab()->updateAllButton()->isEnabled());
+            QVERIFY(applied.wait(10000));
+        }
+        QVERIFY(!w.choices()->hasQueued());
+        QVERIFY(w.gamesTab()->updateAllButton()->isEnabled());
+        w.choices()->choices().setChoice(key, u"DLSS"_s, VersionChoice::latest());
+    }
+
+    // Spec 05 S7: percentage, every megabyte, the full total once done.
+    void downloadProgress()
+    {
+        constexpr qint64 MB = 1000 * 1000;
+        QCOMPARE(downloadProgressText(u"libraries"_s, 119 * MB, 291 * MB), u"Downloading libraries… 40% (119 of 291 MB)"_s);
+        QCOMPARE(downloadProgressText(u"libraries"_s, 111 * MB, 291 * MB), u"Downloading libraries… 38% (111 of 291 MB)"_s);
+        QCOMPARE(downloadProgressText(u"libraries"_s, 291 * MB, 291 * MB), u"Downloading libraries… 100% (291 of 291 MB)"_s);
+        QCOMPARE(downloadProgressText(u"DLSS 310.4.0"_s, 2 * MB, 4 * MB), u"Downloading DLSS 310.4.0… 50%"_s);
+        QCOMPARE(downloadProgressText(u"libraries"_s, 0, 0), u"Downloading libraries…"_s);
+
+        // At most one update a second, but the first and the finished one always.
+        ProgressThrottle throttle;
+        QVERIFY(throttle.due(1 * MB, 291 * MB));
+        QVERIFY(!throttle.due(2 * MB, 291 * MB));
+        QVERIFY(throttle.due(291 * MB, 291 * MB));
+        QTest::qWait(1050);
+        QVERIFY(throttle.due(3 * MB, 291 * MB));
+    }
+
+    // Spec 06 V3, V4: a pick and a note made in the game panel reach the game's choices.
+    void pickFromPanel()
+    {
+        LogModel log(m_dir.filePath(u"data/log6.jsonl"_s));
+        MainWindow w(m_paths, &log, offline());
+        const ScannedGame game = *w.gamesModel()->game(w.gamesModel()->index(0, 0));
+        const QString key = gameKey(game.game);
+        w.gamesTab()->openGame(game.game.folder);
+        VersionSelector *dlss = w.gamesTab()->panel()->selector(u"DLSS"_s);
+        QVERIFY(dlss);
+        const QList<SelectorEntry> entries = dlss->row().entries;
+        QCOMPARE(entries.first().kind, SelectorEntry::Latest);
+        const auto original = std::ranges::find_if(entries, [](const SelectorEntry &e) {
+            return e.choice() == VersionChoice::original();
+        });
+        QVERIFY(original != entries.end());
+
+        QSignalSpy applied(w.choices(), &ChoiceController::finished);
+        const int index = int(original - entries.begin());
+        dlss->combo()->setCurrentIndex(index);
+        Q_EMIT dlss->combo()->activated(index); // as a user's pick
+        QCOMPARE(w.choices()->choices().choice(key, u"DLSS"_s), VersionChoice::original());
+        QVERIFY(applied.size() == 1 || applied.wait(10000));
+
+        dlss = w.gamesTab()->panel()->selector(u"DLSS"_s); // the panel may have rebuilt it
+        QVERIFY(dlss);
+        QCOMPARE(dlss->combo()->currentIndex(), index);
+        if (original->version) {
+            QTest::keyClicks(dlss->note(), u"crisp"_s);
+            QCOMPARE(w.choices()->choices().note(key, u"DLSS"_s, *original->version), u"crisp"_s);
+            w.choices()->choices().setNote(key, u"DLSS"_s, *original->version, {});
+        }
+        w.choices()->choices().setChoice(key, u"DLSS"_s, VersionChoice::latest());
     }
 };
 

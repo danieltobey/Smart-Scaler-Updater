@@ -48,7 +48,8 @@ private Q_SLOTS:
             m_games << scan(n);
     }
 
-    // Item 5, 6 (verification 1): rows, folder lines, highest version, empty cells.
+    // Items 5, 6, 9 (verification 1): one row per game, highest version, per-folder
+    // versions in the tooltip and Status, empty cells.
     void rows()
     {
         GamesModel model;
@@ -58,16 +59,16 @@ private Q_SLOTS:
 
         const QModelIndex delta = model.index(0, 0);
         QCOMPARE(delta.data().toString(), u"Delta"_s);
-        QCOMPARE(model.rowCount(delta), 2); // one line per folder
-        QCOMPARE(model.index(0, 0, delta).data().toString(), u"binaries"_s);
-        QCOMPARE(model.index(1, 0, delta).data().toString(), u"binaries/plugins"_s);
-        QCOMPARE(model.index(0, col(u"DLSS"_s), delta).data().toString(), u"310.2.0"_s);
-        QCOMPARE(model.index(1, col(u"DLSS"_s), delta).data().toString(), u"310.10.0"_s);
-        QCOMPARE(model.index(0, col(u"DLSS"_s)).data().toString(), u"310.10.0"_s); // highest on the game row
+        QCOMPARE(model.rowCount(delta), 0); // no folder lines (spec 03 L5)
+        QVERIFY(!model.index(0, 0, delta).isValid());
+        QCOMPARE(model.index(0, col(u"DLSS"_s)).data().toString(), u"310.10.0"_s); // highest of the folders
+        QCOMPARE(model.index(0, col(u"DLSS"_s)).data(Qt::ToolTipRole).toString(),
+                 u"binaries/: 310.2.0\nbinaries/plugins/: 310.10.0"_s);
         QCOMPARE(model.index(0, col(u"DLSS FG"_s)).data().toString(), u"310.9.1"_s);
+        QVERIFY(!model.index(0, col(u"DLSS FG"_s)).data(Qt::ToolTipRole).isValid()); // in one folder only
         QVERIFY(!model.index(0, col(u"XeSS"_s)).data().isValid());
-        QCOMPARE(model.parent(model.index(1, 0, delta)), delta);
-        QCOMPARE(model.game(model.index(1, 3, delta))->game.name, u"Delta"_s);
+        QCOMPARE(model.index(0, GamesModel::statusColumn()).data().toString(), u"Versions differ between folders"_s);
+        QCOMPARE(model.game(model.index(0, 3))->game.name, u"Delta"_s);
 
         const QModelIndex alpha = model.index(1, 0);
         QCOMPARE(model.rowCount(alpha), 0); // one folder: no child lines
@@ -111,6 +112,32 @@ private Q_SLOTS:
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
     }
 
+    // Spec 06 V1: six library columns, no FSR FG; the FSR cell shows the
+    // upscaler, with the SDK 2.x frame generation in its tooltip.
+    void fsrFrameGeneration()
+    {
+        QCOMPARE(cols(), (QStringList{u"DLSS"_s, u"DLSS FG"_s, u"DLSS RR"_s, u"FSR"_s, u"XeSS"_s, u"XeSS FG"_s}));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        test::writeDll(dir.filePath(u"Fox/amd_fidelityfx_upscaler_dx12.dll"_s), ver(4, 0, 2, 0));
+        test::writeDll(dir.filePath(u"Fox/amd_fidelityfx_framegeneration_dx12.dll"_s), ver(3, 1, 4, 0));
+        test::writeDll(dir.filePath(u"Fox/amd_fidelityfx_loader_dx12.dll"_s), ver(1, 0, 0, 0));
+        Game g;
+        g.name = u"Fox"_s;
+        g.folder = QFileInfo(dir.filePath(u"Fox"_s)).canonicalFilePath();
+        GamesModel model;
+        model.setGames({ScannedGame{g, LibraryScanner(Catalogue::builtIn(), nullptr).scan(g.folder)}}, true);
+        QCOMPARE(model.columnCount(), 2 + 6 + 1);
+        QCOMPARE(model.headerData(col(u"FSR"_s), Qt::Horizontal, Qt::DisplayRole).toString(), u"FSR"_s);
+        QCOMPARE(model.headerData(col(u"XeSS"_s), Qt::Horizontal, Qt::DisplayRole).toString(), u"XeSS"_s);
+        QCOMPARE(model.index(0, col(u"FSR"_s)).data().toString(), u"4.0.2"_s);
+        const QString tip = model.index(0, col(u"FSR"_s)).data(Qt::ToolTipRole).toString();
+        QVERIFY2(tip.contains(u"Frame generation: 3.1.4"_s), qPrintable(tip));
+        QVERIFY(!tip.contains(u"1.0.0"_s)); // the loader isn't listed
+        // FSR 3.1's single file: no separate frame generation line.
+        QVERIFY(!model.index(0, col(u"XeSS"_s)).data(Qt::ToolTipRole).isValid());
+    }
+
     // Items 5, 7, 8 (verification 2): only games with libraries, name filter, numeric version sort.
     void proxy()
     {
@@ -126,7 +153,6 @@ private Q_SLOTS:
         };
         proxy.sort(GamesModel::GameColumn, Qt::AscendingOrder);
         QCOMPARE(names(), (QStringList{u"Alpha"_s, u"Delta"_s, u"Echo"_s})); // Bravo has no library
-        QCOMPARE(proxy.rowCount(proxy.index(1, 0)), 2);                       // Delta's folder lines stay
 
         // Numerically: 3.7.20 < 310.9.1 < 310.10.0 (as text 310.10 would come first); empty last both ways.
         proxy.sort(col(u"DLSS"_s), Qt::AscendingOrder);

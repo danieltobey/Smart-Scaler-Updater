@@ -69,6 +69,46 @@ Automated tests pass, also under sanitizers. A real pass from the command line a
 ## Games list and Settings wording (2026-10-06, Daniel's requests)
 | Change | Status |
 |---|---|
-| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered | ✅ |
+| *Collapse all* / *Expand all* above the Games table hides or shows every game's folder lines; remembered (removed 2026-10-07 with the folder lines, below) | ✅ |
 | *Show all games* removed: the table lists only games with an upscaler library | ✅ |
 | Shorter explanations under *Extra game folders* and *Compatibility mode* | ✅ |
+
+## Version choice and originals (spec 06, phase 1: core, 2026-10-06)
+Automated tests on fixture folders, then verified with phase 2 (below) on copies of five games, 2026-10-07. Game updates and uninstalls are covered by automated tests only.
+
+| Change | Status |
+|---|---|
+| Originals: before SSU changes an upscaler file, the game's own file (or DLSS Updater's `.dlsss`, never touched) is kept in SSU's data folder as a hard link (no extra space), or as a copy on another drive. Each is checked by SHA-256 before use and released when the game is uninstalled | ✅ |
+| Safe writes into game folders: original kept first or no change; temporary file, check, then a one-step rename; Original restores the exact bytes, permissions and file time | ✅ |
+| Choices per game and upscaler (Latest, Original, a locked version), with notes and thumbs per version. Paired files share one selector (FSR set, XeSS FG with XeLL) | ✅ |
+| Vendor release lists: every DLSS, FSR and XeSS release read from the repositories with 4 API requests plus partial downloads, cached; a chosen release is downloaded through spec 05's checks | ✅ |
+| Applying choices: Latest never goes below the game's own version; a missing release is asked for before anything changes; waits while the launcher updates the game; a game update's file becomes the new original and the choice is re-applied; restore all games to their originals | ✅ |
+
+
+## Version choice in the window (spec 06, phase 2, 2026-10-06)
+Automated tests pass (18 suites, also under sanitizers). Checked by hand by Daniel on copies of five games (2026-10-07); afterwards every file matched its original byte for byte. No real game folder has been changed.
+
+| Change | Status |
+|---|---|
+| Game panel *Versions* section: one selector per upscaler (DLSS, DLSS FG, DLSS RR, FSR, XeSS, XeSS FG) listing *Latest*, vendor releases down to the game's launch version and *Original*, with downloaded, original, note and thumb marks | ✅ |
+| Picking acts at once: downloads and checks the version if needed, swaps it in, and locks it; a failure puts the previous choice back with an Important error | ✅ |
+| Thumbs up/down and a note per game, upscaler and version, saved as you type | ✅ |
+| Picks during a scan or download wait for it; choices for a game Steam is updating are applied after a later scan finds it idle | ✅ |
+| After each scan: a game update's files become the new originals and the choice is re-applied; an uninstalled game's originals and choices are removed (kept while its drive is unmounted) | ✅ |
+| *Download newer libraries* also refreshes the vendor release lists, and keeps every version a game is locked to | ✅ |
+| FSR FG column removed (six library columns); frame-generation version in the FSR cell's tooltip; old saved table layouts reset once | ✅ |
+| Settings: *Restore all games to original upscaler versions*, with one confirmation | ✅ |
+
+## One row per game (2026-10-07, Daniel's request; specs 03 L5, 04 W2)
+| Change | Status |
+|---|---|
+| Games table is a flat list: no folder lines under a game, no expand arrows, *Collapse all* / *Expand all* removed | ✅ |
+| A game with several library folders shows the highest version per column; when folders differ, the cell's tooltip lists each folder's version and Status reads *Versions differ between folders* | ✅ |
+
+## Hand-check fixes (2026-10-07, specs 05 S7, 06 V2)
+| Change | Status |
+|---|---|
+| Selectors list every release back to the game's launch version when a DLSS Updater backup is beside the file (the list held only the newest version on games DLSS Updater had moved) | ✅ |
+| *Original* puts back the game's own file where DLSS Updater replaced it (from the `.dlsss`, which stays); *Restore all* does the same and counts those games (picking *Original* changed nothing on such games) | ✅ |
+| *Original* is dated like the releases, by the build date in the DLL's header: *Original (310.7.128, Jun 12)* | ✅ |
+| Status line: *Downloading libraries… 40% (117 of 291 MB)*, every megabyte, redrawn at most once a second; *Listing available versions…* while the release lists refresh after the downloads (it showed the last download's message for about 20 s) | 🟡 (tests pass; not yet seen by Daniel) |

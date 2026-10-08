@@ -27,4 +27,4 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 | [03 Library detection and versioning](03-library-detection.md) | ✅ Verified (phase 1; cold-disk timing still to measure) |
 | [04 Main window and settings](04-main-window.md) | ✅ Verified (phase 1, with task-controls and Update pending refinements) |
 | [05 Library sources and integrity](05-library-sources.md) | ✅ Verified (phase 1) |
-| [06 Version choice and originals](06-version-choice.md) | 🟢 Approved (round 3) |
+| [06 Version choice and originals](06-version-choice.md) | ✅ Verified (phases 1 and 2) |

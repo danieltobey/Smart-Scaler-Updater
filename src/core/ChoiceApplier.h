@@ -1,0 +1,96 @@
+#pragma once
+
+#include "GameChoices.h"
+#include "LibrarySources.h"
+#include "Version.h"
+
+#include <QHash>
+#include <QList>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+
+namespace ssu {
+
+class AuthenticodeVerifier;
+class Http;
+class LibraryRecords;
+class LibraryStore;
+class Originals;
+class VendorVersions;
+struct ScannedGame;
+
+// A file a choice needs that isn't in the library store yet (spec 06 V3):
+// the version list's download step fetches it, then the choice is applied again.
+// The download fetches `name` at `version` and, from the same release, the
+// files in `followers` (paired files, V1).
+struct MissingLibrary {
+    QString name;    // catalogue name of the selector's lead file
+    Version version; // the lead's version
+    QStringList followers;
+    bool operator==(const MissingLibrary &) const = default;
+};
+
+struct ApplyResult {
+    enum Status {
+        Done,          // the game's files match the choice (nothing to do counts)
+        Waiting,       // the launcher is installing or updating the game: saved for later
+        NeedsDownload, // see `missing`
+        Failed,        // see `error`; files already changed stay changed, the rest untouched
+    };
+    Status status = Done;
+    QList<MissingLibrary> missing;
+    QString error;
+    int changed = 0; // files written or restored
+};
+
+// Puts a game's version choices into its folder (spec 06 V3, V8, V11): for each
+// file of a selector, in every library folder of the game, the newest stored
+// version (Latest), the locked one (Specific) or the kept original (Original).
+// Files that only work together follow the selector's lead file (V1): a set's
+// members, and XeSS's XeLL, come from the same release as the lead.
+// Writes only through GameWriter.
+class ChoiceApplier {
+public:
+    ChoiceApplier(LibraryStore &store, Originals &originals, GameChoices &choices, LibraryRecords *records);
+
+    // The vendors' release lists, to pair files that aren't fetched as a set
+    // (XeSS's XeLL with its frame generation, V1). Without them, paired files
+    // match by the release they were stored from.
+    void setVendorVersions(const VendorVersions *versions) { m_versions = versions; }
+
+    // Applies the game's current choice for one selector.
+    ApplyResult apply(const ScannedGame &game, const QString &selector);
+    // Every selector the game has.
+    ApplyResult applyAll(const ScannedGame &game);
+
+    // V8: files a game update replaced become the new originals, and the
+    // game's choices are applied again (silently: logged as info). Returns the
+    // selectors re-applied.
+    QStringList reapplyAfterGameUpdate(const ScannedGame &game);
+
+    // V11: every selector of every game set to Original and applied. Games
+    // that are busy wait. Returns the number of games changed.
+    int restoreAllOriginals(const QList<ScannedGame> &games);
+
+    // V10: versions the library store must keep (catalogue name -> versions):
+    // those installed in the games and those games are locked to.
+    QHash<QString, QSet<Version>> versionsInUse(const QList<ScannedGame> &games) const;
+
+private:
+    LibraryStore &m_store;
+    Originals &m_originals;
+    GameChoices &m_choices;
+    LibraryRecords *m_records;
+    const VendorVersions *m_versions = nullptr;
+};
+
+// Downloads what a choice is missing (V3): each lead release and the paired
+// files that shipped alongside it, through spec 05's checks. Blocks. Returns
+// an empty string, or why something couldn't be fetched. `progress` reports
+// each file's download.
+QString fetchMissing(const QList<MissingLibrary> &missing, const VendorVersions &versions, LibraryStore &store,
+                     const AuthenticodeVerifier &verifier, Http &http,
+                     const LibraryDownloader::Progress &progress = {});
+
+} // namespace ssu

@@ -146,7 +146,7 @@
       "brand": "FSR",
       "feature": "frame generation",
       "role": "upgradable",
-      "column": "FSR FG",
+      "selector": "FSR",
       "fourthIsBuild": true,
       "family": [
         {
@@ -164,6 +164,7 @@
       "brand": "FSR",
       "feature": "loader",
       "role": "upgradable",
+      "selector": "FSR",
       "fourthIsBuild": true
     },
     {
@@ -325,6 +326,7 @@
       "brand": "XeSS",
       "feature": "low latency (XeLL)",
       "role": "upgradable",
+      "selector": "XeSS FG",
       "fourthIsBuild": true
     },
     {

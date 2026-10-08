@@ -1,9 +1,12 @@
 #pragma once
 
+#include "GameChoices.h"
+#include "SelectorRows.h"
 #include "Version.h"
 
 #include <QHash>
 #include <QWidget>
+#include <functional>
 
 class QAction;
 class QToolButton;
@@ -19,6 +22,7 @@ class AppSettings;
 class GamePanel;
 class GamesModel;
 class GamesProxy;
+struct ScannedGame;
 
 // The Games tab (spec 04 W2, W3, W6): filter, table, game panel, status line and Update All.
 class GamesTab : public QWidget {
@@ -39,19 +43,29 @@ public:
     void saveState();
     // Selects a game and opens its panel, clearing the name filter if it hides the game.
     void openGame(const QString &folder);
+    // The game panel's version selectors for a game (spec 06), shown with it.
+    using SelectorProvider = std::function<QList<SelectorRow>(const ScannedGame &)>;
+    void setSelectorProvider(SelectorProvider provider) { m_selectors = std::move(provider); }
+    // Shows the panel's game again if it is `folder` (any game when empty),
+    // after its files or selectors changed.
+    void refreshPanel(const QString &folder = {});
+    QString panelFolder() const { return m_panelFolder; }
 
     QTreeView *view() const { return m_view; }
     GamesProxy *proxy() const { return m_proxy; }
     GamePanel *panel() const { return m_panel; }
     QPushButton *updateAllButton() const { return m_updateAll; }
     QLabel *placeholder() const { return m_placeholder; }
-    QToolButton *expandButton() const { return m_expand; }
 
 Q_SIGNALS:
     void updateAllRequested();
     void runScanRequested();
     void downloadRequested();
     void openSettingsRequested();
+    // From the game panel's selectors (spec 06 V3-V5), for the game in `folder`.
+    void versionPicked(const QString &folder, const QString &selector, const ssu::VersionChoice &choice);
+    void noteEdited(const QString &folder, const QString &selector, const ssu::Version &version, const QString &note);
+    void ratingChanged(const QString &folder, const QString &selector, const ssu::Version &version, ssu::Rating rating);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -63,8 +77,6 @@ private:
     void onModelReset();
     void showPanelFor(const QModelIndex &proxyIndex);
     void closePanel();
-    // Shows every game's folder lines, or only the games' own rows (remembered, W7).
-    void setExpanded(bool expanded);
 
     GamesModel *m_model;
     AppSettings *m_settings;
@@ -77,13 +89,12 @@ private:
     QLabel *m_status;
     QPushButton *m_updateAll;
     QToolButton *m_taskMenu;
-    QToolButton *m_expand;
-    bool m_expanded = true;
     QAction *m_scanAction;
     QAction *m_downloadAction;
     QString m_panelFolder; // the game shown in the panel, kept across rescans
     bool m_scanned = false;
     bool m_fitColumns = false;
+    SelectorProvider m_selectors;
 };
 
 } // namespace ssu

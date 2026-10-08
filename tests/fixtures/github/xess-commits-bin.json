@@ -1,0 +1,110 @@
+[
+ {
+  "sha": "8fe81bdbbaf00b3c1b733fd0d830c333dc84e6f0",
+  "commit": {
+   "committer": {
+    "date": "2026-07-24T01:02:52Z"
+   },
+   "message": "XeSS SDK 3.0.2"
+  }
+ },
+ {
+  "sha": "207b703ad215da5b86dde04819a16277a96980aa",
+  "commit": {
+   "committer": {
+    "date": "2026-04-16T23:50:57Z"
+   },
+   "message": "XeSS SDK 3.0.1"
+  }
+ },
+ {
+  "sha": "07945aeb5c689a4a51bf940bacead20a42f67e37",
+  "commit": {
+   "committer": {
+    "date": "2026-03-09T13:54:52Z"
+   },
+   "message": "Updated to XeSS SDK 3.0.0"
+  }
+ },
+ {
+  "sha": "b2e8f705ca9a36586010fe7615a470fcf0608c35",
+  "commit": {
+   "committer": {
+    "date": "2025-11-08T03:22:14Z"
+   },
+   "message": "Update to XeSS SDK 2.1.1"
+  }
+ },
+ {
+  "sha": "c159ef43919fdfc7e2470cb4953f8e21fa5814cd",
+  "commit": {
+   "committer": {
+    "date": "2025-07-30T19:47:25Z"
+   },
+   "message": "Updated to XeSS SDK 2.1.0"
+  }
+ },
+ {
+  "sha": "f03bde3a73b22a85b39d9bc90ccbfcec2b97d611",
+  "commit": {
+   "committer": {
+    "date": "2025-03-17T08:34:07Z"
+   },
+   "message": "Updated to XeSS SDK 2.0.1"
+  }
+ },
+ {
+  "sha": "1d593fd8a2634a06d0d812bd574aa3031313ded0",
+  "commit": {
+   "committer": {
+    "date": "2024-07-18T18:16:12Z"
+   },
+   "message": "Updated to XeSS SDK 1.3.1"
+  }
+ },
+ {
+  "sha": "420343044ea2f586373a5aeda428d883a649cbcc",
+  "commit": {
+   "committer": {
+    "date": "2024-04-04T15:53:48Z"
+   },
+   "message": "Updated to XeSS SDK 1.3.0"
+  }
+ },
+ {
+  "sha": "1582812f099fc6c85bee1fb49a05a50a699d289f",
+  "commit": {
+   "committer": {
+    "date": "2023-08-15T20:04:48Z"
+   },
+   "message": "Updated to XeSS SDK 1.2.0"
+  }
+ },
+ {
+  "sha": "e9e59f03f14c5c98e6188eb91d0a28f554322cc0",
+  "commit": {
+   "committer": {
+    "date": "2023-03-24T16:09:40Z"
+   },
+   "message": "Updated to XeSS SDK 1.1.0"
+  }
+ },
+ {
+  "sha": "b47d53524c6242decc88de2cb66769d72f7f6ff1",
+  "commit": {
+   "committer": {
+    "date": "2022-10-14T21:33:19Z"
+   },
+   "message": "Updated to XeSS SDK 1.0.1"
+  }
+ },
+ {
+  "sha": "0d32d340598c87bba6f632127231a47e9412157d",
+  "commit": {
+   "committer": {
+    "date": "2022-09-27T15:45:24Z"
+   },
+   "message": "Initial XeSS 1.0 release"
+  }
+ }
+]

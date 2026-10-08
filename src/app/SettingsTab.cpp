@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -92,6 +93,15 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
         u"Searches Steam's and Heroic's game folders, and the ~/Games folder. Only use if a game is missing."_s));
     layout->addWidget(games);
 
+    // Leaving SSU (spec 06 V11).
+    auto *leaving = new QGroupBox(u"Leaving SSU"_s);
+    auto *leavingLayout = new QVBoxLayout(leaving);
+    m_restore = new QPushButton(QIcon::fromTheme(u"edit-undo"_s), u"Restore all games to original upscaler versions"_s);
+    connect(m_restore, &QPushButton::clicked, this, &SettingsTab::confirmRestoreAll);
+    leavingLayout->addWidget(m_restore, 0, Qt::AlignLeft);
+    leavingLayout->addWidget(explanation(u"Puts back every game's own upscaler files, as they were before SSU."_s));
+    layout->addWidget(leaving);
+
     layout->addStretch(1);
 }
 
@@ -116,6 +126,24 @@ void SettingsTab::saveFolders()
     for (int i = 0; i < m_folders->count(); ++i)
         folders << m_folders->item(i)->text();
     m_settings->setExtraFolders(folders);
+}
+
+void SettingsTab::confirmRestoreAll()
+{
+    const int games = m_restoreCounter ? m_restoreCounter() : 0;
+    if (games <= 0) {
+        QMessageBox::information(this, m_restore->text(), u"Every game already has its original upscaler files."_s);
+        return;
+    }
+    QMessageBox box(QMessageBox::Question, m_restore->text(),
+                    games == 1 ? u"1 game will get its original upscaler files back."_s
+                               : u"%1 games will get their original upscaler files back."_s.arg(games),
+                    QMessageBox::Cancel, this);
+    QPushButton *restore = box.addButton(u"Restore"_s, QMessageBox::AcceptRole);
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton() == restore)
+        Q_EMIT restoreAllRequested();
 }
 
 } // namespace ssu

@@ -4,17 +4,22 @@ qt_add_library(ssucore STATIC
     Discovery.cpp Discovery.h
     DiscoveryWatcher.cpp DiscoveryWatcher.h
     Game.cpp Game.h
+    GameChoices.cpp GameChoices.h
     KeyValues.cpp KeyValues.h
     LauncherReader.cpp LauncherReader.h
     LibraryScanner.cpp LibraryScanner.h
     LibrarySources.cpp LibrarySources.h
     LibraryStore.cpp LibraryStore.h
     LibraryRecords.cpp LibraryRecords.h
+    ChoiceApplier.cpp ChoiceApplier.h
+    GameWriter.cpp GameWriter.h
+    Originals.cpp Originals.h
     Log.cpp Log.h
     OtherReaders.cpp OtherReaders.h
     PeVersion.cpp PeVersion.h
     Scan.cpp Scan.h
     SteamReader.cpp SteamReader.h
+    VendorVersions.cpp VendorVersions.h
     Version.cpp Version.h
 )
 qt_add_resources(ssucore catalogue

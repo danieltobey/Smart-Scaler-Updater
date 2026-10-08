@@ -46,6 +46,18 @@ QString Game::launcherLabel() const
     return alsoIn.isEmpty() ? launcherName(launcher) : u"Shared"_s;
 }
 
+QString gameKey(const Game &game)
+{
+    if (game.storeId.isEmpty())
+        return u"folder:"_s + game.folder;
+    switch (game.launcher) {
+    case Launcher::Steam: return u"steam:"_s + game.storeId;
+    case Launcher::Heroic: return u"heroic:%1:%2"_s.arg(game.store.toLower(), game.storeId);
+    default: break;
+    }
+    return u"%1:%2"_s.arg(launcherName(game.launcher).toLower().remove(u' '), game.storeId);
+}
+
 QString Game::launchersText() const
 {
     QStringList names{launcherName(launcher)};

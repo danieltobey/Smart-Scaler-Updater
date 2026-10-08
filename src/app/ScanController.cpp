@@ -18,6 +18,13 @@ ScanController::~ScanController()
         m_thread->wait();
 }
 
+LibraryRecords *ScanController::records()
+{
+    if (!m_storeLoaded && !m_thread)
+        m_storeLoaded = m_store.load();
+    return &m_store;
+}
+
 void ScanController::start(const DiscoveryOptions &options)
 {
     if (m_thread)
@@ -30,6 +37,8 @@ void ScanController::start(const DiscoveryOptions &options)
         LastScan result;
         const QList<Game> games = discovery.scan();
         result.games = scanLibraries(games, m_catalogue, &m_store);
+        if (m_afterScan)
+            m_afterScan(result.games, m_store);
         result.time = QDateTime::currentDateTime();
         result.save(m_lastScanPath);
         m_result = std::move(result); // read on this object's thread once the scan thread ends

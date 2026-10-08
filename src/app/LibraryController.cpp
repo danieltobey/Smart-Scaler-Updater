@@ -31,15 +31,20 @@ QHash<QString, Version> LibraryController::newestStored() const
     return newest;
 }
 
-void LibraryController::start(const QList<ScannedGame> &games)
+void LibraryController::start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse)
 {
     if (m_thread)
         return;
     const QHash<QString, Version> needed = oldestInGames(games);
-    // Versions SSU installed or the user pinned stay in the store; both come
-    // with the upgrade spec, so nothing is in use yet.
-    const QHash<QString, QSet<Version>> inUse;
-    m_thread = QThread::create([this, needed, inUse] {
+    // The libraries with a version selector in some game (spec 06 V1).
+    QSet<QString> names;
+    for (const ScannedGame &g : games) {
+        for (const LibraryFile &f : g.libraries.files) {
+            if (f.entry && !f.entry->selector.isEmpty())
+                names.insert(f.entry->name);
+        }
+    }
+    m_thread = QThread::create([this, needed, inUse, names] {
         LibraryStore store(m_root);
         store.load();
         const AuthenticodeVerifier verifier;
@@ -49,6 +54,10 @@ void LibraryController::start(const QList<ScannedGame> &games)
         });
         if (m_result.downloaded.isEmpty() && m_result.failedChecks == 0 && m_result.unreachable == 0)
             qCInfo(lcLibraries).noquote() << "No newer libraries for your games";
+        if (m_versions && !names.isEmpty()) {
+            Q_EMIT listingVersions();
+            m_versions->refresh(m_http, names);
+        }
     });
     m_thread->setObjectName(u"ssu-libraries"_s);
     connect(m_thread, &QThread::finished, m_thread, &QObject::deleteLater);
@@ -58,6 +67,34 @@ void LibraryController::start(const QList<ScannedGame> &games)
     });
     Q_EMIT started();
     m_thread->start();
+}
+
+QString downloadProgressText(const QString &what, qint64 received, qint64 total)
+{
+    if (total <= 0)
+        return u"Downloading %1…"_s.arg(what);
+    received = std::clamp<qint64>(received, 0, total);
+    constexpr qint64 MB = 1000 * 1000;
+    const int percent = int(received * 100 / total);
+    if (total < 10 * MB)
+        return u"Downloading %1… %2%"_s.arg(what).arg(percent);
+    const qint64 shown = received == total ? (total + MB / 2) / MB : received / MB;
+    return u"Downloading %1… %2% (%3 of %4 MB)"_s.arg(what).arg(percent).arg(shown).arg((total + MB / 2) / MB);
+}
+
+bool ProgressThrottle::due(qint64 received, qint64 total)
+{
+    if (total > 0 && received >= total)
+        return true; // the finished report
+    if (m_shown.isValid() && m_shown.elapsed() < 1000)
+        return false;
+    m_shown.start();
+    return true;
+}
+
+QString listingVersionsText()
+{
+    return u"Listing available versions…"_s;
 }
 
 } // namespace ssu

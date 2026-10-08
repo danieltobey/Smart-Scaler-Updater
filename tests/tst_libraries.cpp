@@ -85,7 +85,7 @@ private Q_SLOTS:
         QCOMPARE(file(libs, u"libxess_fg.dll")->shortVersion(), u"2.0.2"_s);
     }
 
-    // Items 8, 9 (verification 5): one line per folder, columns per folder.
+    // Items 8, 9: libraries grouped by folder, columns per folder (the table's per-folder tooltips, L5).
     void folderLinesAndColumns()
     {
         QTemporaryDir dir;

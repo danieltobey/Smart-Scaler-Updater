@@ -36,14 +36,11 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
     connect(m_filter, &QLineEdit::textChanged, m_proxy, &GamesProxy::setNameFilter);
     top->addWidget(m_filter, 1);
     top->addStretch(1);
-    m_expand = new QToolButton;
-    m_expand->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    connect(m_expand, &QToolButton::clicked, this, [this] { setExpanded(!m_expanded); });
-    top->addWidget(m_expand);
     layout->addLayout(top);
 
     m_view = new QTreeView;
     m_view->setModel(m_proxy);
+    m_view->setRootIsDecorated(false); // one row per game (spec 03 L5)
     m_view->setSortingEnabled(true);
     m_view->setAlternatingRowColors(true);
     m_view->setUniformRowHeights(true);
@@ -69,6 +66,17 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
 
     m_panel = new GamePanel;
     connect(m_panel, &GamePanel::closeRequested, this, &GamesTab::closePanel);
+    connect(m_panel, &GamePanel::choiceRequested, this, [this](const QString &selector, const VersionChoice &choice) {
+        Q_EMIT versionPicked(m_panelFolder, selector, choice);
+    });
+    connect(m_panel, &GamePanel::noteEdited, this,
+            [this](const QString &selector, const Version &version, const QString &note) {
+                Q_EMIT noteEdited(m_panelFolder, selector, version, note);
+            });
+    connect(m_panel, &GamePanel::ratingChanged, this,
+            [this](const QString &selector, const Version &version, Rating rating) {
+                Q_EMIT ratingChanged(m_panelFolder, selector, version, rating);
+            });
     auto *esc = new QShortcut(QKeySequence(Qt::Key_Escape), this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
     connect(esc, &QShortcut::activated, this, &GamesTab::closePanel);
 
@@ -179,8 +187,6 @@ bool GamesTab::eventFilter(QObject *watched, QEvent *event)
 
 void GamesTab::onModelReset()
 {
-    // Games with several library folders show their folder lines unless collapsed (W2).
-    setExpanded(m_expanded);
     if (m_fitColumns && m_model->rowCount() > 0) {
         m_fitColumns = false;
         for (int c = 0; c < m_model->columnCount(); ++c)
@@ -200,18 +206,6 @@ void GamesTab::onModelReset()
     updatePlaceholder();
 }
 
-void GamesTab::setExpanded(bool expanded)
-{
-    m_expanded = expanded;
-    if (expanded)
-        m_view->expandAll();
-    else
-        m_view->collapseAll();
-    m_expand->setText(expanded ? u"Collapse all"_s : u"Expand all"_s);
-    m_expand->setIcon(QIcon::fromTheme(expanded ? u"collapse-all"_s : u"expand-all"_s));
-    m_expand->setToolTip(expanded ? u"Show one line per game"_s : u"Show each game's library folders"_s);
-}
-
 void GamesTab::showPanelFor(const QModelIndex &proxyIndex)
 {
     const ScannedGame *game = m_model->game(m_proxy->mapToSource(proxyIndex));
@@ -219,7 +213,18 @@ void GamesTab::showPanelFor(const QModelIndex &proxyIndex)
         return;
     m_panelFolder = game->game.folder;
     m_panel->showGame(*game, m_model->installStateChecked());
+    if (m_selectors)
+        m_panel->setSelectors(m_selectors(*game));
     m_panel->show();
+}
+
+void GamesTab::refreshPanel(const QString &folder)
+{
+    if (m_panelFolder.isEmpty() || m_panel->isHidden() || (!folder.isEmpty() && folder != m_panelFolder))
+        return;
+    const QModelIndex index = m_proxy->mapFromSource(m_model->indexOfFolder(m_panelFolder));
+    if (index.isValid())
+        showPanelFor(index);
 }
 
 void GamesTab::openGame(const QString &folder)
@@ -262,14 +267,16 @@ void GamesTab::showColumnMenu(const QPoint &pos)
 void GamesTab::restoreState()
 {
     QHeaderView *header = m_view->header();
-    if (header->restoreState(m_settings->state(u"gamesHeader"_s))) {
+    // A layout saved with other columns (before spec 06 V1 removed FSR FG)
+    // would put widths and hidden flags on the wrong columns: start afresh.
+    const bool sameColumns = m_settings->state(u"gamesHeaderColumns"_s).toInt() == GamesModel::columnTotal();
+    if (sameColumns && header->restoreState(m_settings->state(u"gamesHeader"_s))) {
         m_view->sortByColumn(header->sortIndicatorSection(), header->sortIndicatorOrder());
     } else {
         m_view->sortByColumn(GamesModel::GameColumn, Qt::AscendingOrder);
         m_fitColumns = true; // first time: fit the columns to the first games shown
     }
     m_panelFolder = QString::fromUtf8(m_settings->state(u"gamesPanelFolder"_s));
-    m_expanded = m_settings->flag(u"gamesExpanded"_s, true);
     if (!m_splitter->restoreState(m_settings->state(u"gamesSplitter"_s)))
         m_splitter->setSizes({600, 400});
 }
@@ -277,9 +284,9 @@ void GamesTab::restoreState()
 void GamesTab::saveState()
 {
     m_settings->setState(u"gamesHeader"_s, m_view->header()->saveState());
+    m_settings->setState(u"gamesHeaderColumns"_s, QByteArray::number(GamesModel::columnTotal()));
     m_settings->setState(u"gamesSplitter"_s, m_splitter->saveState());
     m_settings->setState(u"gamesPanelFolder"_s, m_panelFolder.toUtf8());
-    m_settings->setFlag(u"gamesExpanded"_s, m_expanded);
 }
 
 } // namespace ssu
