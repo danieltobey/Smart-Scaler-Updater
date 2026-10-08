@@ -13,6 +13,7 @@
 
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 using namespace ssu;
@@ -167,6 +168,38 @@ private Q_SLOTS:
         m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::specific(ver(310, 7, 128, 0)));
         QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).status, ApplyResult::Done);
         QCOMPARE(readAll(game() + u"/bin/nvngx_dlss.dll"_s), original);
+    }
+
+    // V3, V6: DLSS Updater replaced the game's file and kept the game's own as
+    // .dlsss. Original puts that back, before SSU ever changed the file, and
+    // leaves the .dlsss alone; a locked version equal to it needs no download
+    // (found on Daniel's copies, 2026-10-07).
+    void originalFromDlssUpdaterBackup()
+    {
+        const QString dll = game() + u"/bin/nvngx_dlss.dll"_s;
+        const QString backup = game() + u"/bin/nvngx_dlss.dlsss"_s;
+        QVERIFY(QFile::rename(dll, backup));
+        const QDateTime built(QDate(2025, 6, 12), QTime(10, 0), QTimeZone::UTC);
+        {
+            QFile f(backup);
+            QVERIFY(f.open(QIODevice::ReadWrite) && f.setFileTime(built, QFileDevice::FileModificationTime));
+        }
+        const QByteArray original = readAll(backup);
+        test::writeDll(dll, ver(310, 9, 1, 0)); // DLSS Updater's
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::original());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        QCOMPARE(readAll(dll), original);
+        QCOMPARE(QFileInfo(dll).lastModified(QTimeZone::UTC), built);
+        QCOMPARE(readAll(backup), original); // untouched
+        QCOMPARE(m_originals->find(key(), u"bin/nvngx_dlss.dll"_s)->source, u"DLSS Updater backup"_s);
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 0); // already there
+
+        test::writeDll(dll, ver(310, 9, 1, 0));
+        m_originals->release(key());
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::specific(ver(310, 7, 128, 0)));
+        const ApplyResult r = m_applier->apply(scan(), u"DLSS"_s);
+        QCOMPARE(r.status, ApplyResult::Done);
+        QCOMPARE(readAll(dll), original);
     }
 
     // V1: FSR's set moves together under one selector, from one release.

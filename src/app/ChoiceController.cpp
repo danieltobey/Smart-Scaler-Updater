@@ -49,14 +49,21 @@ QString rootOf(const ScannedGame &game)
     return game.libraries.root.isEmpty() ? game.game.folder : game.libraries.root;
 }
 
-bool anyChangedBySsu(const Originals &originals, const ScannedGame &game)
+// Whether Original would change any of the game's files (V11's count): SSU
+// changed one, or DLSS Updater replaced one SSU hasn't kept yet (V6; by
+// version, so counting doesn't read whole files).
+bool anyNotOriginal(const Originals &originals, const ScannedGame &game)
 {
     const QString root = rootOf(game);
-    for (const KeptOriginal &kept : originals.forGame(gameKey(game.game))) {
+    const QString key = gameKey(game.game);
+    for (const KeptOriginal &kept : originals.forGame(key)) {
         if (!kept.installedSha256.isEmpty() || (kept.absent && QFileInfo::exists(root + u'/' + kept.relativePath)))
             return true;
     }
-    return false;
+    return std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {
+        return f.entry && !f.entry->selector.isEmpty() && f.originalSource == u"DLSS Updater backup"_s && f.original
+               && f.original != f.version && !originals.find(key, f.relativePath);
+    });
 }
 
 } // namespace
@@ -265,7 +272,7 @@ void ChoiceController::setRating(const ScannedGame &game, const QString &selecto
 
 int ChoiceController::gamesToRestore(const QList<ScannedGame> &games) const
 {
-    return int(std::ranges::count_if(games, [this](const ScannedGame &g) { return anyChangedBySsu(m_originals, g); }));
+    return int(std::ranges::count_if(games, [this](const ScannedGame &g) { return anyNotOriginal(m_originals, g); }));
 }
 
 void ChoiceController::restoreAll(const QList<ScannedGame> &games, bool hold)
@@ -382,7 +389,7 @@ void ChoiceController::runJob(const Job &job)
         Q_EMIT progress(u"Restoring original upscaler versions…"_s);
         QList<ScannedGame> changed;
         for (const ScannedGame &g : job.games) {
-            if (anyChangedBySsu(m_originals, g))
+            if (anyNotOriginal(m_originals, g))
                 changed.append(g);
         }
         applier.restoreAllOriginals(job.games);
