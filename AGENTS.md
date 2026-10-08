@@ -27,8 +27,8 @@ Project state lives in those files and in git, not in your memory. Check `git st
 - **Simplicity (D2) beats convenience,** including his own requests: say so when another option asks less of the user.
 - **Background and parallel work:** long builds, test runs, scans and downloads go in the background, and
   independent tasks run in parallel. Work that splits into independent parts is done by several agents at once, each in its own git worktree and build folder (CLAUDE.md rule 7).
-- **Never touch a real game install** (rule 6 in `CLAUDE.md`). Reading game folders for a by-hand check is fine;
-  writing to them is not, until the backup spec is built.
+- **Real game installs** (rule 6 in `CLAUDE.md`): change them only through SSU itself, never by hand or by script, and never
+  The Elder Scrolls IV: Oblivion Remastered. New risky write paths are tried on copies first (`~/ssu-handcheck/run.sh`).
 - **Close out before stopping:** commit, update the spec status, `docs/specs/README.md` and `CHANGES.md`, and
   end with a short report: what was done, where (branch, commit), and what Daniel needs to do next.
 - Commit only on a `feature/*` branch (or small fixes on `main`); merge with `--no-ff` only when Daniel accepts.
