@@ -8,7 +8,7 @@ In the game panel, each upscaler the game has gets a version selector. It lists 
 
 ## Scope
 In: the version selector, *Latest*, locking, downloading a chosen version, notes and ratings, keeping the game's originals, the safe way of writing a file into a game folder (used by the upgrade spec too), taking in DLSS Updater's backups, what a game update does to the originals, removing originals when a game is uninstalled.
-Out (and why): when automatic passes move *Latest* games to a new version, upgrade methods B and C, anti-cheat, GPU-aware (upgrade spec); launch-option backup (comes with methods B and C); Streamline (`sl.*`), which isn't upgraded yet (spec 05 S8).
+Out (and why): when automatic passes move *Latest* games to a new version, upgrade methods B and C, anti-cheat, GPU-aware (upgrade spec); launch-option backup (would have come with methods B and C, which D17 dropped); Streamline (`sl.*`), which isn't upgraded yet (spec 05 S8).
 
 ## Answers (Daniel, round 1, 2026-10-06)
 1. Rework *Undo* into choosing a version: any past version **down to and including the game's launch version**, nothing older. A selector per upscaler in the game panel; downloaded versions marked, the original marked separately; picking a version that isn't downloaded downloads it and assigns it to the game. A small note box beside each selector, per game, showing the note of the selected version.

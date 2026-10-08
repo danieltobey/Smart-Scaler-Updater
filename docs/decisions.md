@@ -20,6 +20,7 @@ Cross-cutting decisions that several specs depend on. Newest last. Each entry: d
 | D14 | 2026-10-05 | Undo keeps every past version | Superseded by D16 |
 | D15 | 2026-10-06 | Libraries come from the vendors' GitHub SDK repositories, kept only if vendor-signed; no source choice in Settings for now | Accepted |
 | D16 | 2026-10-06 | Undo becomes a per-game version choice (Latest by default, any release down to the launch version, Original); only originals are kept | Accepted (direction) |
+| D17 | 2026-10-07 | Swapping files is the only upgrade method; Proton's and NVIDIA's launch-option upgrades are only noticed; GPU-aware has no switch | Accepted |
 
 ## D1: Spec-driven development
 **Date:** 2026-10-05. **Status:** Accepted.
@@ -134,6 +135,15 @@ Instead of *Undo this game* and a history of every version, each upscaler in a g
 Options considered: D14's full version history with Undo (spec 06 round 1). Daniel: versions older than the game's launch version have no use, and a history of every file the game ever had is more than is needed.
 
 Why it serves D2: one control per upscaler does undo, pinning and rollback, and *Latest* needs no action at all. Keeping originals matters more than it first seemed: 10 of Daniel's library folders have DLSS 310.7.128 as original, a build NVIDIA never published (spec 06 facts).
+
+## D17: Swapping files is the only upgrade method
+**Date:** 2026-10-07. **Status:** Accepted (Daniel, spec 07 round 1). **Amends** spec 01 items 4, 5, 6 and 10, its *Upgrade method (was P1)* and *GPU-aware* lines and its Settings table.
+
+SSU upgrades games only by swapping files in the game folder (method A, through spec 06's safe write). It never writes launch options and never changes a game's Proton. Methods B (`PROTON_*_UPGRADE`) and C (`PROTON_ENABLE_NGX_UPDATER` with driver overrides) are dropped. When a game's launch options already use one of them, SSU says so in the game panel (spec 07 U3a). The per-game *method* override goes away. GPU-aware skipping (DLSS only with an NVIDIA card) is always on, with no switch.
+
+Options considered: spec 01's rule (B, or C for DLSS, on GE-Proton or Proton-CachyOS; A otherwise).
+
+Why: D2 and D15. Valve's Proton has none of the `PROTON_*_UPGRADE` options; only GE-Proton, Proton-CachyOS and Proton-EM do, and none of Daniel's games runs on them. Launch options can only be written safely with Steam closed. Neither method can be locked to an exact version, so *Original*, locking and the version shown would no longer describe what runs. B's files come from a community list checked only by MD5, not by vendor signature. Method A works on every Proton and on native games and is already verified. A GPU-aware switch would only serve someone who wants DLSS files for a card they don't have.
 
 <!-- Still to decide with Daniel: implementation language and UI toolkit,
      packaging/service start-up, backup model (spec 01 P1-P7). -->
