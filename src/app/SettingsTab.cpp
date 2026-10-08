@@ -58,6 +58,12 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     download->setChecked(m_settings->downloadManual());
     connect(download, &QCheckBox::toggled, m_settings, &AppSettings::setDownloadManual);
     tasksLayout->addWidget(download);
+    auto *upgrade = new QCheckBox(u"Upgrade games"_s);
+    upgrade->setToolTip(u"Update All moves every upscaler set to Latest to the newest downloaded version. Games "
+                        "with anti-cheat are skipped unless you choose otherwise in the game's panel"_s);
+    upgrade->setChecked(m_settings->upgradeManual());
+    connect(upgrade, &QCheckBox::toggled, m_settings, &AppSettings::setUpgradeManual);
+    tasksLayout->addWidget(upgrade);
     layout->addWidget(tasks);
 
     // Games (spec 02 items 12-13).

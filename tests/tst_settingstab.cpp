@@ -1,10 +1,12 @@
 // The Settings tab's Restore all games to original upscaler versions button
-// (spec 06 V11, item 12): one confirmation naming how many games change.
+// (spec 06 V11, item 12): one confirmation naming how many games change. The
+// tasks under When Update All is pressed (spec 07 U1).
 
 #include "AppSettings.h"
 #include "SettingsTab.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -45,6 +47,39 @@ private:
     }
 
 private Q_SLOTS:
+    // Spec 07 U1: Upgrade games is under When Update All is pressed, after
+    // Download newer libraries, ticked by default, saved at once.
+    void upgradeGamesTask()
+    {
+        const QString path = m_dir.filePath(u"tasks.ini"_s);
+        {
+            AppSettings settings(path);
+            QVERIFY(settings.upgradeManual());
+            SettingsTab tab(&settings);
+            QStringList boxes;
+            QCheckBox *upgrade = nullptr;
+            for (QCheckBox *box : tab.findChildren<QCheckBox *>()) {
+                boxes << box->text();
+                if (box->text() == u"Upgrade games"_s)
+                    upgrade = box;
+            }
+            QCOMPARE(boxes.mid(0, 3), (QStringList{u"Scan for games"_s, u"Download newer libraries"_s, u"Upgrade games"_s}));
+            QVERIFY(upgrade);
+            QVERIFY(upgrade->isChecked());
+            QSignalSpy changed(&settings, &AppSettings::upgradeManualChanged);
+            upgrade->click();
+            QCOMPARE(changed.count(), 1);
+            QVERIFY(!settings.upgradeManual());
+        }
+        AppSettings again(path);
+        QVERIFY(!again.upgradeManual());
+        SettingsTab tab(&again);
+        for (QCheckBox *box : tab.findChildren<QCheckBox *>()) {
+            if (box->text() == u"Upgrade games"_s)
+                QVERIFY(!box->isChecked());
+        }
+    }
+
     void restoreAll()
     {
         AppSettings settings(m_dir.filePath(u"settings.ini"_s));

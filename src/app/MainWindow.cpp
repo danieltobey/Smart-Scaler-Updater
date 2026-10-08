@@ -9,8 +9,10 @@
 #include "LogTab.h"
 #include "ScanController.h"
 #include "SettingsTab.h"
+#include "UpgradeController.h"
 
 #include <QCloseEvent>
+#include <QFileInfo>
 #include <QLocale>
 #include <QPushButton>
 #include <QTabWidget>
@@ -32,9 +34,21 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     m_choices = new ChoiceController(m_paths.data, m_scanner->records(), http, officialSources(), this);
     m_libraries = new LibraryController(m_paths.data + u"/libraries"_s, std::move(http), this);
     m_libraries->setVendorVersions(&m_choices->vendorVersions());
+    // The downloaded anti-cheat list lives beside the window's other data (spec 07 U4.2).
+    m_upgrader = new UpgradeController(m_choices, m_scanner->records(), m_paths.home, m_paths.sys,
+                                       m_paths.data + u'/' + QFileInfo(AntiCheatList::downloadedPath()).fileName(),
+                                       this);
     // On the scan's thread; no other task runs meanwhile.
     m_scanner->setAfterScan([this](QList<ScannedGame> &games, LibraryRecords &records) {
         m_choices->afterScan(games, records);
+        // Spec 07: anti-cheat files (U4.1) and Steam's launch options (U3a),
+        // read now that the scan has permission. After the choices' pass,
+        // which scans changed games again.
+        for (ScannedGame &g : games) {
+            if (!g.libraries.isEmpty())
+                g.libraries.antiCheatFiles = findAntiCheatFiles(g.game.folder);
+        }
+        m_scanLaunchOptions = readLaunchOptions(m_paths.home);
     });
 
     // The last scan is shown at once; reading it touches no game folder (W4, item 2).
@@ -54,12 +68,22 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     setCentralWidget(m_tabs);
     m_games->setScanned(m_lastScan.isValid());
     m_games->setNewestLibraries(m_libraries->newestStored());
-    m_games->setSelectorProvider([this](const ScannedGame &game) { return m_choices->rows(game); });
+    m_games->setSelectorProvider([this](const ScannedGame &game) {
+        QList<SelectorRow> rows = m_choices->rows(game);
+        addUpgradeNotes(rows, game, m_upgrader->gpus(), m_launchOptions);
+        return rows;
+    });
+    m_games->setAntiCheatProvider([this](const ScannedGame &game) {
+        return GamesTab::AntiCheatNotice{m_upgrader->antiCheats(game),
+                                         m_choices->choices().upgradeAnyway(gameKey(game.game))};
+    });
 
     connect(m_games, &GamesTab::updateAllRequested, this, &MainWindow::updateAll);
     connect(m_games, &GamesTab::openSettingsRequested, this, [this] { m_tabs->setCurrentIndex(SettingsTabIndex); });
     connect(m_games, &GamesTab::runScanRequested, this, &MainWindow::runScan);
     connect(m_games, &GamesTab::downloadRequested, this, &MainWindow::runDownload);
+    connect(m_games, &GamesTab::upgradeRequested, this, &MainWindow::runUpgrade);
+    connect(m_games, &GamesTab::upgradeAnywayChanged, this, &MainWindow::setUpgradeAnyway);
     connect(m_logTab, &LogTab::openGameRequested, this, &MainWindow::openGame);
     connect(m_scanner, &ScanController::started, this, [this] {
         m_games->setTaskRunning(true);
@@ -86,6 +110,19 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
         updateStatus();
     });
     connect(m_libraries, &LibraryController::finished, this, &MainWindow::onDownloadFinished);
+    connect(m_upgrader, &UpgradeController::started, this, [this] {
+        m_games->setTaskRunning(true);
+        m_upgradeProgress = upgradeProgressText(0, 0);
+        updateStatus();
+    });
+    connect(m_upgrader, &UpgradeController::progress, this, [this](int done, int total) {
+        if (!m_upgrader->isRunning())
+            return; // a late report after the task ended
+        m_upgradeProgress = upgradeProgressText(done, total);
+        updateStatus();
+    });
+    connect(m_upgrader, &UpgradeController::gameUpdated, this, &MainWindow::onGameUpdated);
+    connect(m_upgrader, &UpgradeController::finished, this, &MainWindow::onUpgradeFinished);
     connect(m_games, &GamesTab::versionPicked, this, &MainWindow::pickVersion);
     connect(m_games, &GamesTab::noteEdited, this,
             [this](const QString &folder, const QString &selector, const Version &version, const QString &note) {
@@ -112,6 +149,7 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
         m_choiceProgress.clear();
         m_games->setTaskRunning(false);
         m_games->setNewestLibraries(m_libraries->newestStored());
+        updateUpgradeStatuses(); // a pick may lock or free a selector
         updateStatus();
         runQueuedChoices(); // picks made while it ran
     });
@@ -126,6 +164,7 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     });
     connect(m_settings, &AppSettings::scanManualChanged, this, &MainWindow::updateStatus);
     connect(m_settings, &AppSettings::downloadManualChanged, this, &MainWindow::updateStatus);
+    connect(m_settings, &AppSettings::upgradeManualChanged, this, &MainWindow::updateStatus);
     connect(m_log, &LogModel::entryAdded, this, &MainWindow::updateLogMark);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateLogMark);
 
@@ -134,6 +173,7 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     m_settings->setLaunched();
     if (!restoreGeometry(m_settings->state(u"geometry"_s)))
         resize(1100, 650);
+    updateUpgradeStatuses();
     updateStatus();
     updateLogMark();
 }
@@ -141,7 +181,9 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
 MainWindow::~MainWindow()
 {
     // The tasks share objects, one task at a time: end the running one first.
-    // The scan's thread uses the choices; the choices' thread uses the scan's records.
+    // The scan's thread uses the choices; the choices' and the upgrade's
+    // threads use the scan's records; the upgrade's uses the choices.
+    delete m_upgrader;
     if (m_choices->isRunning()) {
         delete m_choices;
         m_choices = nullptr;
@@ -155,19 +197,70 @@ void MainWindow::updateAll()
 {
     if (taskRunning())
         return;
-    if (m_settings->scanManual()) {
-        m_downloadAfterScan = m_settings->downloadManual();
+    // Pressing it is the permission for every task it includes (D13).
+    const bool scan = m_settings->scanManual();
+    const bool download = m_settings->downloadManual();
+    const bool upgrade = m_settings->upgradeManual();
+    m_downloadNext = scan && download;
+    m_upgradeNext = (scan || download) && upgrade;
+    if (scan)
         runScan();
-    } else if (m_settings->downloadManual()) {
+    else if (download)
         runDownload();
-    }
+    else if (upgrade)
+        runUpgrade();
+}
+
+void MainWindow::runNextTask()
+{
+    if (std::exchange(m_downloadNext, false))
+        runDownload();
+    else if (std::exchange(m_upgradeNext, false))
+        runUpgrade();
+    else
+        runQueuedChoices();
 }
 
 void MainWindow::runDownload()
 {
     if (taskRunning())
         return;
-    m_libraries->start(m_gamesModel->games(), m_choices->versionsInUse(m_gamesModel->games()));
+    m_upgradeSummary.clear();
+    m_libraries->start(m_gamesModel->games(), m_choices->versionsInUse(m_gamesModel->games()), m_upgrader->readGpus());
+}
+
+void MainWindow::runUpgrade()
+{
+    if (taskRunning())
+        return;
+    m_upgradeSummary.clear();
+    m_upgrader->start(m_gamesModel->games());
+}
+
+void MainWindow::onUpgradeFinished(const QList<GameUpgradeResult> &results)
+{
+    m_upgradeProgress.clear();
+    m_upgradeSummary = upgradeSummaryText(results);
+    m_games->setTaskRunning(false);
+    m_games->setNewestLibraries(m_libraries->newestStored());
+    updateUpgradeStatuses();
+    updateStatus();
+    m_games->refreshPanel(); // Upgrade anyway may have been ticked by SSU (U4)
+    runNextTask();
+}
+
+void MainWindow::updateUpgradeStatuses()
+{
+    m_gamesModel->setUpgradeStatuses(m_upgrader->statuses(m_gamesModel->games()));
+}
+
+void MainWindow::setUpgradeAnyway(const QString &folder, bool on)
+{
+    const ScannedGame *game = m_gamesModel->game(m_gamesModel->indexOfFolder(folder));
+    if (!game)
+        return;
+    m_choices->choices().setUpgradeAnyway(gameKey(game->game), on); // saved at once
+    updateUpgradeStatuses();
 }
 
 void MainWindow::pickVersion(const QString &folder, const QString &selector, const VersionChoice &choice)
@@ -203,6 +296,7 @@ void MainWindow::runQueuedChoices()
 void MainWindow::onGameUpdated(const ScannedGame &game)
 {
     m_gamesModel->updateGame(game);
+    updateUpgradeStatuses();
     LastScan saved;
     saved.time = m_lastScan;
     saved.games = m_gamesModel->games();
@@ -212,11 +306,14 @@ void MainWindow::onGameUpdated(const ScannedGame &game)
 
 bool MainWindow::taskRunning() const
 {
-    return m_scanner->isRunning() || m_libraries->isRunning() || m_choices->isRunning();
+    return m_scanner->isRunning() || m_libraries->isRunning() || m_choices->isRunning() || m_upgrader->isRunning();
 }
 
 void MainWindow::runScan()
 {
+    if (taskRunning())
+        return;
+    m_upgradeSummary.clear();
     DiscoveryOptions options;
     options.home = m_paths.home;
     options.compatibilityMode = m_settings->compatibilityMode();
@@ -228,16 +325,15 @@ void MainWindow::onScanFinished(const LastScan &result)
 {
     m_lastScan = result.time;
     m_settingsChanged = false;
+    m_launchOptions = std::exchange(m_scanLaunchOptions, {});
     m_gamesModel->setGames(result.games, true);
+    updateUpgradeStatuses();
     m_games->setScanned(true);
     m_games->setTaskRunning(false);
     qCInfo(lcApp).noquote() << u"Scan finished: %1 games, %2 with upscaler libraries"_s.arg(result.games.size())
                                    .arg(m_gamesModel->gamesWithLibraries());
     updateStatus();
-    if (std::exchange(m_downloadAfterScan, false))
-        runDownload();
-    else
-        runQueuedChoices();
+    runNextTask();
 }
 
 void MainWindow::onDownloadFinished(const DownloadSummary &)
@@ -245,14 +341,15 @@ void MainWindow::onDownloadFinished(const DownloadSummary &)
     m_downloadProgress.clear();
     m_games->setTaskRunning(false);
     m_games->setNewestLibraries(m_libraries->newestStored());
+    updateUpgradeStatuses(); // newer libraries make upgrades available
     updateStatus();
-    runQueuedChoices();
+    runNextTask();
 }
 
 void MainWindow::updateStatus()
 {
     const bool running = taskRunning();
-    const bool anyManual = m_settings->scanManual() || m_settings->downloadManual();
+    const bool anyManual = m_settings->scanManual() || m_settings->downloadManual() || m_settings->upgradeManual();
     m_games->setUpdateAllEnabled(!running && anyManual,
                                  anyManual ? QString() : u"No tasks are included in Update All. Choose tasks in Settings, or run one from the arrow menu"_s);
     if (m_scanner->isRunning()) {
@@ -261,6 +358,10 @@ void MainWindow::updateStatus()
     }
     if (m_libraries->isRunning()) {
         m_games->setStatus(m_downloadProgress);
+        return;
+    }
+    if (m_upgrader->isRunning()) {
+        m_games->setStatus(m_upgradeProgress);
         return;
     }
     if (m_choices->isRunning()) {
@@ -278,6 +379,8 @@ void MainWindow::updateStatus()
     const qsizetype count = m_gamesModel->gamesWithLibraries();
     QString text = u"Last scanned %1, %2 %3 with libraries"_s.arg(when).arg(count).arg(count == 1 ? u"game"_s
                                                                                                    : u"games"_s);
+    if (!m_upgradeSummary.isEmpty())
+        text += u". "_s + m_upgradeSummary; // spec 07 U10
     if (m_settingsChanged)
         text += u". Settings changed: Update All to rescan"_s;
     m_games->setStatus(text);

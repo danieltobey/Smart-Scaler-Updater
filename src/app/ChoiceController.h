@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QThread>
+#include <functional>
 
 namespace ssu {
 
@@ -68,6 +69,16 @@ public:
     // again in `games`.
     void afterScan(QList<ScannedGame> &games, LibraryRecords &records);
 
+    // Runs `work` on the calling thread with the applier every task uses: the
+    // library store as it is on disk now, these choices, originals and
+    // release lists, and `records` (the scan's, or null to read only). For
+    // spec 07's Upgrade games, which runs on its own thread, one task at a time.
+    void withApplier(LibraryRecords *records, const std::function<void(ChoiceApplier &)> &work);
+    // The game scanned again after SSU changed its files, keeping what the
+    // scan found besides the libraries (spec 07: its anti-cheat files). Only
+    // while no scan runs.
+    ScannedGame rescan(const ScannedGame &game);
+
     bool isRunning() const { return m_thread != nullptr; }
     bool hasQueued() const;
     // Starts the queued jobs, unless already running.
@@ -100,7 +111,6 @@ private:
     // Fetches what a choice is missing, listing the vendor's releases first
     // if they aren't known yet. Empty, or why not.
     QString fetch(const QList<MissingLibrary> &missing, LibraryStore &store, Http &http);
-    ScannedGame rescan(const ScannedGame &game);
     void rememberFolder(const Game &game);
     void loadFolders();
     void saveFolders() const;

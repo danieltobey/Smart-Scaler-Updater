@@ -33,6 +33,8 @@ public:
     QToolButton *thumbDown() const { return m_down; }
     QLineEdit *note() const { return m_note; }
     QLabel *status() const { return m_status; }
+    // The row's notes (spec 07), one per line; hidden when there are none.
+    QLabel *notes() const { return m_notes; }
 
     // The text of an entry in the list: "Latest (310.9.1)", "310.9.1 (Sep 8)", "Original (310.7.128)".
     static QString entryLabel(const SelectorEntry &entry, bool fourthIsBuild);
@@ -71,6 +73,7 @@ private:
     QToolButton *m_down;
     QLineEdit *m_note;
     QLabel *m_status;
+    QLabel *m_notes;
 };
 
 } // namespace ssu

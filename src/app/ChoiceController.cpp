@@ -375,7 +375,20 @@ QString ChoiceController::fetch(const QList<MissingLibrary> &missing, LibrarySto
 ScannedGame ChoiceController::rescan(const ScannedGame &game)
 {
     const QList<ScannedGame> again = scanLibraries({game.game}, Catalogue::builtIn(), m_records);
-    return again.isEmpty() ? game : again.first();
+    if (again.isEmpty())
+        return game;
+    ScannedGame fresh = again.first();
+    fresh.libraries.antiCheatFiles = game.libraries.antiCheatFiles; // a file swap doesn't change them
+    return fresh;
+}
+
+void ChoiceController::withApplier(LibraryRecords *records, const std::function<void(ChoiceApplier &)> &work)
+{
+    LibraryStore store(m_storeRoot);
+    store.load();
+    ChoiceApplier applier(store, m_originals, m_choices, records);
+    applier.setVendorVersions(&m_versions);
+    work(applier);
 }
 
 void ChoiceController::runJob(const Job &job)

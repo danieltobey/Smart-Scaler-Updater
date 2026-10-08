@@ -3,9 +3,20 @@
 #include "Scan.h"
 
 #include <QAbstractItemModel>
+#include <QHash>
 #include <QSortFilterProxyModel>
 
 namespace ssu {
+
+// What Upgrade games would do or did with a game (spec 07 U10), for the
+// Status column. Worked out when a scan, a task or a choice changes it, not
+// when the table is drawn.
+enum class UpgradeStatus {
+    None,             // nothing to upgrade
+    Available,        // "Upgrade available": a Latest upscaler would change
+    SkippedAntiCheat, // "Skipped: anti-cheat": one would change, but the game has anti-cheat
+    Waiting,          // "Waiting until the game closes": the last run found it running
+};
 
 // The Games table (spec 04 W2): one row per game, whatever its library folders
 // (spec 03 L5).
@@ -37,6 +48,9 @@ public:
     const ScannedGame *game(const QModelIndex &index) const;
     QModelIndex indexOfFolder(const QString &folder) const;
     qsizetype gamesWithLibraries() const;
+    // Spec 07 U10, by game folder; games left out have none. Kept across setGames().
+    void setUpgradeStatuses(const QHash<QString, UpgradeStatus> &statuses);
+    UpgradeStatus upgradeStatus(const QString &folder) const { return m_upgrade.value(folder, UpgradeStatus::None); }
 
     QModelIndex index(int row, int column, const QModelIndex &parent = {}) const override;
     QModelIndex parent(const QModelIndex &child) const override;
@@ -48,6 +62,7 @@ public:
 private:
     QList<ScannedGame> m_games;
     bool m_checked = false;
+    QHash<QString, UpgradeStatus> m_upgrade;
 };
 
 // Sorting (versions numerically, empty last), the name filter, and only games

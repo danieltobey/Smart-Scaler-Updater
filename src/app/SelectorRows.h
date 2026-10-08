@@ -6,6 +6,7 @@
 #include <QDate>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <optional>
 
 namespace ssu {
@@ -53,6 +54,9 @@ struct SelectorRow {
     // finished updating the game", "Downloading 310.9.1…", or why the last pick failed.
     QString status;
     bool busy = false; // a pick is being downloaded or applied: the selector is disabled
+    // Lines under the selector about Upgrade games (spec 07 U3a, U5): "Not
+    // upgraded: no NVIDIA graphics card", launch options that replace it.
+    QStringList notes;
 };
 
 } // namespace ssu
