@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -55,6 +56,22 @@ Rating ratingFromText(const QString &text)
     return Rating::None;
 }
 
+// Per-game entries in a game's object, beside its selectors (spec 07): no
+// selector has these names.
+constexpr auto UpgradeAnywayKey = "upgradeAnyway"_L1;
+constexpr auto KnownAntiCheatsKey = "knownAntiCheats"_L1;
+constexpr auto LoggedSkipsKey = "loggedSkips"_L1;
+
+QStringList stringList(const QJsonValue &value)
+{
+    QStringList list;
+    for (const QJsonValue &v : value.toArray()) {
+        if (!v.toString().isEmpty())
+            list.append(v.toString());
+    }
+    return list;
+}
+
 } // namespace
 
 GameChoices::GameChoices(QString path) : m_path(path.isEmpty() ? defaultPath() : std::move(path)) {}
@@ -68,6 +85,7 @@ bool GameChoices::load()
 {
     QMutexLocker lock(&m_mutex);
     m_games.clear();
+    m_flags.clear();
     QFile file(m_path);
     if (!file.exists())
         return true;
@@ -84,7 +102,15 @@ bool GameChoices::load()
     for (auto g = games.begin(); g != games.end(); ++g) {
         GameData game;
         const QJsonObject selectors = g.value().toObject();
+        GameFlags flags;
+        flags.upgradeAnyway = selectors.value(UpgradeAnywayKey).toBool();
+        flags.knownAntiCheats = stringList(selectors.value(KnownAntiCheatsKey));
+        flags.loggedSkips = stringList(selectors.value(LoggedSkipsKey));
+        if (!flags.isEmpty())
+            m_flags.insert(g.key(), flags);
         for (auto s = selectors.begin(); s != selectors.end(); ++s) {
+            if (s.key() == UpgradeAnywayKey || s.key() == KnownAntiCheatsKey || s.key() == LoggedSkipsKey)
+                continue;
             const QJsonObject o = s.value().toObject();
             SelectorData data;
             data.choice = choiceFromText(o.value("choice"_L1).toString(u"latest"_s)).value_or(VersionChoice::latest());
@@ -139,6 +165,16 @@ bool GameChoices::saveLocked() const
             selectors.insert(s.key(), o);
         }
         games.insert(g.key(), selectors);
+    }
+    for (auto f = m_flags.begin(); f != m_flags.end(); ++f) {
+        QJsonObject game = games.value(f.key()).toObject();
+        if (f->upgradeAnyway)
+            game.insert(UpgradeAnywayKey, true);
+        if (!f->knownAntiCheats.isEmpty())
+            game.insert(KnownAntiCheatsKey, QJsonArray::fromStringList(f->knownAntiCheats));
+        if (!f->loggedSkips.isEmpty())
+            game.insert(LoggedSkipsKey, QJsonArray::fromStringList(f->loggedSkips));
+        games.insert(f.key(), game);
     }
     QDir().mkpath(QFileInfo(m_path).path());
     QSaveFile file(m_path);
@@ -241,10 +277,74 @@ QSet<Version> GameChoices::annotatedVersions(const QString &gameKey, const QStri
     return QSet<Version>(versions.keyBegin(), versions.keyEnd());
 }
 
+void GameChoices::flagsChangedLocked(const QString &gameKey)
+{
+    const auto f = m_flags.find(gameKey);
+    if (f != m_flags.end() && f->isEmpty())
+        m_flags.erase(f);
+    saveLocked();
+}
+
+bool GameChoices::upgradeAnyway(const QString &gameKey) const
+{
+    QMutexLocker lock(&m_mutex);
+    return m_flags.value(gameKey).upgradeAnyway;
+}
+
+void GameChoices::setUpgradeAnyway(const QString &gameKey, bool on)
+{
+    QMutexLocker lock(&m_mutex);
+    if (m_flags.value(gameKey).upgradeAnyway == on)
+        return;
+    m_flags[gameKey].upgradeAnyway = on;
+    flagsChangedLocked(gameKey);
+}
+
+QStringList GameChoices::knownAntiCheats(const QString &gameKey) const
+{
+    QMutexLocker lock(&m_mutex);
+    return m_flags.value(gameKey).knownAntiCheats;
+}
+
+void GameChoices::setKnownAntiCheats(const QString &gameKey, const QStringList &antiCheats)
+{
+    QStringList sorted = antiCheats;
+    sorted.sort();
+    sorted.removeDuplicates();
+    QMutexLocker lock(&m_mutex);
+    if (m_flags.value(gameKey).knownAntiCheats == sorted)
+        return;
+    m_flags[gameKey].knownAntiCheats = sorted;
+    flagsChangedLocked(gameKey);
+}
+
+QStringList GameChoices::loggedSkips(const QString &gameKey) const
+{
+    QMutexLocker lock(&m_mutex);
+    return m_flags.value(gameKey).loggedSkips;
+}
+
+void GameChoices::setLoggedSkips(const QString &gameKey, const QStringList &reasons)
+{
+    QStringList sorted = reasons;
+    sorted.sort();
+    sorted.removeDuplicates();
+    QMutexLocker lock(&m_mutex);
+    if (m_flags.value(gameKey).loggedSkips == sorted)
+        return;
+    m_flags[gameKey].loggedSkips = sorted;
+    flagsChangedLocked(gameKey);
+}
+
 QStringList GameChoices::gameKeys() const
 {
     QMutexLocker lock(&m_mutex);
-    return m_games.keys();
+    QStringList keys = m_games.keys();
+    for (auto f = m_flags.cbegin(); f != m_flags.cend(); ++f) {
+        if (!m_games.contains(f.key()))
+            keys.append(f.key());
+    }
+    return keys;
 }
 
 QSet<Version> GameChoices::lockedVersions(const QString &selector) const
@@ -262,7 +362,9 @@ QSet<Version> GameChoices::lockedVersions(const QString &selector) const
 void GameChoices::removeGame(const QString &gameKey)
 {
     QMutexLocker lock(&m_mutex);
-    if (m_games.remove(gameKey))
+    const bool choices = m_games.remove(gameKey);
+    const bool flags = m_flags.remove(gameKey);
+    if (choices || flags)
         saveLocked();
 }
 

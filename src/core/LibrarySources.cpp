@@ -196,7 +196,7 @@ DownloadCheck checkDownload(QByteArrayView data, const ListedFile &listed, const
         return result;
     }
     // 4. Not a development build: those show a watermark in game.
-    if (source.rejectDevelopmentBuilds && readPeDebugPath(data).contains(u"_develop\\"_s, Qt::CaseInsensitive)) {
+    if (source.rejectDevelopmentBuilds && isDevelopmentBuild(data)) {
         result.error = u"it is a development build"_s;
         return result;
     }
@@ -204,18 +204,45 @@ DownloadCheck checkDownload(QByteArrayView data, const ListedFile &listed, const
     return result;
 }
 
-QHash<QString, Version> oldestInGames(const QList<ScannedGame> &games, const GpuVendors &)
+namespace {
+
+// The version just below `v` (310.9.1.0 -> 310.9.0.65535), or nothing for 0.0.0.0.
+std::optional<Version> justBelow(Version v)
+{
+    for (auto part = v.parts.rbegin(); part != v.parts.rend(); ++part) {
+        if (*part > 0) {
+            --*part;
+            std::fill(v.parts.rbegin(), part, quint16(0xFFFF));
+            return v;
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+QHash<QString, Version> oldestInGames(const QList<ScannedGame> &games, const GpuVendors &gpus)
 {
     QHash<QString, Version> oldest;
     for (const ScannedGame &game : games) {
         for (const LibraryFile &file : game.libraries.files) {
             if (!file.entry || file.entry->role != LibraryRole::Upgradable || !file.version)
                 continue;
+            // Spec 07 U5: no DLSS for a machine that can't run it.
+            if (file.entry->brand == "DLSS"_L1 && !gpus.canUseDlss())
+                continue;
+            // Spec 07 U7: a development build is older than the release of its
+            // own version, so the pass fetches that release ("newer than needed").
+            std::optional<Version> version = file.version;
+            if (file.developmentBuild)
+                version = justBelow(*file.version);
+            if (!version)
+                continue;
             auto it = oldest.find(file.entry->name);
             if (it == oldest.end())
-                oldest.insert(file.entry->name, *file.version);
-            else if (*file.version < *it)
-                *it = *file.version;
+                oldest.insert(file.entry->name, *version);
+            else if (*version < *it)
+                *it = *version;
         }
     }
     return oldest;

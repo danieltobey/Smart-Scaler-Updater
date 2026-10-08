@@ -117,6 +117,19 @@ private Q_SLOTS:
         QVERIFY(readPeDebugPath(rel).contains(u"wddm_amd64_release"_s));
         QVERIFY(readPeDebugPath(dev).contains(u"wddm_amd64_develop"_s));
         QVERIFY(readPeDebugPath(test::makePe(test::ver(1, 0, 0, 0))).isEmpty());
+        // The same test the scan uses for game files (spec 07 U7).
+        QVERIFY(!isDevelopmentBuild(rel));
+        QVERIFY(isDevelopmentBuild(dev));
+        QVERIFY(isDevelopmentBuild(test::makeDevelopmentPe(test::ver(1, 0, 0, 0))));
+        QVERIFY(isDevelopmentBuildFile(test::fixturesDir() + u"/real-dlls/dlssg-310.9.1-dev.dll"_s));
+        QVERIFY(!isDevelopmentBuildFile(test::fixturesDir() + u"/real-dlls/dlssg-310.9.1-rel.dll"_s));
+        // Darktide's DLSS FG is NVIDIA's development build (spec 07 facts).
+        const QString darktide = test::fixturesDir() + u"/real-dlls/dlssg-darktide.dll"_s;
+        if (QFile::exists(darktide)) {
+            bool development = false;
+            QCOMPARE(readPeVersionFile(darktide, &development).version, test::ver(310, 9, 1, 0));
+            QVERIFY(development);
+        }
     }
 };
 
