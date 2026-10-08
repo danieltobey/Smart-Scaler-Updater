@@ -143,6 +143,8 @@ private Q_SLOTS:
         model.setGames(games, true);
         QCOMPARE(status(0), u"Waiting until the game closes"_s);
         QCOMPARE(status(1), QString());
+        model.setUpgradeStatuses({{games.at(0).game.folder, UpgradeStatus::WaitingForUpdate}});
+        QCOMPARE(status(0), u"Waiting until the update has finished"_s);
 
         // The launcher at work and a version that went down come first.
         model.setUpgradeStatuses({{alpha, UpgradeStatus::Available}});

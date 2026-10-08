@@ -83,6 +83,8 @@ QString statusText(const ScannedGame &s, bool checked, UpgradeStatus upgrade)
     switch (upgrade) {
     case UpgradeStatus::Waiting:
         return u"Waiting until the game closes"_s;
+    case UpgradeStatus::WaitingForUpdate:
+        return u"Waiting until the update has finished"_s;
     case UpgradeStatus::SkippedAntiCheat:
         return u"Skipped: anti-cheat"_s;
     case UpgradeStatus::Available:

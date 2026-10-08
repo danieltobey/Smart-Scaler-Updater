@@ -112,3 +112,17 @@ Automated tests pass (18 suites, also under sanitizers). Checked by hand by Dani
 | *Original* puts back the game's own file where DLSS Updater replaced it (from the `.dlsss`, which stays); *Restore all* does the same and counts those games (picking *Original* changed nothing on such games) | ✅ |
 | *Original* is dated like the releases, by the build date in the DLL's header: *Original (310.7.128, Jun 12)* | ✅ |
 | Status line: *Downloading libraries… 40% (117 of 291 MB)*, every megabyte, redrawn at most once a second; *Listing available versions…* while the release lists refresh after the downloads (it showed the last download's message for about 20 s) | 🟡 (tests pass; not yet seen by Daniel) |
+
+## Upgrading games (spec 07, phase 1, 2026-10-07)
+Automated tests pass (20 suites, also under sanitizers). Not yet checked by hand; no real game folder has been changed.
+
+| Change | Status |
+|---|---|
+| *Upgrade games* task: in *When Update All is pressed:* (ticked by default) and the arrow menu; runs after the downloads and moves every upscaler on *Latest* to the newest downloaded version; locked versions and *Original* untouched | 🟡 |
+| Only file swaps (D17): launch options are never written; a game whose launch options use Proton's or NVIDIA's own upgrade gets a line in the panel (on Valve's Proton: *has no effect*) | 🟡 |
+| Anti-cheat: read-only folder check plus AreWeAntiCheatYet's list (shipped copy); such games are skipped, with a line and *Upgrade anyway* in the panel; a game already upgraded when its anti-cheat is first found keeps being upgraded | 🟡 |
+| GPU-aware: DLSS is neither upgraded nor downloaded without an NVIDIA card (no setting) | 🟡 |
+| Never while a Steam game runs (Steam's process log) or Steam installs or updates it (re-read before the task); a game with an update pending is upgraded | 🟡 |
+| NVIDIA development builds marked in the panel and replaced on *Latest* by the release of the same version, which is downloaded for it | 🟡 |
+| Status column: *Upgrade available*, *Skipped: anti-cheat*, *Waiting until the game closes*, *Waiting until the update has finished*; status line *Upgrading games… 4 of 18* and a summary | 🟡 |
+| Fix: *Latest* no longer puts DLSS Updater's backups back on files SSU never changed (a downgrade on 19 of Daniel's files) | 🟡 |

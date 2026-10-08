@@ -547,6 +547,7 @@ private Q_SLOTS:
             QVERIFY(alphaResult != waited.end());
             QCOMPARE(alphaResult->outcome, GameUpgradeResult::Waiting);
             QCOMPARE(test::readFile(alphaDll), stocked);
+            QCOMPARE(alphaStatus.data().toString(), u"Waiting until the update has finished"_s);
             QCOMPARE(w.scanner()->scansStarted(), 0);
 
             // Steam has finished: upgraded.

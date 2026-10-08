@@ -16,6 +16,7 @@ enum class UpgradeStatus {
     Available,        // "Upgrade available": a Latest upscaler would change
     SkippedAntiCheat, // "Skipped: anti-cheat": one would change, but the game has anti-cheat
     Waiting,          // "Waiting until the game closes": the last run found it running
+    WaitingForUpdate, // "Waiting until the update has finished": the launcher was installing or updating it
 };
 
 // The Games table (spec 04 W2): one row per game, whatever its library folders

@@ -67,6 +67,8 @@ private:
     AntiCheatList m_list;
     GpuVendors m_gpus;
     QSet<QString> m_waiting; // folders the last run found running
+    QSet<QString> m_updating; // folders the last run found being installed or updated
+    QSet<QString> m_busyAtRun; // the same, filled on the task's thread
     QPointer<QThread> m_thread;
     QList<GameUpgradeResult> m_results;
 };

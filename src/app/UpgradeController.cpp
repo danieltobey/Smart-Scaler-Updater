@@ -70,7 +70,9 @@ QHash<QString, UpgradeStatus> UpgradeController::statuses(const QList<ScannedGam
             if (g.libraries.isEmpty())
                 continue;
             UpgradeStatus status = UpgradeStatus::None;
-            if (m_waiting.contains(g.game.folder))
+            if (m_updating.contains(g.game.folder))
+                status = UpgradeStatus::WaitingForUpdate;
+            else if (m_waiting.contains(g.game.folder))
                 status = UpgradeStatus::Waiting;
             else if (upgrader.upgradeAvailable(g, context))
                 status = UpgradeStatus::Available;
@@ -105,6 +107,11 @@ void UpgradeController::start(const QList<ScannedGame> &games)
                     g.game.installState = *state;
             }
         }
+        QSet<QString> busy;
+        for (const ScannedGame &g : std::as_const(games)) {
+            if (g.game.installState == InstallState::Busy)
+                busy.insert(g.game.folder);
+        }
         UpgradeContext context;
         context.gpus = gpus;
         // U6: Steam's process log, read now that the task has permission.
@@ -130,16 +137,19 @@ void UpgradeController::start(const QList<ScannedGame> &games)
                 Q_EMIT gameUpdated(m_choices->rescan(*it));
         }
         m_results = std::move(results); // read on this object's thread once the task's thread ends
+        m_busyAtRun = std::move(busy);
     });
     m_thread->setObjectName(u"ssu-upgrade"_s);
     connect(m_thread, &QThread::finished, m_thread, &QObject::deleteLater);
     connect(m_thread, &QThread::finished, this, [this] {
         m_thread = nullptr;
         const QList<GameUpgradeResult> results = std::exchange(m_results, {});
+        const QSet<QString> busy = std::exchange(m_busyAtRun, {});
         m_waiting.clear();
+        m_updating.clear();
         for (const GameUpgradeResult &r : results) {
             if (r.outcome == GameUpgradeResult::Waiting)
-                m_waiting.insert(r.folder);
+                (busy.contains(r.folder) ? m_updating : m_waiting).insert(r.folder);
         }
         Q_EMIT finished(results);
     });
