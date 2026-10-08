@@ -500,6 +500,21 @@ private Q_SLOTS:
             QCOMPARE(alpha->libraries.antiCheatFiles, QStringList{u"Easy Anti-Cheat"_s});
             w.close();
         }
+        // An even newer DLSS, for the run on the saved scan below.
+        const QByteArray newer = test::makePe(test::ver(310, 11, 0, 0)) + "newer";
+        {
+            LibraryStore store(paths.data + u"/libraries"_s);
+            store.load();
+            test::writeFile(m_dir.filePath(u"incoming.dll"_s), newer);
+            StoredLibrary e;
+            e.name = u"nvngx_dlss.dll"_s;
+            e.version = test::ver(310, 11, 0, 0);
+            e.size = newer.size();
+            e.repository = u"NVIDIA/DLSS"_s;
+            e.tag = u"v310.11.0"_s;
+            QString error;
+            QVERIFY2(store.add(e, m_dir.filePath(u"incoming.dll"_s), &error), qPrintable(error));
+        }
         {
             // Restart: the saved scan's anti-cheat, but no launch options until a scan reads them (D13).
             MainWindow w(paths, &log, offline());
@@ -510,6 +525,36 @@ private Q_SLOTS:
             QVERIFY(panel->selector(u"DLSS"_s));
             QVERIFY(panel->selector(u"DLSS"_s)->row().notes.isEmpty());
             QCOMPARE(w.scanner()->scansStarted(), 0);
+            const QModelIndex alphaStatus = w.gamesModel()->index(w.gamesModel()->indexOfFolder(alphaFolder).row(),
+                                                                  GamesModel::statusColumn());
+            QCOMPARE(alphaStatus.data().toString(), u"Upgrade available"_s);
+
+            // U6: Upgrade games alone runs on the saved scan, whose install state
+            // isn't known; Steam's manifest says it is updating the game now: it waits.
+            const QString manifest = steam + u"/steamapps/appmanifest_10.acf"_s;
+            const QByteArray installed = test::readFile(manifest);
+            QByteArray updating = installed;
+            updating.replace("\"StateFlags\"\t\t\"4\"", "\"StateFlags\"\t\t\"1026\"");
+            QVERIFY(updating != installed);
+            test::writeFile(manifest, updating);
+            QSignalSpy upgraded(w.upgrader(), &UpgradeController::finished);
+            w.gamesTab()->upgradeAction()->trigger();
+            QVERIFY(upgraded.wait(20000));
+            const auto waited = upgraded.last().first().value<QList<GameUpgradeResult>>();
+            const auto alphaResult = std::ranges::find_if(waited, [&](const GameUpgradeResult &r) {
+                return r.folder == alphaFolder;
+            });
+            QVERIFY(alphaResult != waited.end());
+            QCOMPARE(alphaResult->outcome, GameUpgradeResult::Waiting);
+            QCOMPARE(test::readFile(alphaDll), stocked);
+            QCOMPARE(w.scanner()->scansStarted(), 0);
+
+            // Steam has finished: upgraded.
+            test::writeFile(manifest, installed);
+            w.gamesTab()->upgradeAction()->trigger();
+            QVERIFY(upgraded.wait(20000));
+            QCOMPARE(test::readFile(alphaDll), newer);
+            QCOMPARE(alphaStatus.data().toString(), QString());
         }
     }
 };

@@ -104,6 +104,23 @@ InstallState steamInstallState(const QString &stateFlags)
     return (flags & UpdateRequired) ? InstallState::UpdatePending : InstallState::Installed;
 }
 
+std::optional<InstallState> readSteamInstallState(const QString &gameFolder, const QString &appId)
+{
+    if (gameFolder.isEmpty() || appId.isEmpty())
+        return std::nullopt;
+    QDir steamapps(gameFolder);
+    if (!steamapps.cdUp() || !steamapps.cdUp())
+        return std::nullopt;
+    const QString path = steamapps.filePath(u"appmanifest_%1.acf"_s.arg(appId));
+    if (!QFileInfo::exists(path))
+        return std::nullopt;
+    const auto root = readKeyValuesFile(path, parseTextKeyValues, nullptr);
+    const KvNode *state = root ? root->child(u"AppState") : nullptr;
+    if (!state || state->valueOf(u"appid") != appId)
+        return std::nullopt;
+    return steamInstallState(state->valueOf(u"StateFlags"));
+}
+
 QList<Game> SteamReader::read()
 {
     m_watch.clear();

@@ -2,6 +2,7 @@
 #include "ChoiceController.h"
 #include "LaunchOptions.h"
 #include "LauncherReader.h"
+#include "SteamReader.h"
 #include "SteamRunning.h"
 
 #include <QCollator>
@@ -94,7 +95,16 @@ void UpgradeController::start(const QList<ScannedGame> &games)
     // Read again at each run: a card added or removed, a newer list (U4.2).
     readGpus();
     m_list = AntiCheatList::load(m_listPath);
-    m_thread = QThread::create([this, games = std::move(withLibraries), list = m_list, gpus = m_gpus] {
+    m_thread = QThread::create([this, games = std::move(withLibraries), list = m_list, gpus = m_gpus]() mutable {
+        // U6: never while Steam installs or updates a game. The games may come
+        // from the saved scan, whose install state isn't known: Steam's
+        // manifests say what it is now. Other launchers keep what the scan said.
+        for (ScannedGame &g : games) {
+            if (g.game.launcher == Launcher::Steam) {
+                if (const auto state = readSteamInstallState(g.game.folder, g.game.storeId))
+                    g.game.installState = *state;
+            }
+        }
         UpgradeContext context;
         context.gpus = gpus;
         // U6: Steam's process log, read now that the task has permission.

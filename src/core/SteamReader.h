@@ -5,6 +5,8 @@
 
 #include <QHash>
 
+#include <optional>
+
 namespace ssu {
 
 // Steam's per-game compatibility tool choices (config/config.vdf).
@@ -18,6 +20,11 @@ struct SteamCompatTools {
 // A manifest's StateFlags read as flags (spec 02 R9). Unrecognised or
 // incomplete states count as installing or updating.
 InstallState steamInstallState(const QString &stateFlags);
+// What Steam records for a game now (spec 07 U6: Upgrade games run on the
+// saved scan checks it first): the StateFlags of the app's manifest beside
+// its folder (<library>/steamapps/common/<dir> ->
+// <library>/steamapps/appmanifest_<appId>.acf). Nothing when that can't be read.
+std::optional<InstallState> readSteamInstallState(const QString &gameFolder, const QString &appId);
 
 // Steam games: libraryfolders.vdf -> every library -> appmanifest_*.acf.
 class SteamReader : public LauncherReader {
