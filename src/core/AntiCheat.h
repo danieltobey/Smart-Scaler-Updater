@@ -1,0 +1,47 @@
+#pragma once
+
+#include "Game.h"
+
+#include <QHash>
+#include <QString>
+#include <QStringList>
+
+#include <optional>
+
+namespace ssu {
+
+// Spec 07 U4.1: anti-cheat files in a game folder, found read-only (never run
+// or changed). Looks a few folder levels deep for EasyAntiCheat/,
+// EasyAntiCheat_EOS*, BattlEye/, BEService*, GameGuard/,
+// start_protected_game.exe and *AntiCheat*.exe. Returns the anti-cheats'
+// names ("Easy Anti-Cheat", "BattlEye", "GameGuard"; "anti-cheat" when only
+// the name says so), sorted, no duplicates; empty for none.
+QStringList findAntiCheatFiles(const QString &gameFolder);
+
+// Spec 07 U4.2: AreWeAntiCheatYet's list. SSU ships a trimmed copy
+// (data/anticheat.json, a Qt resource); the Download anti-cheat list task
+// (phase 2) saves a newer one in SSU's data folder, used instead when it
+// loads. Matched by Steam app ID; for games of other stores by exact name,
+// ignoring case. Entries without anti-cheats are left out.
+class AntiCheatList {
+public:
+    // The shipped copy.
+    static AntiCheatList builtIn();
+    // A downloaded copy, in AreWeAntiCheatYet's games.json format or the
+    // trimmed one; nothing if it isn't a JSON list of games.
+    static std::optional<AntiCheatList> fromJson(const QByteArray &json);
+    // The downloaded copy's place in SSU's data folder.
+    static QString downloadedPath();
+    // The downloaded copy if it loads, else the shipped one.
+    static AntiCheatList load(const QString &downloaded = downloadedPath());
+
+    // The game's anti-cheats by the list; empty when it has none or isn't listed.
+    QStringList antiCheats(const Game &game) const;
+    qsizetype size() const { return m_bySteamId.size() + m_byName.size(); }
+
+private:
+    QHash<QString, QStringList> m_bySteamId;
+    QHash<QString, QStringList> m_byName; // lower-case name, games without a Steam ID
+};
+
+} // namespace ssu

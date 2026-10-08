@@ -204,7 +204,7 @@ DownloadCheck checkDownload(QByteArrayView data, const ListedFile &listed, const
     return result;
 }
 
-QHash<QString, Version> oldestInGames(const QList<ScannedGame> &games)
+QHash<QString, Version> oldestInGames(const QList<ScannedGame> &games, const GpuVendors &)
 {
     QHash<QString, Version> oldest;
     for (const ScannedGame &game : games) {

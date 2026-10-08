@@ -3,7 +3,12 @@ qt_add_library(ssucore STATIC
     Catalogue.cpp Catalogue.h
     Discovery.cpp Discovery.h
     DiscoveryWatcher.cpp DiscoveryWatcher.h
+    AntiCheat.cpp AntiCheat.h
     Game.cpp Game.h
+    GameUpgrader.cpp GameUpgrader.h
+    Gpus.cpp Gpus.h
+    LaunchOptions.cpp LaunchOptions.h
+    SteamRunning.cpp SteamRunning.h
     GameChoices.cpp GameChoices.h
     KeyValues.cpp KeyValues.h
     LauncherReader.cpp LauncherReader.h

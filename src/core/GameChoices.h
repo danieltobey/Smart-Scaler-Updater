@@ -73,6 +73,20 @@ public:
     // selector list's markers, V2).
     QSet<Version> annotatedVersions(const QString &gameKey, const QString &selector) const;
 
+    // Spec 07 U4: per game, upgrade it although it has anti-cheat. Set by the
+    // user in the panel, or by SSU when the game was already upgraded when
+    // its anti-cheat was first found.
+    bool upgradeAnyway(const QString &gameKey) const;
+    void setUpgradeAnyway(const QString &gameKey, bool on);
+    // Spec 07 U4: the anti-cheat SSU last saw for the game (sorted names,
+    // empty for none), to tell when it is first found.
+    QStringList knownAntiCheats(const QString &gameKey) const;
+    void setKnownAntiCheats(const QString &gameKey, const QStringList &antiCheats);
+    // Spec 07 U10: skip reasons already logged for the game, so each is
+    // logged once ("anti-cheat", "no NVIDIA"); cleared when the skip ends.
+    QStringList loggedSkips(const QString &gameKey) const;
+    void setLoggedSkips(const QString &gameKey, const QStringList &reasons);
+
     // Games with any stored data.
     QStringList gameKeys() const;
     // Versions some game is locked to for this selector: kept by the library

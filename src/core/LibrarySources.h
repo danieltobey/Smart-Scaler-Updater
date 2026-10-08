@@ -3,6 +3,7 @@
 #include "Authenticode.h"
 #include "Catalogue.h"
 #include "LibraryStore.h"
+#include "Gpus.h"
 #include "Version.h"
 
 #include <QByteArray>
@@ -87,7 +88,9 @@ QString gitBlobSha(QByteArrayView data);
 
 // The oldest version of each upgradable library in the scanned games: what a
 // newer download would improve on (S3, item 3). Files of unknown version don't count.
-QHash<QString, Version> oldestInGames(const QList<ScannedGame> &games);
+// Spec 07: a development build counts as older than the release of its own
+// version (U7), and DLSS's files are left out when `gpus` can't use DLSS (U5).
+QHash<QString, Version> oldestInGames(const QList<ScannedGame> &games, const GpuVendors &gpus = {});
 
 // What a pass did, for the status line and tests.
 struct DownloadSummary {

@@ -16,6 +16,7 @@ struct LibraryRecord {
     std::optional<Version> original;
     QString originalSource;
     bool installedBySsu = false; // set by the upgrade spec once SSU replaces a file
+    bool developmentBuild = false; // spec 07 U7, read with the version
 };
 
 // Saved library records, keyed by the file's full path. Only library data is
