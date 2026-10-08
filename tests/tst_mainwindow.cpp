@@ -73,6 +73,15 @@ private:
         return [this] { return std::make_unique<OfflineHttp>(m_requests); };
     }
 
+    // A downloaded anti-cheat list (spec 07 U4.2) without the fixture games:
+    // the shipped one lists app IDs 10 and 20 (Counter-Strike and Team
+    // Fortress Classic, VAC), which the fixture games borrow.
+    static void writeAntiCheatList(const QString &data)
+    {
+        test::writeFile(data + u'/' + QFileInfo(AntiCheatList::downloadedPath()).fileName(),
+                        "[{\"name\": \"Some Other Game\", \"steam\": \"999999\", \"anticheats\": [\"BattlEye\"]}]");
+    }
+
     QStringList shownGames(MainWindow &w)
     {
         QStringList out;
@@ -93,6 +102,7 @@ private Q_SLOTS:
                    .data = m_dir.filePath(u"data"_s),
                    .sys = m_dir.filePath(u"sys"_s)};
         test::writeFile(m_paths.sys + u"/class/drm/card1/device/vendor"_s, "0x10de\n"); // an NVIDIA card
+        writeAntiCheatList(m_paths.data);
     }
 
     // Items 1, 2, 9-11 (verification 5): nothing read before Update All; then the scan, saved and shown at start.
@@ -379,6 +389,7 @@ private Q_SLOTS:
         const QString alphaFolder = steam + u"/steamapps/common/Alpha Strike"_s;
         const QString alphaDll = alphaFolder + u"/nvngx_dlss.dll"_s;
         const QString alphaKey = u"steam:10"_s;
+        writeAntiCheatList(paths.data);
         test::writeFile(alphaFolder + u"/EasyAntiCheat/EasyAntiCheat_EOS_Setup.exe"_s, "MZ");
         // Alpha Strike runs on GE-Proton (fixture config.vdf), where Proton's own upgrade works.
         test::writeFile(steam + u"/userdata/35478563/config/localconfig.vdf"_s,
