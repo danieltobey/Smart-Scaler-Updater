@@ -1,6 +1,6 @@
 # 07 Upgrading games
 
-**Status:** 📝 Draft (2026-10-07, round 2). Daniel answered round 1 (below); U1-U11 rewritten to match, required behaviour and verification written. Awaiting his approval of this round.
+**Status:** 🟢 Approved (2026-10-07, round 2, with Daniel's answer on already-upgraded games). Phase 1 being built.
 **Depends on:** spec 01 items 4-10 and its *Upgrade method*, *GPU-aware* and *Anti-cheat* lines; spec 02 R9 (install state); spec 03 L1, R6 (catalogue, files SSU installed); spec 05 S3, S4.4, S8 (what is downloaded, development builds, Streamline and FSR 4 left to this spec); spec 06 V3, V7, V8 (choices, the safe write, game updates); D2, D7, D13, D16, D17.
 
 ## Summary
@@ -28,6 +28,9 @@ Out (and why): automatic and scheduled passes, notifications, the tray (backgrou
 6. **U8, U9:** yes and yes. FSR 4 conversion goes to a later spec, and Streamline is never upgraded.
 7. Oblivion Remastered: OK. Daniel sets its selectors to *Original* before using Update All on his real games.
 
+## Answers (Daniel, round 2, 2026-10-07)
+8. Round 2 approved, except one detail. A game already upgraded when anti-cheat is first found keeps whatever the user set it to: if they haven't reset it, the upgrade evidently doesn't trouble its anti-cheat (U4).
+
 ## Proposals (agreed in round 1, as amended by the answers)
 - **U1. The *Upgrade games* task.** A new line under Settings' *When Update All is pressed:*, **ticked by default**, and an entry in the arrow menu beside Update All. In Update All it runs after *Download newer libraries*, so it uses what was just fetched. For each game, every upscaler on *Latest* that isn't skipped (U4, U5, U6) is applied as spec 06 already does when the user picks *Latest*. Locked versions and *Original* are left alone. Pressing Update All, or the menu entry, is the permission (D13). No extra confirmation: upgrading is what SSU is for, and *Original* or *Restore all* undoes it (D2).
 - **U2. What *Latest* moves to.** Unchanged from spec 06: the newest version in the library store, and never below the game's own version. The task downloads nothing itself; *Download newer libraries* fetches what *Latest* needs (spec 05 S3). If that task is unticked, *Latest* uses what is already stored.
@@ -44,7 +47,7 @@ Out (and why): automatic and scheduled passes, notifications, the tray (backgrou
   2. *AreWeAntiCheatYet's list* (MIT licence, `games.json`: 1167 games, 682 with a Steam app ID, each with its anti-cheats). A copy ships with SSU, so the check works before anything is downloaded. The **Download anti-cheat list** task (Daniel, answer 2) refreshes it from AreWeAntiCheatYet's GitHub repository in one request: a line under *When Update All is pressed:*, ticked by default, and an entry in the arrow menu. In Update All it runs alongside *Download newer libraries* and before *Upgrade games*. The downloaded copy is kept in SSU's data folder and used instead of the shipped one. A download that fails, or isn't a JSON list of games, is ignored and the previous copy kept. The list is matched by Steam app ID, and by name for other stores only when the name matches exactly (ignoring case). Entries whose `anticheats` is empty don't count. It only decides what to skip, so a wrong entry costs at most one skipped or upgraded game. It isn't signature-checked: its own repository is the source.
 
   *Upgrade games* skips anti-cheat games. The panel shows *Not upgraded automatically: Easy Anti-Cheat. Upgrading may stop the game working online or get the account banned.* above the selectors, with an **Upgrade anyway** tick box (per game, D7, saved with the game's choices, spec 06 V12). Picking a version in the panel always acts, since that is the user's own choice.
-  - A game SSU already upgraded and later finds to have anti-cheat (a game update added it, or the list did) keeps its files as they are. It is skipped from then on, and an Important warning says so once, pointing at *Original*. SSU doesn't undo it by itself: the user may have meant it, and *Original* is one click.
+  - **A game already upgraded when anti-cheat is first found** (Daniel, round 2) keeps whatever the user set it to. If they haven't reset it, the upgrade evidently doesn't trouble its anti-cheat. "Already upgraded" means that, at the first scan that finds the anti-cheat, an upscaler file differs from its original: SSU's kept original, or a DLSS Updater backup (the user upgraded it with that tool). SSU then ticks *Upgrade anyway* for that game itself and logs it as info once (*Kept upgrading: it was already upgraded when Easy Anti-Cheat was found*). The user can untick it like any other.
   - Spec 01's three-way Settings choice (*Skip all* / *Skip only SSU's incompatibility list* / *Don't skip*) **waits** until SSU publishes its own incompatibility list (spec 05 S10). Until then the middle option has no list behind it. Only the per-game override exists for now.
 - **U5. GPU-aware, by vendor, with no setting** (D17, drops spec 01's *GPU-aware on/off*). SSU reads the vendor of each graphics card from `/sys/class/drm` (readable in the sandbox). DLSS, DLSS FG and DLSS RR are upgraded and downloaded only when an NVIDIA card is present. FSR and XeSS run on every vendor's cards, so they are always upgraded. The panel says *Not upgraded: no NVIDIA graphics card* when that is the reason. A finer check (RTX 20 and newer, FG on RTX 40 and newer) isn't worth a device table: an unusable newer file is harmless, and the game just doesn't offer the feature. The switch is dropped because nobody has a reason to download DLSS for a card they don't have. Spec 05 S3's downloads follow the same rule (amends S3 when built). With no readable card at all, nothing is skipped.
 - **U6. Never while running; an update pending doesn't stop it.**
@@ -69,7 +72,7 @@ Out (and why): automatic and scheduled passes, notifications, the tray (backgrou
 4. **Method A only.** SSU must never write launch options or change a game's Proton (D17).
 5. **Launch options noticed.** For Steam games, launch options holding `PROTON_*_UPGRADE` or `PROTON_ENABLE_NGX_UPDATER` must be shown in the panel under the affected selectors. The text depends on whether the game's Proton supports the option. Reading only (U3a).
 6. **Anti-cheat detection.** A game is anti-cheat when the read-only folder check or AreWeAntiCheatYet's list (shipped copy, or the newer downloaded one) says so. Detection must never run or change anything (U4).
-7. **Anti-cheat skip.** *Upgrade games* must skip anti-cheat games unless *Upgrade anyway* is ticked for that game. The panel shows the reason and the box. Picks in the panel always act. A game already upgraded and then found to have anti-cheat is left as it is, with one Important warning (U4).
+7. **Anti-cheat skip.** *Upgrade games* must skip anti-cheat games unless *Upgrade anyway* is ticked for that game. The panel shows the reason and the box. Picks in the panel always act. A game already upgraded when anti-cheat is first found gets *Upgrade anyway* ticked by SSU, logged once (U4).
 8. **Download anti-cheat list task.** It must be under *When Update All is pressed:* (ticked by default) and in the arrow menu, and run before *Upgrade games*. A failed or malformed download keeps the previous list (U4.2).
 9. **GPU-aware.** DLSS, DLSS FG and DLSS RR must be neither upgraded nor downloaded when no NVIDIA card is present (with no readable card, nothing is skipped). The panel shows the reason (U5).
 10. **Never while running or installing.** A Steam game shown running by Steam's process log, or being installed or updated, must wait (*Waiting until the game closes*) and be applied at a later pass. A game with an update pending is upgraded (U6).
@@ -98,7 +101,7 @@ Removed by D17: spec 01's *GPU-aware* switch and the per-game *method*. The thre
 ## Verification
 1. Automated: on fixture games, *Upgrade games* moves *Latest* upscalers to the newest stored version, leaves locked and *Original* ones alone, and never goes below the game's version (items 1, 2).
 2. Automated: a development build fixture on *Latest* is replaced by the release build of the same version; on *Original* it stays (item 3).
-3. Automated: anti-cheat by folder (each marker) and by list (Steam ID, exact name); skipped unless *Upgrade anyway*; a pick still acts; an already-upgraded game becoming anti-cheat is left with one warning (items 6, 7).
+3. Automated: anti-cheat by folder (each marker) and by list (Steam ID, exact name); skipped unless *Upgrade anyway*; a pick still acts; a game already upgraded (by SSU or DLSS Updater) when anti-cheat is first found gets *Upgrade anyway* and keeps being upgraded, while one still on its originals is skipped (items 6, 7).
 4. Automated: the anti-cheat list task replaces the list, and a failed or malformed download keeps the old one (recorded responses) (item 8).
 5. Automated: with fake `/sys` folders, no NVIDIA card skips DLSS upgrades and downloads, and no card at all skips nothing (item 9).
 6. Automated: `gameprocess_log.txt` fixtures (running, stopped, Steam restarted) make a game wait or go ahead; an update pending goes ahead (item 10). Launch-option fixtures give the right panel text for GE-Proton and Valve's Proton (item 5).
@@ -106,4 +109,4 @@ Removed by D17: spec 01's *GPU-aware* switch and the per-game *method*. The thre
 8. By hand, on reflink copies with `~/ssu-handcheck/run.sh` (never Oblivion Remastered): Update All upgrades the copies, the status line, log and Status column read clearly, Darktide's DLSS FG loses its development mark, HELLDIVERS 2 is skipped for GameGuard, and *Restore all* puts every file back byte for byte (`verify.py`). Then, with Daniel's go-ahead, a first real Update All on his games with Oblivion Remastered set to *Original* first (item 12).
 
 ## Open questions
-None from round 1. Daniel to approve round 2.
+None. Round 2 approved by Daniel (2026-10-07).
