@@ -59,9 +59,11 @@ QJsonObject toJson(const ScannedGame &s)
         }
         if (f.wentDownFrom)
             o.insert("wentDownFrom"_L1, versionValue(f.wentDownFrom));
+        if (f.developmentBuild)
+            o.insert("developmentBuild"_L1, true);
         files.append(o);
     }
-    return QJsonObject{
+    QJsonObject game{
         {"name"_L1, g.name},
         {"launcher"_L1, int(g.launcher)},
         {"store"_L1, g.store},
@@ -75,6 +77,9 @@ QJsonObject toJson(const ScannedGame &s)
         {"changedByGameUpdate"_L1, s.libraries.changedByGameUpdate},
         {"files"_L1, files},
     };
+    if (!s.libraries.antiCheatFiles.isEmpty())
+        game.insert("antiCheatFiles"_L1, QJsonArray::fromStringList(s.libraries.antiCheatFiles));
+    return game;
 }
 
 ScannedGame fromJson(const QJsonObject &o, const Catalogue &catalogue)
@@ -109,8 +114,11 @@ ScannedGame fromJson(const QJsonObject &o, const Catalogue &catalogue)
         f.original = Version::fromString(fo.value("original"_L1).toString());
         f.originalSource = fo.value("originalSource"_L1).toString();
         f.wentDownFrom = Version::fromString(fo.value("wentDownFrom"_L1).toString());
+        f.developmentBuild = fo.value("developmentBuild"_L1).toBool();
         s.libraries.files.append(std::move(f));
     }
+    for (const QJsonValue &v : o.value("antiCheatFiles"_L1).toArray())
+        s.libraries.antiCheatFiles.append(v.toString());
     return s;
 }
 

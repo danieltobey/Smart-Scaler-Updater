@@ -41,6 +41,9 @@ struct PeOptions {
     bool pe32plus = true;
     bool withResource = true;
     bool withDecoy = false; // a stray VS_FIXEDFILEINFO signature before the resources
+    // A CodeView debug record with this PDB path; NVIDIA's development builds
+    // have one in a "*_develop" folder (spec 05 S4.4, spec 07 U7).
+    QByteArray pdbPath;
 };
 
 // A minimal but valid PE file with one .rsrc section holding a version resource.
@@ -100,6 +103,20 @@ inline QByteArray makePe(const Version &v, PeOptions o = {})
     put32(rsrc, 0x4C, quint32(info.size()));
     rsrc += info;
     rsrc.resize(0x200, '\0');
+    if (!o.pdbPath.isEmpty()) {
+        // IMAGE_DEBUG_DIRECTORY at 0x100, then "RSDS", GUID, age and the path at 0x120.
+        Q_ASSERT(o.pdbPath.size() < 0x200 - 0x120 - 25);
+        const qsizetype debugDir = rvaCount + 4 + 6 * 8;
+        put32(b, debugDir, rsrcRva + 0x100);
+        put32(b, debugDir + 4, 28);
+        const quint32 recordSize = quint32(24 + o.pdbPath.size() + 1);
+        put32(rsrc, 0x100 + 12, 2); // IMAGE_DEBUG_TYPE_CODEVIEW
+        put32(rsrc, 0x100 + 16, recordSize);
+        put32(rsrc, 0x100 + 20, rsrcRva + 0x120);
+        put32(rsrc, 0x100 + 24, 0x200 + 0x120);
+        put32(rsrc, 0x120, 0x53445352); // "RSDS"
+        std::memcpy(rsrc.data() + 0x120 + 24, o.pdbPath.constData(), size_t(o.pdbPath.size()));
+    }
 
     put32(b, section + 8, quint32(rsrc.size()));  // virtual size
     put32(b, section + 12, rsrcRva);              // virtual address
@@ -115,6 +132,16 @@ inline QByteArray makePe(const Version &v, PeOptions o = {})
 inline Version ver(quint16 a, quint16 b, quint16 c, quint16 d) { return Version{{a, b, c, d}}; }
 
 inline void writeDll(const QString &path, const Version &v) { writeFile(path, makePe(v)); }
+
+// NVIDIA-style PDB paths of a release and a development build.
+inline const QByteArray ReleasePdb = "C:\\dvs\\p4\\build\\wddm_amd64_release\\nvngx_dlss.pdb";
+inline const QByteArray DevelopPdb = "C:\\dvs\\p4\\build\\wddm_amd64_develop\\nvngx_dlss.pdb";
+inline QByteArray makeDevelopmentPe(const Version &v)
+{
+    PeOptions o;
+    o.pdbPath = DevelopPdb;
+    return makePe(v, o);
+}
 
 // Binary KeyValues, as in Steam's shortcuts.vdf.
 struct BinWriter {

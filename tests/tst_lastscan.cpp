@@ -32,7 +32,9 @@ private Q_SLOTS:
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"Unknown version"_s));
         ScannedGame s{g, LibraryScanner(Catalogue::builtIn(), nullptr).scan(g.folder)};
         s.libraries.files[0].wentDownFrom = ver(310, 9, 2, 0);
+        s.libraries.files[0].developmentBuild = true;
         s.libraries.changedByGameUpdate = true;
+        s.libraries.antiCheatFiles = {u"Easy Anti-Cheat"_s};
 
         LastScan saved;
         saved.time = QDateTime::currentDateTime();
@@ -66,6 +68,9 @@ private Q_SLOTS:
         QCOMPARE(libs.files[0].original, ver(310, 9, 1, 0));
         QCOMPARE(libs.files[0].originalSource, u"first seen"_s);
         QCOMPARE(libs.files[0].wentDownFrom, ver(310, 9, 2, 0));
+        QVERIFY(libs.files[0].developmentBuild); // spec 07 U7
+        QVERIFY(!libs.files[1].developmentBuild);
+        QCOMPARE(libs.antiCheatFiles, QStringList{u"Easy Anti-Cheat"_s}); // spec 07 U4.1
         QVERIFY(!libs.files[1].version);
         QVERIFY(!libs.files[1].versionError.isEmpty());
         QCOMPARE(libs.columnText(u"a"_s, u"DLSS"_s), u"310.9.1"_s);

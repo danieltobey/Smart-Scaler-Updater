@@ -25,8 +25,10 @@ using PeRead = std::function<bool(qint64 offset, char *out, qint64 length)>;
 // The same walk over a file of `size` bytes read piece by piece, e.g. with
 // ranged downloads (spec 06 design notes): only the parts needed are read.
 PeVersionResult readPeVersion(const PeRead &read, qint64 size);
-// Opens the file read-only and reads only the parts it needs.
-PeVersionResult readPeVersionFile(const QString &path);
+// Opens the file read-only and reads only the parts it needs. With
+// `developmentBuild`, also whether it is an NVIDIA development build
+// (isDevelopmentBuild), from the same open file (spec 07 U7).
+PeVersionResult readPeVersionFile(const QString &path, bool *developmentBuild = nullptr);
 
 // When the file was built: the COFF header's time stamp (spec 06 V2, the
 // original's date). Empty when unreadable or implausible (before 2000 or in
@@ -41,6 +43,11 @@ namespace ssu {
 // or empty. NVIDIA's development builds are built in a "*_develop" folder
 // (spec 05 S4.4).
 QString readPeDebugPath(QByteArrayView image);
+// Whether the file is an NVIDIA development build, which shows a watermark in
+// game: its PDB path is in a "*_develop" folder (spec 05 S4.4, spec 07 U7).
+bool isDevelopmentBuild(QByteArrayView image);
+// The same for a file, reading only its headers and debug record.
+bool isDevelopmentBuildFile(const QString &path);
 
 // Where the parts Authenticode leaves out of a file's hash are: the checksum,
 // the certificate table entry and the certificate table itself (spec 05 S4.2).
