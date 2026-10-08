@@ -1,0 +1,14 @@
+
+
+[2026-10-06 12:17:49] Client version: 1788652215
+[2026-10-06 12:17:49] SSGL: UI mode (0->7)
+[2026-10-06 13:00:00] AppID 892970 adding PID 22861 as a tracked process "/home/u/valheim.x86_64"
+[2026-10-06 13:00:00] AppID 553850 adding PID 30000 as a tracked process "/home/u/helldivers2.exe"
+[2026-10-06 13:30:00] AppID 553850 no longer tracking PID 30000, exit code 0
+[2026-10-06 13:30:00] Remove 553850 from running list
+
+
+[2026-10-07 17:07:59] Client version: 1788652215
+[2026-10-07 17:07:59] SSGL: UI mode (0->7)
+[2026-10-07 18:05:00] AppID 2806050 adding PID 51468 as a tracked process "/home/u/game.exe"
+[2026-10-07 18:05:00] SSGL: InternalUpdateClientGame indicates change to games list

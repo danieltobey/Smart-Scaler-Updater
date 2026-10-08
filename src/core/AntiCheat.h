@@ -37,11 +37,13 @@ public:
 
     // The game's anti-cheats by the list; empty when it has none or isn't listed.
     QStringList antiCheats(const Game &game) const;
-    qsizetype size() const { return m_bySteamId.size() + m_byName.size(); }
+    // The number of games listed with anti-cheats.
+    qsizetype size() const { return m_count; }
 
 private:
     QHash<QString, QStringList> m_bySteamId;
-    QHash<QString, QStringList> m_byName; // lower-case name, games without a Steam ID
+    QHash<QString, QStringList> m_byName; // lower-case name of every entry, for games of other stores
+    qsizetype m_count = 0;
 };
 
 } // namespace ssu

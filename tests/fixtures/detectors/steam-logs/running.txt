@@ -1,0 +1,20 @@
+
+
+[2026-10-07 17:07:59] Client version: 1788652215
+[2026-10-07 17:07:59] SSGL: UI mode (0->7)
+[2026-10-07 18:00:01] AppID 892970 adding PID 22861 as a tracked process "/home/u/.local/share/Steam/ubuntu12_32/steam-launch-wrapper -- /home/u/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=892970 -- '/home/u/.local/share/Steam/steamapps/common/Valheim/valheim.x86_64'"
+[2026-10-07 18:00:01] SSGL: InternalUpdateClientGame indicates change to games list
+[2026-10-07 18:00:01] AppID 892970 adding PID 22862 as a tracked process
+[2026-10-07 18:00:02] AppID 892970 adding PID 22863 as a tracked process 
+[2026-10-07 18:00:36] AppID 892970 no longer tracking PID 22863, exit code -1
+[2026-10-07 18:05:00] AppID 2806050 adding PID 51468 as a tracked process "/home/u/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=2806050 -- [proton] waitforexitandrun 'Game.exe'"
+[2026-10-07 18:05:01] AppID 2806050 adding PID 51472 as a tracked process
+[2026-10-07 18:06:58] AppID 2806050 no longer tracking PID 51472, exit code -1
+[2026-10-07 18:06:58] AppID 2806050 no longer tracking PID 51468, exit code 0
+[2026-10-07 18:06:58] Remove 2806050 from running list
+[2026-10-07 18:10:00] AppID 13894493440550371328 adding PID 45642 as a tracked process "/home/u/.local/share/Steam/ubuntu12_32/steam-launch-wrapper -- shortcut"
+[2026-10-07 18:10:00] SSGL: InternalUpdateClientGame indicates change to games list
+[2026-10-07 18:20:00] AppID 14058409626156662784 adding PID 45700 as a tracked process
+[2026-10-07 18:20:00] AppID 14058409626156662784 no longer tracking PID 45700, exit code 0
+[2026-10-07 18:20:00] Remove -1021738734 from running list
+[2026-10-07 18:30:00] SSGL: local game data change [892970]

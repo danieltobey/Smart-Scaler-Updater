@@ -16,6 +16,7 @@ ssu_test(tst_libraries)
 ssu_test(tst_discovery)
 ssu_test(tst_watcher)
 ssu_test(tst_gamechoices)
+ssu_test(tst_detectors)
 
 function(ssu_gui_test name)
     ssu_test(${name})
