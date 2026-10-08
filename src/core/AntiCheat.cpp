@@ -17,7 +17,7 @@ namespace {
 
 const QString kEasyAntiCheat = u"Easy Anti-Cheat"_s;
 const QString kBattlEye = u"BattlEye"_s;
-const QString kGameGuard = u"GameGuard"_s;
+const QString kGameGuard = u"nProtect GameGuard"_s;
 const QString kGeneric = u"anti-cheat"_s;
 
 // Folder levels below the game folder whose entries are looked at: markers

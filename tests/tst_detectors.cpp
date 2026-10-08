@@ -74,7 +74,7 @@ private Q_SLOTS:
         QTest::newRow("EasyAntiCheat_EOS*") << u"EosGame"_s << QStringList{u"Easy Anti-Cheat"_s};
         QTest::newRow("BattlEye/, three levels down") << u"BattlEyeGame"_s << QStringList{u"BattlEye"_s};
         QTest::newRow("BEService*") << u"BEServiceGame"_s << QStringList{u"BattlEye"_s};
-        QTest::newRow("GameGuard/ (HELLDIVERS 2)") << u"GameGuardGame"_s << QStringList{u"GameGuard"_s};
+        QTest::newRow("GameGuard/ (HELLDIVERS 2)") << u"GameGuardGame"_s << QStringList{u"nProtect GameGuard"_s};
         QTest::newRow("start_protected_game.exe") << u"ProtectedGame"_s << QStringList{u"Easy Anti-Cheat"_s};
         QTest::newRow("*AntiCheat*.exe (ARC Raiders)") << u"GenericGame"_s << QStringList{u"anti-cheat"_s};
         QTest::newRow("names ignore case") << u"UpperCaseGame"_s << QStringList{u"Easy Anti-Cheat"_s};
