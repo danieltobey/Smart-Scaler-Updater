@@ -11,6 +11,7 @@ qt_add_library(ssugui STATIC
     ScanController.cpp ScanController.h
     SelectorRows.h
     SettingsTab.cpp SettingsTab.h
+    UpgradeController.cpp UpgradeController.h
     VersionSelector.cpp VersionSelector.h
 )
 target_include_directories(ssugui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

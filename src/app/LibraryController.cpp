@@ -31,11 +31,12 @@ QHash<QString, Version> LibraryController::newestStored() const
     return newest;
 }
 
-void LibraryController::start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse)
+void LibraryController::start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse,
+                              const GpuVendors &gpus)
 {
     if (m_thread)
         return;
-    const QHash<QString, Version> needed = oldestInGames(games);
+    const QHash<QString, Version> needed = oldestInGames(games, gpus);
     // The libraries with a version selector in some game (spec 06 V1).
     QSet<QString> names;
     for (const ScannedGame &g : games) {

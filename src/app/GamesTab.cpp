@@ -77,6 +77,8 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
             [this](const QString &selector, const Version &version, Rating rating) {
                 Q_EMIT ratingChanged(m_panelFolder, selector, version, rating);
             });
+    connect(m_panel, &GamePanel::upgradeAnywayToggled, this,
+            [this](bool on) { Q_EMIT upgradeAnywayChanged(m_panelFolder, on); });
     auto *esc = new QShortcut(QKeySequence(Qt::Key_Escape), this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
     connect(esc, &QShortcut::activated, this, &GamesTab::closePanel);
 
@@ -109,6 +111,8 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
     connect(m_scanAction, &QAction::triggered, this, &GamesTab::runScanRequested);
     m_downloadAction = menu->addAction(u"Download newer libraries"_s);
     connect(m_downloadAction, &QAction::triggered, this, &GamesTab::downloadRequested);
+    m_upgradeAction = menu->addAction(u"Upgrade games"_s);
+    connect(m_upgradeAction, &QAction::triggered, this, &GamesTab::upgradeRequested);
     m_taskMenu->setMenu(menu);
     actions->addWidget(m_taskMenu);
     bottom->addLayout(actions);
@@ -145,6 +149,7 @@ void GamesTab::setTaskRunning(bool running)
     m_taskMenu->setEnabled(!running);
     m_scanAction->setEnabled(!running);
     m_downloadAction->setEnabled(!running);
+    m_upgradeAction->setEnabled(!running);
 }
 
 void GamesTab::setNewestLibraries(const QHash<QString, Version> &newest)
@@ -215,6 +220,10 @@ void GamesTab::showPanelFor(const QModelIndex &proxyIndex)
     m_panel->showGame(*game, m_model->installStateChecked());
     if (m_selectors)
         m_panel->setSelectors(m_selectors(*game));
+    if (m_antiCheats) {
+        const AntiCheatNotice notice = m_antiCheats(*game);
+        m_panel->setAntiCheat(notice.antiCheats, notice.upgradeAnyway);
+    }
     m_panel->show();
 }
 

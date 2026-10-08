@@ -69,7 +69,10 @@ const LibraryFile *pairedFrameGeneration(const GameLibraries &libs, const QStrin
     return best;
 }
 
-QString statusText(const ScannedGame &s, bool checked)
+// The Status column, most pressing first: what the launcher is doing now,
+// what a game update did, then Upgrade games (spec 07 U10), then the
+// folders' versions.
+QString statusText(const ScannedGame &s, bool checked, UpgradeStatus upgrade)
 {
     if (checked && s.game.installState != InstallState::Installed)
         return installStateName(s.game.installState);
@@ -77,6 +80,16 @@ QString statusText(const ScannedGame &s, bool checked)
         return u"Version went down"_s;
     if (s.libraries.changedByGameUpdate)
         return u"Changed by game update"_s;
+    switch (upgrade) {
+    case UpgradeStatus::Waiting:
+        return u"Waiting until the game closes"_s;
+    case UpgradeStatus::SkippedAntiCheat:
+        return u"Skipped: anti-cheat"_s;
+    case UpgradeStatus::Available:
+        return u"Upgrade available"_s;
+    case UpgradeStatus::None:
+        break;
+    }
     if (std::ranges::any_of(Catalogue::columns(),
                             [&](const QString &c) { return !folderVersions(s.libraries, c).isEmpty(); }))
         return u"Versions differ between folders"_s;
@@ -107,6 +120,20 @@ void GamesModel::updateGame(const ScannedGame &game)
         return;
     m_games[at.row()] = game;
     Q_EMIT dataChanged(at, index(at.row(), columnTotal() - 1));
+}
+
+void GamesModel::setUpgradeStatuses(const QHash<QString, UpgradeStatus> &statuses)
+{
+    QHash<QString, UpgradeStatus> kept;
+    for (auto it = statuses.cbegin(); it != statuses.cend(); ++it) {
+        if (it.value() != UpgradeStatus::None)
+            kept.insert(it.key(), it.value());
+    }
+    if (kept == m_upgrade)
+        return;
+    m_upgrade = std::move(kept);
+    if (!m_games.isEmpty())
+        Q_EMIT dataChanged(index(0, statusColumn()), index(int(m_games.size()) - 1, statusColumn()));
 }
 
 const ScannedGame *GamesModel::game(const QModelIndex &index) const
@@ -178,7 +205,7 @@ QVariant GamesModel::data(const QModelIndex &index, int role) const
     }
     if (col == statusColumn()) {
         if (role == Qt::DisplayRole || role == SortRole)
-            return statusText(*s, m_checked);
+            return statusText(*s, m_checked, upgradeStatus(s->game.folder));
         return {};
     }
 

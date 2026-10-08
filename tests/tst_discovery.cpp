@@ -112,6 +112,33 @@ private Q_SLOTS:
         QCOMPARE(steamInstallState(flags), expected);
     }
 
+    // Spec 07 U6: the install state Steam records now, from the manifest
+    // beside a game's folder; nothing when there is none to read.
+    void steamInstallStateNow()
+    {
+        const QString steamapps = path(u".local/share/Steam/steamapps"_s);
+        const QString alpha = steamapps + u"/common/Alpha Strike"_s;
+        QCOMPARE(readSteamInstallState(alpha, u"10"_s), InstallState::Installed);   // StateFlags 4
+        QCOMPARE(readSteamInstallState(steamapps + u"/common/Bravo Racing"_s, u"20"_s),
+                 InstallState::UpdatePending);                                          // StateFlags 6
+        QVERIFY(!readSteamInstallState(alpha, u"999"_s));                               // no manifest
+        QVERIFY(!readSteamInstallState(path(u"Games/Hotel"_s), u"10"_s));                // not a Steam library
+        QVERIFY(!readSteamInstallState(QString(), u"10"_s));
+
+        // Steam starts updating it: the manifest says so at once.
+        const QString manifest = steamapps + u"/appmanifest_10.acf"_s;
+        QFile f(manifest);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray original = f.readAll();
+        f.close();
+        QByteArray updating = original;
+        updating.replace("\"StateFlags\"\t\t\"4\"", "\"StateFlags\"\t\t\"1026\"");
+        QVERIFY(updating != original);
+        test::writeFile(manifest, updating);
+        QCOMPARE(readSteamInstallState(alpha, u"10"_s), InstallState::Busy);
+        test::writeFile(manifest, original);
+    }
+
     void steamShortcuts()
     {
         SteamShortcutReader reader(m_home);

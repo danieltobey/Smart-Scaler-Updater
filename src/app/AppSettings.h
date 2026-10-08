@@ -31,6 +31,9 @@ public:
     // Download newer libraries is in Update All (spec 05 S6, ticked by default).
     bool downloadManual() const;
     void setDownloadManual(bool on);
+    // Upgrade games is in Update All (spec 07 U1, ticked by default).
+    bool upgradeManual() const;
+    void setUpgradeManual(bool on);
 
     // Warnings and errors logged up to this time have been seen (spec 04 item 16).
     QDateTime logReadUpTo() const;
@@ -46,6 +49,7 @@ Q_SIGNALS:
     void discoveryChanged();
     void scanManualChanged(bool on);
     void downloadManualChanged(bool on);
+    void upgradeManualChanged(bool on);
 
 private:
     QSettings m_settings;

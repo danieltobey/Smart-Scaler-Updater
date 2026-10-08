@@ -78,6 +78,19 @@ void AppSettings::setDownloadManual(bool on)
     Q_EMIT downloadManualChanged(on);
 }
 
+bool AppSettings::upgradeManual() const
+{
+    return m_settings.value(u"tasks/upgrade/manual"_s, true).toBool();
+}
+
+void AppSettings::setUpgradeManual(bool on)
+{
+    if (on == upgradeManual())
+        return;
+    m_settings.setValue(u"tasks/upgrade/manual"_s, on);
+    Q_EMIT upgradeManualChanged(on);
+}
+
 QDateTime AppSettings::logReadUpTo() const
 {
     return m_settings.value(u"log/readUpTo"_s).toDateTime();
