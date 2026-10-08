@@ -17,6 +17,9 @@ namespace ssu {
 
 namespace {
 
+// LibraryFile::originalSource of a DLSS Updater backup (spec 03 L6).
+const QString DlssUpdaterSource = u"DLSS Updater backup"_s;
+
 QString rootOf(const ScannedGame &game)
 {
     return game.libraries.root.isEmpty() ? game.game.folder : game.libraries.root;
@@ -105,12 +108,19 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
         if (!lead)
             lead = folderFiles.first();
 
-        // The game's own version of a file: the kept original, else the file
-        // itself (SSU never changed it).
+        // What the game holds without SSU's changes: the kept original, else
+        // the file itself (SSU never changed it). Latest never goes below it.
         const auto originalVersion = [&](const LibraryFile *f) -> std::optional<Version> {
             if (const auto kept = m_originals.find(key, f->relativePath))
                 return kept->absent ? std::nullopt : kept->version;
             return f->version;
+        };
+        // The game's launch version, which Original puts back (V6): as above,
+        // but DLSS Updater's backup beside a file SSU never changed.
+        const auto launchVersion = [&](const LibraryFile *f) -> std::optional<Version> {
+            if (!m_originals.find(key, f->relativePath) && f->original && f->originalSource == DlssUpdaterSource)
+                return f->original;
+            return originalVersion(f);
         };
 
         std::optional<StoredLibrary> leadTarget;
@@ -132,7 +142,7 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
         plan.append({lead, leadTarget});
         MissingLibrary missing{fileName(*lead), choice.version, {}};
         bool leadMissing = choice.kind == VersionChoice::Specific && !leadTarget
-                           && originalVersion(lead) != choice.version;
+                           && launchVersion(lead) != choice.version;
 
         for (const LibraryFile *f : std::as_const(folderFiles)) {
             if (f == lead)
@@ -195,9 +205,23 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
                                                                   step.file->shortVersion(),
                                                                   step.file->entry->shortVersion(step.install->version));
         } else {
-            const auto kept = m_originals.find(key, step.file->relativePath);
-            const bool changedBySsu = kept && (!kept->installedSha256.isEmpty() || (kept->absent && QFileInfo::exists(path)));
-            if (!changedBySsu)
+            auto kept = m_originals.find(key, step.file->relativePath);
+            if (!kept && step.file->originalSource == DlssUpdaterSource) {
+                // DLSS Updater replaced the game's file and left the game's own
+                // beside it: that is the original (V6), kept before it's put back.
+                if (!m_originals.keep(key, root, step.file->relativePath, &error)) {
+                    const LogScope important(LogScope::Important);
+                    qCWarning(lcLibraries).noquote()
+                        << u"Couldn't keep the original %1: %2"_s.arg(step.file->relativePath, error);
+                    result.status = ApplyResult::Failed;
+                    result.error = error;
+                    return result;
+                }
+                kept = m_originals.find(key, step.file->relativePath);
+            }
+            // Put back only when the game's file isn't its original already.
+            const bool differs = kept && (kept->absent ? QFileInfo::exists(path) : fileSha256(path) != kept->sha256);
+            if (!differs)
                 continue;
             if (!writer.restore(key, root, step.file->relativePath, &error)) {
                 const LogScope important(LogScope::Important);

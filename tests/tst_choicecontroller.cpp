@@ -401,6 +401,23 @@ private Q_SLOTS:
         QCOMPARE(m_controller->choices().choice(key(), u"DLSS"_s).kind, VersionChoice::Original);
     }
 
+    // V6, V11: a game DLSS Updater changed counts for Restore all, and gets its
+    // .dlsss original back; the .dlsss stays.
+    void restoreAllUndoesDlssUpdater()
+    {
+        const QString backup = gameFolder() + u"/bin/nvngx_dlss.dlsss"_s;
+        writeDll(backup, ver(310, 7, 128, 0));
+        writeDll(dlssPath(), ver(310, 9, 1, 0)); // DLSS Updater's
+        QCOMPARE(m_controller->gamesToRestore({scan()}), 1);
+
+        QSignalSpy finished(m_controller.get(), &ChoiceController::finished);
+        m_controller->restoreAll({scan()});
+        QVERIFY(finished.wait(20000));
+        QCOMPARE(readFile(dlssPath()), readFile(backup));
+        QVERIFY(QFileInfo::exists(backup));
+        QCOMPARE(m_controller->gamesToRestore({scan()}), 0);
+    }
+
     // Picks held while another task runs start with runQueued(), on the games as last scanned.
     void heldPicks()
     {
