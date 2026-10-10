@@ -2,7 +2,6 @@
 #include "VersionSelector.h"
 
 #include <KColorScheme>
-#include <QCheckBox>
 #include <QDesktopServices>
 #include <QFormLayout>
 #include <QHash>
@@ -72,7 +71,7 @@ GamePanel::GamePanel(QWidget *parent) : QWidget(parent)
     versionsLabel->setToolTip(u"Latest keeps the game on the newest version. Picking another version keeps the "
                               u"game on it; Original puts back the game's own files"_s);
     versionsLayout->addWidget(versionsLabel);
-    // Spec 07 U4: why Upgrade games leaves the game alone, and the way round it.
+    // Spec 07 U4: the game's anti-cheat, and why Upgrade games leaves it on Original.
     m_antiCheat = new QWidget;
     auto *antiCheatLayout = new QVBoxLayout(m_antiCheat);
     antiCheatLayout->setContentsMargins(0, 0, 0, 4);
@@ -81,10 +80,6 @@ GamePanel::GamePanel(QWidget *parent) : QWidget(parent)
     m_antiCheatText->setWordWrap(true);
     m_antiCheatText->setTextFormat(Qt::PlainText);
     antiCheatLayout->addWidget(m_antiCheatText);
-    m_upgradeAnyway = new QCheckBox(u"Upgrade anyway"_s);
-    m_upgradeAnyway->setToolTip(u"Upgrade games also upgrades this game. Picking a version above always acts"_s);
-    connect(m_upgradeAnyway, &QCheckBox::clicked, this, &GamePanel::upgradeAnywayToggled);
-    antiCheatLayout->addWidget(m_upgradeAnyway);
     m_antiCheat->hide();
     versionsLayout->addWidget(m_antiCheat);
     m_versionRows = new QVBoxLayout;
@@ -216,17 +211,17 @@ void GamePanel::setSelectors(const QList<SelectorRow> &rows)
     m_versions->setVisible(!rows.isEmpty());
 }
 
-void GamePanel::setAntiCheat(const QStringList &antiCheats, bool upgradeAnyway)
+void GamePanel::setAntiCheat(const QStringList &antiCheats, bool leftOnOriginal)
 {
-    m_antiCheatText->setText(antiCheats.isEmpty() ? QString() : antiCheatText(antiCheats));
-    m_upgradeAnyway->setChecked(upgradeAnyway);
+    m_antiCheatText->setText(antiCheats.isEmpty() ? QString() : antiCheatText(antiCheats, leftOnOriginal));
     m_antiCheat->setVisible(!antiCheats.isEmpty());
 }
 
-QString GamePanel::antiCheatText(const QStringList &antiCheats)
+QString GamePanel::antiCheatText(const QStringList &antiCheats, bool leftOnOriginal)
 {
-    return u"Not upgraded automatically: %1. Upgrading may stop the game working online or get the account banned."_s
-        .arg(antiCheats.join(u", "_s));
+    const QString text = u"%1: upgrading may stop the game working online or get the account banned"_s.arg(
+        antiCheats.join(u", "_s));
+    return leftOnOriginal ? text + u", so SSU leaves it on Original. Pick Latest to upgrade it anyway."_s : text + u'.';
 }
 
 QString GamePanel::developmentBuildText()

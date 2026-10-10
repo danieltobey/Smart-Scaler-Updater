@@ -58,7 +58,7 @@ Rating ratingFromText(const QString &text)
 
 // Per-game entries in a game's object, beside its selectors (spec 07): no
 // selector has these names.
-constexpr auto UpgradeAnywayKey = "upgradeAnyway"_L1;
+constexpr auto UpgradeAnywayKey = "upgradeAnyway"_L1; // spec 07 phase 1 only: ignored when read
 constexpr auto KnownAntiCheatsKey = "knownAntiCheats"_L1;
 constexpr auto LoggedSkipsKey = "loggedSkips"_L1;
 
@@ -103,7 +103,6 @@ bool GameChoices::load()
         GameData game;
         const QJsonObject selectors = g.value().toObject();
         GameFlags flags;
-        flags.upgradeAnyway = selectors.value(UpgradeAnywayKey).toBool();
         flags.knownAntiCheats = stringList(selectors.value(KnownAntiCheatsKey));
         flags.loggedSkips = stringList(selectors.value(LoggedSkipsKey));
         if (!flags.isEmpty())
@@ -168,8 +167,6 @@ bool GameChoices::saveLocked() const
     }
     for (auto f = m_flags.begin(); f != m_flags.end(); ++f) {
         QJsonObject game = games.value(f.key()).toObject();
-        if (f->upgradeAnyway)
-            game.insert(UpgradeAnywayKey, true);
         if (!f->knownAntiCheats.isEmpty())
             game.insert(KnownAntiCheatsKey, QJsonArray::fromStringList(f->knownAntiCheats));
         if (!f->loggedSkips.isEmpty())
@@ -283,21 +280,6 @@ void GameChoices::flagsChangedLocked(const QString &gameKey)
     if (f != m_flags.end() && f->isEmpty())
         m_flags.erase(f);
     saveLocked();
-}
-
-bool GameChoices::upgradeAnyway(const QString &gameKey) const
-{
-    QMutexLocker lock(&m_mutex);
-    return m_flags.value(gameKey).upgradeAnyway;
-}
-
-void GameChoices::setUpgradeAnyway(const QString &gameKey, bool on)
-{
-    QMutexLocker lock(&m_mutex);
-    if (m_flags.value(gameKey).upgradeAnyway == on)
-        return;
-    m_flags[gameKey].upgradeAnyway = on;
-    flagsChangedLocked(gameKey);
 }
 
 QStringList GameChoices::knownAntiCheats(const QString &gameKey) const

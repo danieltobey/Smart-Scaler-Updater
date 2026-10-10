@@ -120,7 +120,7 @@ Automated tests pass (20 suites, also under sanitizers). Not yet checked by hand
 |---|---|
 | *Upgrade games* task: in *When Update All is pressed:* (ticked by default) and the arrow menu; runs after the downloads and moves every upscaler on *Latest* to the newest downloaded version; locked versions and *Original* untouched | 🟡 |
 | Only file swaps (D17): launch options are never written; a game whose launch options use Proton's or NVIDIA's own upgrade gets a line in the panel (on Valve's Proton: *has no effect*) | 🟡 |
-| Anti-cheat: read-only folder check plus AreWeAntiCheatYet's list (shipped copy); such games are skipped, with a line and *Upgrade anyway* in the panel; a game already upgraded when its anti-cheat is first found keeps being upgraded | 🟡 |
+| Anti-cheat: read-only folder check plus AreWeAntiCheatYet's list (shipped copy; VAC, FairFight and PunkBuster don't count); such games are left on *Original* (picking *Latest* upgrades them), with a line in the panel; a game already upgraded when its anti-cheat is first found keeps being upgraded | 🟡 |
 | GPU-aware: DLSS is neither upgraded nor downloaded without an NVIDIA card (no setting) | 🟡 |
 | Never while a Steam game runs (Steam's process log) or Steam installs or updates it (re-read before the task); a game with an update pending is upgraded | 🟡 |
 | NVIDIA development builds marked in the panel and replaced on *Latest* by the release of the same version, which is downloaded for it | 🟡 |

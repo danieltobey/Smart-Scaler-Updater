@@ -44,8 +44,8 @@ struct GameUpgradeResult {
     QStringList antiCheats;
     // U5: selectors left alone because no NVIDIA card is present.
     QStringList skippedSelectors;
-    // U4: SSU ticked Upgrade anyway itself this pass (already upgraded when
-    // anti-cheat was first found).
+    // U4: the game was already upgraded when its anti-cheat was first found,
+    // so it keeps what the user set (otherwise it is left on Original).
     bool keptUpgrading = false;
     QString error;
 };
@@ -70,9 +70,10 @@ public:
     // the scan, GameChoices, the kept originals' index and the store's index,
     // so it may run on the GUI thread (ChoiceApplier::wouldChange).
     bool upgradeAvailable(const ScannedGame &game, const UpgradeContext &context) const;
-    // True when the task skips the game for its anti-cheat (U4): it has one,
-    // Upgrade anyway isn't ticked, and SSU wouldn't tick it itself. The
-    // Status column's "Skipped: anti-cheat". Reads only SSU's own data.
+    // True when the task leaves the game alone for its anti-cheat (U4): it
+    // has one and no selector is on Latest, or it is found now and the game
+    // isn't upgraded (the task will leave it on Original). The Status column's
+    // "Skipped: anti-cheat". Reads only SSU's own data.
     bool skipsForAntiCheat(const ScannedGame &game, const UpgradeContext &context) const;
 
 private:

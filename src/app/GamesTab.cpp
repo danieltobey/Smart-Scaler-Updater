@@ -77,8 +77,6 @@ GamesTab::GamesTab(GamesModel *model, AppSettings *settings, QWidget *parent)
             [this](const QString &selector, const Version &version, Rating rating) {
                 Q_EMIT ratingChanged(m_panelFolder, selector, version, rating);
             });
-    connect(m_panel, &GamePanel::upgradeAnywayToggled, this,
-            [this](bool on) { Q_EMIT upgradeAnywayChanged(m_panelFolder, on); });
     auto *esc = new QShortcut(QKeySequence(Qt::Key_Escape), this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
     connect(esc, &QShortcut::activated, this, &GamesTab::closePanel);
 
@@ -222,7 +220,7 @@ void GamesTab::showPanelFor(const QModelIndex &proxyIndex)
         m_panel->setSelectors(m_selectors(*game));
     if (m_antiCheats) {
         const AntiCheatNotice notice = m_antiCheats(*game);
-        m_panel->setAntiCheat(notice.antiCheats, notice.upgradeAnyway);
+        m_panel->setAntiCheat(notice.antiCheats, notice.leftOnOriginal);
     }
     m_panel->show();
 }

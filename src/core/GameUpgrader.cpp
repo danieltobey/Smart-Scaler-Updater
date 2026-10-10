@@ -15,7 +15,6 @@ namespace {
 
 // Skip reasons remembered in GameChoices::loggedSkips, so each is logged once
 // per game (U10).
-const QString AntiCheatReason = u"anti-cheat"_s;
 const QString NoNvidiaReason = u"no NVIDIA"_s;
 const QString WaitingReason = u"waiting"_s;
 
@@ -102,28 +101,38 @@ GameUpgradeResult GameUpgrader::upgrade(const ScannedGame &game, const UpgradeCo
         return result;
     };
 
-    // U4: anti-cheat games are skipped, unless Upgrade anyway is ticked. A
-    // game already upgraded when its anti-cheat is first found keeps being
-    // upgraded: SSU ticks the box itself.
+    // U4: the first time the task finds a game's anti-cheat, it leaves the
+    // game on Original: every selector still on Latest is set to Original,
+    // which changes no file, since the files are the originals. Picking
+    // Latest in the panel upgrades it from then on. A game already upgraded
+    // then keeps what the user set (Daniel, rounds 2 and 3).
     result.antiCheats = antiCheatsOf(game, context);
-    if (!result.antiCheats.isEmpty() && !m_choices.upgradeAnyway(key)) {
-        const bool firstFound = m_choices.knownAntiCheats(key).isEmpty();
-        if (firstFound && differsFromOriginals(m_originals, game)) {
-            m_choices.setUpgradeAnyway(key, true);
+    const bool firstFound = !result.antiCheats.isEmpty() && m_choices.knownAntiCheats(key).isEmpty();
+    m_choices.setKnownAntiCheats(key, result.antiCheats);
+    if (firstFound) {
+        const QString names = joinNames(result.antiCheats);
+        const QString verb = result.antiCheats.size() > 1 ? u"were"_s : u"was"_s;
+        if (differsFromOriginals(m_originals, game)) {
             result.keptUpgrading = true;
-            qCInfo(lcLibraries).noquote()
-                << u"Kept upgrading: it was already upgraded when %1 %2 found"_s.arg(joinNames(result.antiCheats), result.antiCheats.size() > 1 ? u"were"_s : u"was"_s);
+            qCInfo(lcLibraries).noquote() << u"Kept upgrading: it was already upgraded when %1 %2 found"_s.arg(names, verb);
         } else {
-            m_choices.setKnownAntiCheats(key, result.antiCheats);
+            for (const QString &selector : selectors) {
+                if (m_choices.choice(key, selector).kind == VersionChoice::Latest)
+                    m_choices.setChoice(key, selector, VersionChoice::original());
+            }
+            qCInfo(lcLibraries).noquote()
+                << u"Left on Original: %1. Upgrading may stop the game working online or get the account banned. "
+                   "Pick Latest in the game's panel to upgrade it"_s.arg(names);
             result.outcome = GameUpgradeResult::SkippedAntiCheat;
-            skipApplies(AntiCheatReason, true,
-                        u"Not upgraded automatically: %1. Upgrading may stop the game working online or get "
-                        "the account banned"_s.arg(joinNames(result.antiCheats)));
             return finish();
         }
     }
-    m_choices.setKnownAntiCheats(key, result.antiCheats);
-    skipApplies(AntiCheatReason, false, {});
+
+    // U4: an anti-cheat game with nothing left on Latest stays as it is.
+    if (skipsForAntiCheat(game, context)) {
+        result.outcome = GameUpgradeResult::SkippedAntiCheat;
+        return finish();
+    }
 
     // U6: never while the launcher installs or updates the game, or while
     // Steam runs it. An update that is only pending doesn't stop it.
@@ -189,9 +198,14 @@ QList<GameUpgradeResult> GameUpgrader::upgradeAll(const QList<ScannedGame> &game
 
 bool GameUpgrader::skipsForAntiCheat(const ScannedGame &game, const UpgradeContext &context) const
 {
+    if (antiCheatsOf(game, context).isEmpty())
+        return false;
     const QString key = gameKey(game.game);
-    return !antiCheatsOf(game, context).isEmpty() && !m_choices.upgradeAnyway(key)
-           && !(m_choices.knownAntiCheats(key).isEmpty() && differsFromOriginals(m_originals, game));
+    if (m_choices.knownAntiCheats(key).isEmpty()) // first found: left on Original unless already upgraded
+        return !differsFromOriginals(m_originals, game);
+    return std::ranges::none_of(selectorsOf(game), [&](const QString &selector) {
+        return m_choices.choice(key, selector).kind == VersionChoice::Latest;
+    });
 }
 
 bool GameUpgrader::upgradeAvailable(const ScannedGame &game, const UpgradeContext &context) const

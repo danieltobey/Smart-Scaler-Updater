@@ -243,37 +243,27 @@ private Q_SLOTS:
         QVERIFY(panel.selector(u"DLSS"_s) == nullptr);
     }
 
-    // Spec 07 U4: the anti-cheat line above the selectors, with Upgrade anyway.
+    // Spec 07 U4: the anti-cheat line above the selectors, saying when
+    // Upgrade games leaves the game on Original.
     void antiCheatNotice()
     {
         GamePanel panel;
         panel.show();
-        QSignalSpy toggled(&panel, &GamePanel::upgradeAnywayToggled);
         panel.setSelectors({dlssRow()});
         QVERIFY(!panel.antiCheatLabel()->isVisible()); // none until told
-        panel.setAntiCheat({u"Easy Anti-Cheat"_s}, false);
+        panel.setAntiCheat({u"Easy Anti-Cheat"_s}, true);
         QVERIFY(panel.antiCheatLabel()->isVisible());
         QCOMPARE(panel.antiCheatLabel()->text(),
-                 u"Not upgraded automatically: Easy Anti-Cheat. Upgrading may stop the game working online or get the "
-                 "account banned."_s);
-        QCOMPARE(panel.upgradeAnywayBox()->text(), u"Upgrade anyway"_s);
-        QVERIFY(panel.upgradeAnywayBox()->isVisible());
-        QVERIFY(!panel.upgradeAnywayBox()->isChecked());
+                 u"Easy Anti-Cheat: upgrading may stop the game working online or get the account banned, so SSU "
+                 "leaves it on Original. Pick Latest to upgrade it anyway."_s);
         // Above the selectors.
         QVERIFY(panel.antiCheatLabel()->mapTo(&panel, QPoint()).y()
                 < panel.selector(u"DLSS"_s)->mapTo(&panel, QPoint()).y());
 
-        panel.upgradeAnywayBox()->click();
-        QCOMPARE(toggled.count(), 1);
-        QCOMPARE(toggled.first().first().toBool(), true);
-        panel.upgradeAnywayBox()->click();
-        QCOMPARE(toggled.last().first().toBool(), false);
-
-        // Ticked by SSU (already upgraded when the anti-cheat was found): simply ticked, no signal.
-        panel.setAntiCheat({u"BattlEye"_s, u"Easy Anti-Cheat"_s}, true);
-        QVERIFY(panel.upgradeAnywayBox()->isChecked());
-        QVERIFY(panel.antiCheatLabel()->text().startsWith(u"Not upgraded automatically: BattlEye, Easy Anti-Cheat. "_s));
-        QCOMPARE(toggled.count(), 2);
+        // On Latest (picked by the user, or already upgraded): only the warning.
+        panel.setAntiCheat({u"BattlEye"_s, u"Easy Anti-Cheat"_s}, false);
+        QCOMPARE(panel.antiCheatLabel()->text(),
+                 u"BattlEye, Easy Anti-Cheat: upgrading may stop the game working online or get the account banned."_s);
 
         // Another game: gone until told again.
         Game g;
@@ -283,7 +273,7 @@ private Q_SLOTS:
         panel.setSelectors({dlssRow()});
         QVERIFY(!panel.antiCheatLabel()->isVisible());
         panel.setAntiCheat({}, false);
-        QVERIFY(!panel.upgradeAnywayBox()->isVisible());
+        QVERIFY(!panel.antiCheatLabel()->isVisible());
     }
 
     // Spec 07 U3a, U5: notes under the selectors they're about.

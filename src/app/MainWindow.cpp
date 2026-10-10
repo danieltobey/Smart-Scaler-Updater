@@ -74,8 +74,7 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
         return rows;
     });
     m_games->setAntiCheatProvider([this](const ScannedGame &game) {
-        return GamesTab::AntiCheatNotice{m_upgrader->antiCheats(game),
-                                         m_choices->choices().upgradeAnyway(gameKey(game.game))};
+        return GamesTab::AntiCheatNotice{m_upgrader->antiCheats(game), m_upgrader->leftForAntiCheat(game)};
     });
 
     connect(m_games, &GamesTab::updateAllRequested, this, &MainWindow::updateAll);
@@ -83,7 +82,6 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
     connect(m_games, &GamesTab::runScanRequested, this, &MainWindow::runScan);
     connect(m_games, &GamesTab::downloadRequested, this, &MainWindow::runDownload);
     connect(m_games, &GamesTab::upgradeRequested, this, &MainWindow::runUpgrade);
-    connect(m_games, &GamesTab::upgradeAnywayChanged, this, &MainWindow::setUpgradeAnyway);
     connect(m_logTab, &LogTab::openGameRequested, this, &MainWindow::openGame);
     connect(m_scanner, &ScanController::started, this, [this] {
         m_games->setTaskRunning(true);
@@ -245,22 +243,13 @@ void MainWindow::onUpgradeFinished(const QList<GameUpgradeResult> &results)
     m_games->setNewestLibraries(m_libraries->newestStored());
     updateUpgradeStatuses();
     updateStatus();
-    m_games->refreshPanel(); // Upgrade anyway may have been ticked by SSU (U4)
+    m_games->refreshPanel(); // a game may have been left on Original (U4)
     runNextTask();
 }
 
 void MainWindow::updateUpgradeStatuses()
 {
     m_gamesModel->setUpgradeStatuses(m_upgrader->statuses(m_gamesModel->games()));
-}
-
-void MainWindow::setUpgradeAnyway(const QString &folder, bool on)
-{
-    const ScannedGame *game = m_gamesModel->game(m_gamesModel->indexOfFolder(folder));
-    if (!game)
-        return;
-    m_choices->choices().setUpgradeAnyway(gameKey(game->game), on); // saved at once
-    updateUpgradeStatuses();
 }
 
 void MainWindow::pickVersion(const QString &folder, const QString &selector, const VersionChoice &choice)

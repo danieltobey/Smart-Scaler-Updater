@@ -49,6 +49,9 @@ public:
     // by folder. Waiting comes from the last run; the rest is worked out now,
     // with what the scan found (reads no game folder or launcher record).
     QHash<QString, UpgradeStatus> statuses(const QList<ScannedGame> &games);
+    // U4: Upgrade games leaves the game alone for its anti-cheat (left on
+    // Original). Reads no game folder.
+    bool leftForAntiCheat(const ScannedGame &game);
 
 Q_SIGNALS:
     void started();

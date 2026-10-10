@@ -48,11 +48,11 @@ public:
     // The game panel's version selectors for a game (spec 06), shown with it.
     using SelectorProvider = std::function<QList<SelectorRow>(const ScannedGame &)>;
     void setSelectorProvider(SelectorProvider provider) { m_selectors = std::move(provider); }
-    // The game's anti-cheats and whether Upgrade anyway is ticked (spec 07
-    // U4), for the panel's line above the selectors.
+    // The game's anti-cheats and whether Upgrade games leaves it on Original
+    // for them (spec 07 U4), for the panel's line above the selectors.
     struct AntiCheatNotice {
         QStringList antiCheats;
-        bool upgradeAnyway = false;
+        bool leftOnOriginal = false;
     };
     using AntiCheatProvider = std::function<AntiCheatNotice(const ScannedGame &)>;
     void setAntiCheatProvider(AntiCheatProvider provider) { m_antiCheats = std::move(provider); }
@@ -78,8 +78,6 @@ Q_SIGNALS:
     void versionPicked(const QString &folder, const QString &selector, const ssu::VersionChoice &choice);
     void noteEdited(const QString &folder, const QString &selector, const ssu::Version &version, const QString &note);
     void ratingChanged(const QString &folder, const QString &selector, const ssu::Version &version, ssu::Rating rating);
-    // The panel's Upgrade anyway box (spec 07 U4), for the game in `folder`.
-    void upgradeAnywayChanged(const QString &folder, bool on);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

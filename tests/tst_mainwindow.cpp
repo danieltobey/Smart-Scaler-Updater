@@ -374,8 +374,8 @@ private Q_SLOTS:
     }
 
     // Spec 07 U1, U3a, U4, U6, U10: Upgrade games from the arrow menu and from
-    // Update All, on a fixture home of its own: skipped for anti-cheat until
-    // Upgrade anyway, waiting while Steam runs the game, then upgraded and
+    // Update All, on a fixture home of its own: left on Original for its
+    // anti-cheat until Latest is picked, waiting while Steam runs the game, then upgraded and
     // shown fresh; launch options read only by a scan.
     void upgradeGames()
     {
@@ -447,21 +447,16 @@ private Q_SLOTS:
             w.gamesTab()->openGame(alphaFolder);
             GamePanel *panel = w.gamesTab()->panel();
             QVERIFY(panel->antiCheatLabel()->isVisibleTo(panel));
-            QVERIFY(panel->antiCheatLabel()->text().startsWith(u"Not upgraded automatically: Easy Anti-Cheat."_s));
-            QVERIFY(!panel->upgradeAnywayBox()->isChecked());
+            QVERIFY(panel->antiCheatLabel()->text().startsWith(u"Easy Anti-Cheat: upgrading may stop"_s));
+            QVERIFY(panel->antiCheatLabel()->text().endsWith(u"Pick Latest to upgrade it anyway."_s));
+            QCOMPARE(w.choices()->choices().choice(alphaKey, u"DLSS"_s), VersionChoice::original());
             // The launch options the scan read.
             QVERIFY(panel->selector(u"DLSS"_s));
             QCOMPARE(panel->selector(u"DLSS"_s)->row().notes, QStringList{dlssNote});
 
-            // Upgrade anyway: saved at once, and the game's upgrade is available.
-            panel->upgradeAnywayBox()->click();
-            QVERIFY(w.choices()->choices().upgradeAnyway(alphaKey));
-            {
-                GameChoices saved(paths.data + u"/game-choices.json"_s);
-                QVERIFY(saved.load());
-                QVERIFY(saved.upgradeAnyway(alphaKey));
-            }
-            QCOMPARE(status(), u"Upgrade available"_s);
+            // The user sets it to Latest (saved as a pick saves it; applying it
+            // is left to Upgrade games here, to see it wait).
+            w.choices()->choices().setChoice(alphaKey, u"DLSS"_s, VersionChoice::latest());
 
             // Steam runs the game: it waits.
             test::writeFile(steam + u"/logs/gameprocess_log.txt"_s,
@@ -489,7 +484,7 @@ private Q_SLOTS:
             const auto results = upgraded.last().first().value<QList<GameUpgradeResult>>();
             QVERIFY(w.gamesTab()->statusLabel()->text().endsWith(upgradeSummaryText(results)));
             QVERIFY(upgradeSummaryText(results).startsWith(u"Upgraded 1 game"_s));
-            QVERIFY(panel->upgradeAnywayBox()->isChecked());
+            QVERIFY(panel->antiCheatLabel()->text().endsWith(u"account banned."_s)); // on Latest: only the warning
             const std::optional<LastScan> saved = LastScan::load(paths.data + u"/last-scan.json"_s, Catalogue::builtIn());
             QVERIFY(saved);
             const auto alpha = std::ranges::find_if(saved->games, [&](const ScannedGame &g) {
@@ -521,7 +516,7 @@ private Q_SLOTS:
             w.gamesTab()->openGame(alphaFolder);
             GamePanel *panel = w.gamesTab()->panel();
             QVERIFY(panel->antiCheatLabel()->isVisibleTo(panel));
-            QVERIFY(panel->upgradeAnywayBox()->isChecked());
+            QVERIFY(panel->antiCheatLabel()->text().endsWith(u"account banned."_s));
             QVERIFY(panel->selector(u"DLSS"_s));
             QVERIFY(panel->selector(u"DLSS"_s)->row().notes.isEmpty());
             QCOMPARE(w.scanner()->scansStarted(), 0);

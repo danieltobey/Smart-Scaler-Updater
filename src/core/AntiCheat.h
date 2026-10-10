@@ -22,7 +22,13 @@ QStringList findAntiCheatFiles(const QString &gameFolder);
 // (data/anticheat.json, a Qt resource); the Download anti-cheat list task
 // (phase 2) saves a newer one in SSU's data folder, used instead when it
 // loads. Matched by Steam app ID; for games of other stores by exact name,
-// ignoring case. Entries without anti-cheats are left out.
+// ignoring case. Entries without anti-cheats, or with only ignored ones
+// (isIgnoredAntiCheat), are left out.
+// Spec 07 U4.2 (Daniel, 2026-10-10): anti-cheats that don't count. VAC looks
+// for known cheat programs, FairFight works on the server, PunkBuster is
+// discontinued: none is known to object to vendor-signed upscaler files.
+bool isIgnoredAntiCheat(const QString &name);
+
 class AntiCheatList {
 public:
     // The shipped copy.

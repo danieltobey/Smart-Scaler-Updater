@@ -88,7 +88,6 @@ private:
     void runNextTask();
     // Spec 07 U10: the Status column's Upgrade games part, worked out again.
     void updateUpgradeStatuses();
-    void setUpgradeAnyway(const QString &folder, bool on);
     // After a task ends: queued picks run (spec 06).
     void runQueuedChoices();
     bool taskRunning() const;

@@ -7,7 +7,6 @@
 #include <QList>
 #include <QWidget>
 
-class QCheckBox;
 class QFormLayout;
 class QLabel;
 class QTreeWidget;
@@ -30,14 +29,14 @@ public:
     // The game's version selectors (spec 06 V1), hidden when empty. Rows for
     // the same selectors as shown update in place, keeping a note being typed.
     void setSelectors(const QList<SelectorRow> &rows);
-    // Spec 07 U4: the line above the selectors for a game with anti-cheat and
-    // its Upgrade anyway box; hidden when `antiCheats` is empty. showGame() hides it.
-    void setAntiCheat(const QStringList &antiCheats, bool upgradeAnyway);
+    // Spec 07 U4: the line above the selectors for a game with anti-cheat,
+    // saying when Upgrade games leaves it on Original; hidden when
+    // `antiCheats` is empty. showGame() hides it.
+    void setAntiCheat(const QStringList &antiCheats, bool leftOnOriginal);
     QLabel *antiCheatLabel() const { return m_antiCheatText; }
-    QCheckBox *upgradeAnywayBox() const { return m_upgradeAnyway; }
     // "Not upgraded automatically: Easy Anti-Cheat. Upgrading may stop the
     // game working online or get the account banned."
-    static QString antiCheatText(const QStringList &antiCheats);
+    static QString antiCheatText(const QStringList &antiCheats, bool leftOnOriginal);
     // The file list's mark for an NVIDIA development build (spec 07 U7), in
     // the version cell's tooltip.
     static QString developmentBuildText();
@@ -59,8 +58,6 @@ Q_SIGNALS:
     void choiceRequested(const QString &selector, const ssu::VersionChoice &choice);
     void noteEdited(const QString &selector, const ssu::Version &version, const QString &note);
     void ratingChanged(const QString &selector, const ssu::Version &version, ssu::Rating rating);
-    // The user ticked or unticked Upgrade anyway (spec 07 U4).
-    void upgradeAnywayToggled(bool on);
 
 private:
     QLabel *m_title;
@@ -68,7 +65,6 @@ private:
     QWidget *m_versions;
     QWidget *m_antiCheat;
     QLabel *m_antiCheatText;
-    QCheckBox *m_upgradeAnyway;
     QVBoxLayout *m_versionRows;
     QList<VersionSelector *> m_selectors;
     QTreeWidget *m_files;

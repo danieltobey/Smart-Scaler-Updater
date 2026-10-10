@@ -109,7 +109,20 @@ private Q_SLOTS:
     void listBuiltIn()
     {
         const AntiCheatList list = AntiCheatList::builtIn();
-        QVERIFY2(list.size() > 1000, qPrintable(QString::number(list.size())));
+        // 1167 games, less those whose only anti-cheats are ignored (965 on 2026-10-07's copy).
+        QVERIFY2(list.size() > 900 && list.size() < 1167, qPrintable(QString::number(list.size())));
+        // VAC, FairFight and PunkBuster don't count (Daniel, 2026-10-10): Counter-Strike
+        // (VAC only) isn't listed; a game with VAC and another keeps the other.
+        QCOMPARE(list.antiCheats(steamGame(u"10"_s)), QStringList{});
+        QVERIFY(isIgnoredAntiCheat(u"vac"_s) && isIgnoredAntiCheat(u"Valve Anti-Cheat"_s)
+                && isIgnoredAntiCheat(u"FairFight"_s) && isIgnoredAntiCheat(u"Punkbuster"_s));
+        QVERIFY(!isIgnoredAntiCheat(u"Easy Anti-Cheat"_s));
+        const auto mixed = AntiCheatList::fromJson(
+            "[{\"name\": \"Mixed\", \"storeIds\": {\"steam\": \"77\"}, \"anticheats\": [\"VAC\", \"BattlEye\"]},"
+            " {\"name\": \"Old\", \"storeIds\": {\"steam\": \"78\"}, \"anticheats\": [\"PunkBuster\", \"FairFight\"]}]");
+        QVERIFY(mixed);
+        QCOMPARE(mixed->antiCheats(steamGame(u"77"_s)), QStringList{u"BattlEye"_s});
+        QCOMPARE(mixed->antiCheats(steamGame(u"78"_s)), QStringList{});
         // HELLDIVERS 2 and ARC Raiders by Steam app ID.
         QVERIFY(list.antiCheats(steamGame(u"553850"_s)).contains(u"nProtect GameGuard"_s));
         QVERIFY(list.antiCheats(steamGame(u"1808500"_s)).contains(u"Easy Anti-Cheat"_s));

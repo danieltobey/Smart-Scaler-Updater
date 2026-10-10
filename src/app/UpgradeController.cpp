@@ -82,6 +82,18 @@ QHash<QString, UpgradeStatus> UpgradeController::statuses(const QList<ScannedGam
     return out;
 }
 
+bool UpgradeController::leftForAntiCheat(const ScannedGame &game)
+{
+    UpgradeContext context;
+    context.gpus = m_gpus;
+    context.antiCheats = [this](const ScannedGame &g) { return antiCheats(g); };
+    bool left = false;
+    m_choices->withApplier(nullptr, [&](ChoiceApplier &applier) {
+        left = GameUpgrader(applier, m_choices->choices(), m_choices->originals()).skipsForAntiCheat(game, context);
+    });
+    return left;
+}
+
 void UpgradeController::start(const QList<ScannedGame> &games)
 {
     if (m_thread)

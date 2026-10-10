@@ -73,11 +73,6 @@ public:
     // selector list's markers, V2).
     QSet<Version> annotatedVersions(const QString &gameKey, const QString &selector) const;
 
-    // Spec 07 U4: per game, upgrade it although it has anti-cheat. Set by the
-    // user in the panel, or by SSU when the game was already upgraded when
-    // its anti-cheat was first found.
-    bool upgradeAnyway(const QString &gameKey) const;
-    void setUpgradeAnyway(const QString &gameKey, bool on);
     // Spec 07 U4: the anti-cheat SSU last saw for the game (sorted names,
     // empty for none), to tell when it is first found.
     QStringList knownAntiCheats(const QString &gameKey) const;
@@ -109,10 +104,9 @@ private:
     using GameData = QHash<QString, SelectorData>; // selector -> data
     // Per game, not per selector (spec 07 U4, U10).
     struct GameFlags {
-        bool upgradeAnyway = false;
         QStringList knownAntiCheats;
         QStringList loggedSkips;
-        bool isEmpty() const { return !upgradeAnyway && knownAntiCheats.isEmpty() && loggedSkips.isEmpty(); }
+        bool isEmpty() const { return knownAntiCheats.isEmpty() && loggedSkips.isEmpty(); }
     };
 
     // Saves after a change; drops entries back at their defaults.

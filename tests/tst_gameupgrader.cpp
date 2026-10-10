@@ -291,8 +291,8 @@ private Q_SLOTS:
         QCOMPARE(readAll(folder(u"Darktide"_s) + u"/binaries/nvngx_dlssg.dll"_s), release);
     }
 
-    // Verification 3 (skip half): an untouched anti-cheat game is skipped and
-    // logged once; Upgrade anyway upgrades it; a pick still acts.
+    // Verification 3 (skip half): an untouched anti-cheat game is left on
+    // Original, logged once; picking Latest upgrades it from then on.
     void antiCheatSkipped()
     {
         test::writeDll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s, ver(310, 2, 0, 0));
@@ -300,6 +300,7 @@ private Q_SLOTS:
         m_antiCheats.insert(u"Golf"_s, {u"Easy Anti-Cheat"_s});
 
         QVERIFY(!m_upgrader->upgradeAvailable(scan(u"Golf"_s, u"7"_s), context()));
+        QVERIFY(m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
         for (int pass = 0; pass < 2; ++pass) {
             const GameUpgradeResult r = m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context());
             QCOMPARE(r.outcome, GameUpgradeResult::SkippedAntiCheat);
@@ -307,43 +308,36 @@ private Q_SLOTS:
             QVERIFY(!r.keptUpgrading);
             QCOMPARE(readAll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s), before);
         }
-        QVERIFY(!m_choices->upgradeAnyway(u"steam:7"_s));
+        QCOMPARE(m_choices->choice(u"steam:7"_s, u"DLSS"_s), VersionChoice::original());
         QCOMPARE(m_choices->knownAntiCheats(u"steam:7"_s), QStringList{u"Easy Anti-Cheat"_s});
-        QVERIFY(m_originals->games().isEmpty());
+        QVERIFY(m_originals->games().isEmpty()); // nothing was written
         // Logged once, not at every pass.
-        const QStringList log = infoFor(u"Golf"_s);
-        QCOMPARE(log, QStringList{u"Not upgraded automatically: Easy Anti-Cheat. Upgrading may stop the game "
-                                  "working online or get the account banned"_s});
+        QCOMPARE(infoFor(u"Golf"_s), QStringList{u"Left on Original: Easy Anti-Cheat. Upgrading may stop the game "
+                                                 "working online or get the account banned. Pick Latest in the "
+                                                 "game's panel to upgrade it"_s});
         QCOMPARE(upgradeSummaryText({m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context())}),
                  u"All games are up to date"_s);
-        // Skipped whether or not anything would change (the Status column).
         QVERIFY(m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
 
         // A pick in the panel always acts (spec 06's path knows nothing of anti-cheat).
         m_choices->setChoice(u"steam:7"_s, u"DLSS"_s, VersionChoice::specific(ver(310, 6, 0, 0)));
         QCOMPARE(m_applier->apply(scan(u"Golf"_s, u"7"_s), u"DLSS"_s).changed, 1);
         QCOMPARE(readAll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s), storeFile(u"nvngx_dlss.dll"_s, ver(310, 6, 0, 0)));
-        // ... and the task still leaves the game alone, even back on Latest:
-        // the anti-cheat was known before SSU changed anything.
-        m_choices->setChoice(u"steam:7"_s, u"DLSS"_s, VersionChoice::latest());
         QCOMPARE(m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context()).outcome, GameUpgradeResult::SkippedAntiCheat);
-        QCOMPARE(readAll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s), storeFile(u"nvngx_dlss.dll"_s, ver(310, 6, 0, 0)));
 
-        QVERIFY(m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
-
-        // Upgrade anyway: upgraded like any other game.
-        m_choices->setUpgradeAnyway(u"steam:7"_s, true);
+        // Latest picked by the user: upgraded like any other game from then on.
+        m_choices->setChoice(u"steam:7"_s, u"DLSS"_s, VersionChoice::latest());
         QVERIFY(!m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
         QVERIFY(m_upgrader->upgradeAvailable(scan(u"Golf"_s, u"7"_s), context()));
-        const GameUpgradeResult anyway = m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context());
-        QCOMPARE(anyway.outcome, GameUpgradeResult::Upgraded);
-        QVERIFY(!anyway.keptUpgrading);
+        const GameUpgradeResult latest = m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context());
+        QCOMPARE(latest.outcome, GameUpgradeResult::Upgraded);
+        QVERIFY(!latest.keptUpgrading);
         QCOMPARE(readAll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s), storeFile(u"nvngx_dlss.dll"_s, ver(310, 9, 1, 0)));
-        QVERIFY(m_choices->loggedSkips(u"steam:7"_s).isEmpty()); // the skip ended
+        QCOMPARE(m_choices->choice(u"steam:7"_s, u"DLSS"_s), VersionChoice::latest());
     }
 
     // Verification 3: a game SSU already upgraded when its anti-cheat is first
-    // found gets Upgrade anyway and keeps being upgraded; the user can untick it.
+    // found stays on Latest and keeps being upgraded; picking Original stops it.
     void antiCheatAlreadyUpgradedBySsu()
     {
         test::writeDll(folder(u"Hotel"_s) + u"/nvngx_dlss.dll"_s, ver(310, 2, 0, 0));
@@ -356,7 +350,7 @@ private Q_SLOTS:
         const GameUpgradeResult r = m_upgrader->upgrade(scan(u"Hotel"_s, u"8"_s), context());
         QCOMPARE(r.outcome, GameUpgradeResult::Upgraded);
         QVERIFY(r.keptUpgrading);
-        QVERIFY(m_choices->upgradeAnyway(u"steam:8"_s));
+        QCOMPARE(m_choices->choice(u"steam:8"_s, u"DLSS"_s), VersionChoice::latest());
         QCOMPARE(m_choices->knownAntiCheats(u"steam:8"_s), (QStringList{u"BattlEye"_s, u"Easy Anti-Cheat"_s}));
         QCOMPARE(readAll(folder(u"Hotel"_s) + u"/nvngx_dlss.dll"_s), storeFile(u"nvngx_dlss.dll"_s, ver(310, 10, 0, 0)));
         const QStringList log = infoFor(u"Hotel"_s);
@@ -368,10 +362,10 @@ private Q_SLOTS:
         QVERIFY(!next.keptUpgrading);
         QCOMPARE(count(infoFor(u"Hotel"_s), u"Kept upgrading"_s), 1);
 
-        // Unticked by the user: skipped from then on (the anti-cheat is known now).
-        m_choices->setUpgradeAnyway(u"steam:8"_s, false);
+        // Original picked by the user: left alone from then on.
+        m_choices->setChoice(u"steam:8"_s, u"DLSS"_s, VersionChoice::original());
         QCOMPARE(m_upgrader->upgrade(scan(u"Hotel"_s, u"8"_s), context()).outcome, GameUpgradeResult::SkippedAntiCheat);
-        QVERIFY(!m_choices->upgradeAnyway(u"steam:8"_s));
+        QVERIFY(m_upgrader->skipsForAntiCheat(scan(u"Hotel"_s, u"8"_s), context()));
     }
 
     // Verification 3: the same when DLSS Updater upgraded the game (its backup
@@ -381,16 +375,16 @@ private Q_SLOTS:
         test::writeDll(folder(u"India"_s) + u"/nvngx_dlss.dlsss"_s, ver(310, 2, 0, 0));
         test::writeDll(folder(u"India"_s) + u"/nvngx_dlss.dll"_s, ver(310, 9, 1, 0)); // DLSS Updater's
         const QByteArray updaters = readAll(folder(u"India"_s) + u"/nvngx_dlss.dll"_s);
-        m_antiCheats.insert(u"India"_s, {u"GameGuard"_s});
+        m_antiCheats.insert(u"India"_s, {u"nProtect GameGuard"_s});
 
         // Nothing newer stored: up to date, and DLSS Updater's file stays
         // (Latest never puts the older backup back).
         GameUpgradeResult r = m_upgrader->upgrade(scan(u"India"_s, u"9"_s), context());
         QCOMPARE(r.outcome, GameUpgradeResult::UpToDate);
         QVERIFY(r.keptUpgrading);
-        QVERIFY(m_choices->upgradeAnyway(u"steam:9"_s));
+        QCOMPARE(m_choices->choice(u"steam:9"_s, u"DLSS"_s), VersionChoice::latest());
         QCOMPARE(readAll(folder(u"India"_s) + u"/nvngx_dlss.dll"_s), updaters);
-        QCOMPARE(count(infoFor(u"India"_s), u"Kept upgrading: it was already upgraded when GameGuard was found"_s), 1);
+        QCOMPARE(count(infoFor(u"India"_s), u"Kept upgrading: it was already upgraded when nProtect GameGuard was found"_s), 1);
 
         stock(u"nvngx_dlss.dll"_s, ver(310, 10, 0, 0), u"v310.10.0"_s);
         r = m_upgrader->upgrade(scan(u"India"_s, u"9"_s), context());
@@ -400,7 +394,7 @@ private Q_SLOTS:
         QCOMPARE(m_originals->find(u"steam:9"_s, u"nvngx_dlss.dll"_s)->version, ver(310, 2, 0, 0));
     }
 
-    // An anti-cheat game still on its originals stays skipped, also when
+    // An anti-cheat game still on its originals is left on Original, also when
     // DLSS Updater's backup matches the game's file.
     void antiCheatUntouchedWithBackup()
     {
@@ -409,7 +403,7 @@ private Q_SLOTS:
         m_antiCheats.insert(u"Juliet"_s, {u"anti-cheat"_s});
         const GameUpgradeResult r = m_upgrader->upgrade(scan(u"Juliet"_s, u"10"_s), context());
         QCOMPARE(r.outcome, GameUpgradeResult::SkippedAntiCheat);
-        QVERIFY(!m_choices->upgradeAnyway(u"steam:10"_s));
+        QCOMPARE(m_choices->choice(u"steam:10"_s, u"DLSS"_s), VersionChoice::original());
     }
 
     // Verification 5: without an NVIDIA card DLSS, DLSS FG and DLSS RR are

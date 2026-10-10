@@ -2,6 +2,7 @@
 #include "Log.h"
 
 #include <QDirIterator>
+#include <algorithm>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -103,6 +104,12 @@ AntiCheatList AntiCheatList::builtIn()
     return {};
 }
 
+bool isIgnoredAntiCheat(const QString &name)
+{
+    static const QStringList ignored{u"VAC"_s, u"Valve Anti-Cheat"_s, u"FairFight"_s, u"PunkBuster"_s};
+    return std::ranges::any_of(ignored, [&](const QString &i) { return name.compare(i, Qt::CaseInsensitive) == 0; });
+}
+
 std::optional<AntiCheatList> AntiCheatList::fromJson(const QByteArray &json)
 {
     // AreWeAntiCheatYet's games.json is a list of games; the shipped copy is
@@ -121,7 +128,7 @@ std::optional<AntiCheatList> AntiCheatList::fromJson(const QByteArray &json)
         QStringList names;
         for (const QJsonValue &a : anticheats.toArray()) {
             const QString s = a.toString().trimmed();
-            if (!s.isEmpty() && !names.contains(s))
+            if (!s.isEmpty() && !names.contains(s) && !isIgnoredAntiCheat(s))
                 names << s;
         }
         if (names.isEmpty())
