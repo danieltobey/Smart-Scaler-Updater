@@ -59,9 +59,6 @@ QHash<QString, UpgradeStatus> UpgradeController::statuses(const QList<ScannedGam
     UpgradeContext context;
     context.gpus = m_gpus;
     context.antiCheats = [this](const ScannedGame &g) { return antiCheats(g); };
-    // What the task would do without the anti-cheat skip, to tell "Skipped: anti-cheat".
-    UpgradeContext ignoringAntiCheat = context;
-    ignoringAntiCheat.antiCheats = [](const ScannedGame &) { return QStringList(); };
 
     QHash<QString, UpgradeStatus> out;
     m_choices->withApplier(nullptr, [&](ChoiceApplier &applier) {
@@ -74,10 +71,10 @@ QHash<QString, UpgradeStatus> UpgradeController::statuses(const QList<ScannedGam
                 status = UpgradeStatus::WaitingForUpdate;
             else if (m_waiting.contains(g.game.folder))
                 status = UpgradeStatus::Waiting;
+            else if (upgrader.skipsForAntiCheat(g, context))
+                status = UpgradeStatus::SkippedAntiCheat; // whether or not it is up to date (Daniel, 2026-10-10)
             else if (upgrader.upgradeAvailable(g, context))
                 status = UpgradeStatus::Available;
-            else if (!antiCheats(g).isEmpty() && upgrader.upgradeAvailable(g, ignoringAntiCheat))
-                status = UpgradeStatus::SkippedAntiCheat;
             if (status != UpgradeStatus::None)
                 out.insert(g.game.folder, status);
         }

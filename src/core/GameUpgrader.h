@@ -70,6 +70,10 @@ public:
     // the scan, GameChoices, the kept originals' index and the store's index,
     // so it may run on the GUI thread (ChoiceApplier::wouldChange).
     bool upgradeAvailable(const ScannedGame &game, const UpgradeContext &context) const;
+    // True when the task skips the game for its anti-cheat (U4): it has one,
+    // Upgrade anyway isn't ticked, and SSU wouldn't tick it itself. The
+    // Status column's "Skipped: anti-cheat". Reads only SSU's own data.
+    bool skipsForAntiCheat(const ScannedGame &game, const UpgradeContext &context) const;
 
 private:
     ChoiceApplier &m_applier;

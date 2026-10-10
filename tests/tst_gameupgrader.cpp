@@ -316,6 +316,8 @@ private Q_SLOTS:
                                   "working online or get the account banned"_s});
         QCOMPARE(upgradeSummaryText({m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context())}),
                  u"All games are up to date"_s);
+        // Skipped whether or not anything would change (the Status column).
+        QVERIFY(m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
 
         // A pick in the panel always acts (spec 06's path knows nothing of anti-cheat).
         m_choices->setChoice(u"steam:7"_s, u"DLSS"_s, VersionChoice::specific(ver(310, 6, 0, 0)));
@@ -327,8 +329,11 @@ private Q_SLOTS:
         QCOMPARE(m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context()).outcome, GameUpgradeResult::SkippedAntiCheat);
         QCOMPARE(readAll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s), storeFile(u"nvngx_dlss.dll"_s, ver(310, 6, 0, 0)));
 
+        QVERIFY(m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
+
         // Upgrade anyway: upgraded like any other game.
         m_choices->setUpgradeAnyway(u"steam:7"_s, true);
+        QVERIFY(!m_upgrader->skipsForAntiCheat(scan(u"Golf"_s, u"7"_s), context()));
         QVERIFY(m_upgrader->upgradeAvailable(scan(u"Golf"_s, u"7"_s), context()));
         const GameUpgradeResult anyway = m_upgrader->upgrade(scan(u"Golf"_s, u"7"_s), context());
         QCOMPARE(anyway.outcome, GameUpgradeResult::Upgraded);
@@ -355,7 +360,7 @@ private Q_SLOTS:
         QCOMPARE(m_choices->knownAntiCheats(u"steam:8"_s), (QStringList{u"BattlEye"_s, u"Easy Anti-Cheat"_s}));
         QCOMPARE(readAll(folder(u"Hotel"_s) + u"/nvngx_dlss.dll"_s), storeFile(u"nvngx_dlss.dll"_s, ver(310, 10, 0, 0)));
         const QStringList log = infoFor(u"Hotel"_s);
-        QCOMPARE(count(log, u"Kept upgrading: it was already upgraded when BattlEye and Easy Anti-Cheat was found"_s), 1);
+        QCOMPARE(count(log, u"Kept upgrading: it was already upgraded when BattlEye and Easy Anti-Cheat were found"_s), 1);
 
         // Once only: the next pass upgrades without saying so again.
         const GameUpgradeResult next = m_upgrader->upgrade(scan(u"Hotel"_s, u"8"_s), context());

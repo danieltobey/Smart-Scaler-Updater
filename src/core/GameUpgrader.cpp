@@ -112,7 +112,7 @@ GameUpgradeResult GameUpgrader::upgrade(const ScannedGame &game, const UpgradeCo
             m_choices.setUpgradeAnyway(key, true);
             result.keptUpgrading = true;
             qCInfo(lcLibraries).noquote()
-                << u"Kept upgrading: it was already upgraded when %1 was found"_s.arg(joinNames(result.antiCheats));
+                << u"Kept upgrading: it was already upgraded when %1 %2 found"_s.arg(joinNames(result.antiCheats), result.antiCheats.size() > 1 ? u"were"_s : u"was"_s);
         } else {
             m_choices.setKnownAntiCheats(key, result.antiCheats);
             result.outcome = GameUpgradeResult::SkippedAntiCheat;
@@ -187,15 +187,20 @@ QList<GameUpgradeResult> GameUpgrader::upgradeAll(const QList<ScannedGame> &game
     return results;
 }
 
+bool GameUpgrader::skipsForAntiCheat(const ScannedGame &game, const UpgradeContext &context) const
+{
+    const QString key = gameKey(game.game);
+    return !antiCheatsOf(game, context).isEmpty() && !m_choices.upgradeAnyway(key)
+           && !(m_choices.knownAntiCheats(key).isEmpty() && differsFromOriginals(m_originals, game));
+}
+
 bool GameUpgrader::upgradeAvailable(const ScannedGame &game, const UpgradeContext &context) const
 {
     const QStringList selectors = selectorsOf(game);
     if (selectors.isEmpty() || game.game.installState == InstallState::Busy || isRunning(game, context))
         return false;
     const QString key = gameKey(game.game);
-    const QStringList antiCheats = antiCheatsOf(game, context);
-    if (!antiCheats.isEmpty() && !m_choices.upgradeAnyway(key)
-        && !(m_choices.knownAntiCheats(key).isEmpty() && differsFromOriginals(m_originals, game)))
+    if (skipsForAntiCheat(game, context))
         return false;
     return std::ranges::any_of(selectors, [&](const QString &selector) {
         if (m_choices.choice(key, selector).kind != VersionChoice::Latest)
