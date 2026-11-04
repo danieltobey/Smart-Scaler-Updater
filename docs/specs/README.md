@@ -28,4 +28,5 @@ Specs are numbered in the order they're started; numbers are never reused. Decis
 | [04 Main window and settings](04-main-window.md) | ✅ Verified (phase 1, with task-controls and Update pending refinements) |
 | [05 Library sources and integrity](05-library-sources.md) | ✅ Verified (phase 1) |
 | [06 Version choice and originals](06-version-choice.md) | ✅ Verified (phases 1 and 2) |
-| [07 Upgrading games](07-upgrading-games.md) | 🟡 Phase 1 built (by-hand check pending) |
+| [07 Upgrading games](07-upgrading-games.md) | 🟡 Phase 1 built; by-hand re-check of the anti-cheat display (round 3) pending |
+| [08 DLSS presets](08-dlss-presets.md) | 📝 Draft (problem and options only) |
