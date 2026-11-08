@@ -1,4 +1,5 @@
 #include "ChoiceController.h"
+#include "PortalPaths.h"
 #include "LibraryController.h"
 #include "ChoiceApplier.h"
 #include "LibraryRecords.h"
@@ -529,6 +530,44 @@ void ChoiceController::afterScan(QList<ScannedGame> &games, LibraryRecords &reco
         if (!again.isEmpty())
             games[i] = again.first();
     }
+}
+
+void ChoiceController::translatePortalPaths(const std::function<QString(const QString &)> &toHost)
+{
+    const QString prefix = u"folder:"_s;
+    QStringList keys = m_choices.gameKeys() + m_originals.games();
+    {
+        QMutexLocker lock(&m_mutex);
+        keys += m_folders.keys();
+    }
+    keys.removeDuplicates();
+    bool foldersChanged = false;
+    for (const QString &key : std::as_const(keys)) {
+        if (!key.startsWith(prefix) || !isPortalPath(key.mid(prefix.size())))
+            continue;
+        const QString to = prefix + toHost(key.mid(prefix.size()));
+        if (to == key)
+            continue;
+        m_choices.renameGame(key, to);
+        m_originals.renameGame(key, to);
+        QMutexLocker lock(&m_mutex);
+        if (m_folders.contains(key) && !m_folders.contains(to))
+            m_folders.insert(to, m_folders.take(key));
+        foldersChanged = true;
+        qCInfo(lcApp).noquote() << u"Moved the saved data of %1 to %2"_s.arg(key.mid(prefix.size()), to.mid(prefix.size()));
+    }
+    {
+        QMutexLocker lock(&m_mutex);
+        for (auto it = m_folders.begin(); it != m_folders.end(); ++it) {
+            if (!isPortalPath(it.value()))
+                continue;
+            const QString host = toHost(it.value());
+            foldersChanged = foldersChanged || host != it.value();
+            it.value() = host;
+        }
+    }
+    if (foldersChanged)
+        saveFolders();
 }
 
 void ChoiceController::rememberFolder(const Game &game)

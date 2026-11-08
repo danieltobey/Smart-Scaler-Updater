@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(Qt6 6.11 REQUIRED COMPONENTS Core Concurrent Network Sql Test Widgets)
+find_package(Qt6 6.11 REQUIRED COMPONENTS Core Concurrent DBus Network Sql Test Widgets)
 find_package(OpenSSL 3.5 REQUIRED)
 find_package(KF6ColorScheme REQUIRED)
 find_package(KF6WidgetsAddons REQUIRED)

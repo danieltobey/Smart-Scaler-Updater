@@ -7,10 +7,13 @@
 #include "LibraryRecords.h"
 #include "LibraryScanner.h"
 #include "LibraryStore.h"
+#include "Log.h"
 #include "Originals.h"
 #include "Scan.h"
 #include "TestSupport.h"
 
+#include <QDateTime>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimeZone>
@@ -265,6 +268,69 @@ private Q_SLOTS:
         QCOMPARE(readAll(m_originals->filePath(*kept)), update);
         // Nothing changed since: nothing to do.
         QVERIFY(m_applier->reapplyAfterGameUpdate(scan()).isEmpty());
+    }
+
+    // V8a: a launcher puts the original back after SSU swapped it: the game
+    // goes to Original, is marked and one Important line is logged, instead
+    // of swapping again (which the launcher would undo at its next start).
+    void filesPutBackLeaveOriginal()
+    {
+        static QStringList important;
+        important.clear();
+        const QtMessageHandler previous = qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &text) {
+            if (currentLogContext().important)
+                important.append(text);
+        });
+        const auto restore = qScopeGuard([previous] { qInstallMessageHandler(previous); });
+
+        const QString live = game() + u"/bin/nvngx_dlss.dll"_s;
+        const QString loader = game() + u"/bin/amd_fidelityfx_loader_dx12.dll"_s;
+        const QByteArray original = readAll(live);
+        const QByteArray originalLoader = readAll(loader);
+        QCOMPARE(m_applier->applyAll(scan()).changed, 4);
+        // The launcher writes the original again, with a new file time; the
+        // FSR files stay as SSU left them.
+        QFile::remove(live);
+        test::writeFile(live, original);
+        QFile(live).setFileTime(QDateTime::currentDateTimeUtc().addSecs(60), QFileDevice::FileModificationTime);
+
+        const QStringList applied = m_applier->reapplyAfterGameUpdate(scan());
+        QVERIFY(applied.contains(u"DLSS"_s));
+        QVERIFY(applied.contains(u"FSR"_s));
+        QCOMPARE(readAll(live), original);
+        QCOMPARE(readAll(loader), originalLoader); // every upscaler went back to Original
+        QCOMPARE(m_choices->choice(key(), u"DLSS"_s).kind, VersionChoice::Original);
+        QCOMPARE(m_choices->choice(key(), u"FSR"_s).kind, VersionChoice::Original);
+        QVERIFY(m_choices->filesPutBack(key()));
+        QCOMPARE(important.size(), 1);
+        QVERIFY(important.first().startsWith(u"Left on Original: its launcher"_s));
+        // Settled: the next scan finds nothing to do and logs nothing.
+        QVERIFY(m_applier->reapplyAfterGameUpdate(scan()).isEmpty());
+        QCOMPARE(important.size(), 1);
+
+        // Picking Latest again works as usual.
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::latest());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        QVERIFY(readAll(live) != original);
+    }
+
+    // V8a: SSU's own Original and a real game update aren't a put-back.
+    void ownRestoreIsNotPutBack()
+    {
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::original());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::latest());
+        QVERIFY(m_applier->reapplyAfterGameUpdate(scan()).isEmpty());
+        QVERIFY(!m_choices->filesPutBack(key()));
+
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        const QString live = game() + u"/bin/nvngx_dlss.dll"_s;
+        QFile::remove(live);
+        test::writeFile(live, test::makePe(ver(310, 8, 0, 0)) + "update");
+        QCOMPARE(m_applier->reapplyAfterGameUpdate(scan()), QStringList{u"DLSS"_s});
+        QVERIFY(!m_choices->filesPutBack(key()));
+        QCOMPARE(m_choices->choice(key(), u"DLSS"_s).kind, VersionChoice::Latest);
     }
 
     // V11: every game back to its original files.

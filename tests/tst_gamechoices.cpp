@@ -244,6 +244,41 @@ private Q_SLOTS:
         QVERIFY(reloaded.loggedSkips(u"steam:3"_s).isEmpty());
     }
 
+    // Spec 06 V8a's mark, and moving a game's data to a new key (spec 04 W10).
+    void filesPutBackAndRename()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(u"choices.json"_s);
+        const QString portal = u"folder:/run/flatpak/doc/abc/Games/Gta"_s;
+        const QString real = u"folder:/home/u/Games/Gta"_s;
+        {
+            GameChoices choices(path);
+            QVERIFY(!choices.filesPutBack(portal));
+            choices.setFilesPutBack(portal, true);
+            choices.setChoice(portal, u"DLSS"_s, VersionChoice::original());
+        }
+        GameChoices loaded(path);
+        QVERIFY(loaded.load());
+        QVERIFY(loaded.filesPutBack(portal));
+        loaded.renameGame(portal, real);
+        QVERIFY(!loaded.filesPutBack(portal));
+        QVERIFY(loaded.filesPutBack(real));
+        QCOMPARE(loaded.choice(real, u"DLSS"_s).kind, VersionChoice::Original);
+        QCOMPARE(loaded.gameKeys(), QStringList{real});
+        // A key that already has data isn't overwritten.
+        loaded.setChoice(portal, u"FSR"_s, VersionChoice::original());
+        loaded.renameGame(portal, real);
+        QCOMPARE(loaded.choice(real, u"FSR"_s).kind, VersionChoice::Latest);
+        QCOMPARE(loaded.choice(portal, u"FSR"_s).kind, VersionChoice::Original);
+        GameChoices reloaded(path);
+        QVERIFY(reloaded.load());
+        QVERIFY(reloaded.filesPutBack(real));
+        reloaded.setFilesPutBack(real, false);
+        reloaded.setChoice(real, u"DLSS"_s, VersionChoice::latest());
+        reloaded.removeGame(portal);
+        QVERIFY(reloaded.gameKeys().isEmpty());
+    }
+
     void gameKeys()
     {
         Game steam;

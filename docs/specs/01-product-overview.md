@@ -15,7 +15,7 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
 - **Game discovery:** Steam plus the usual locations of other launchers (D8).
 - **Interface:** GUI first; CLI if nearly free (D4).
 - **Upgrade method (was P1):** SSU picks one per game, and the user can override it in the game's details.
-  - *A. Swap the files* in the game folder. Works with any Proton and with native games. If a game update undoes it, the service re-applies it.
+  - *A. Swap the files* in the game folder. Works with any Proton and with native games. If a game update undoes it, the service re-applies it (unless the launcher puts back its own files at every start, spec 06 V8a).
   - *B. Proton upgrade options* (`PROTON_DLSS_UPGRADE`, `PROTON_FSR4_UPGRADE`, `PROTON_XESS_UPGRADE`). Proton fetches the newer DLLs itself. Needs GE-Proton or Proton-CachyOS. Whether Valve's Proton supports them is **to verify**.
   - *C. NVIDIA's updater (NGX) plus driver overrides* (`PROTON_ENABLE_NGX_UPDATER=1`, `DXVK_NVAPI_DRS_NGX_DLSS_*_OVERRIDE`), as in Bazzite's `dlss-swapper` script. DLSS on NVIDIA only.
   - Default: B (C for DLSS) if the game already runs on GE-Proton or CachyOS, A otherwise. SSU never changes a game's Proton on its own.
@@ -60,7 +60,7 @@ Approved (round 10). Each follow-on spec refines its own items.
 6. **GPU-aware.** When the setting is on (default), SSU must only upgrade libraries a GPU in the machine can use. *(Amended by D17: always on, no setting, spec 07 U5.)*
 7. **Anti-cheat.** SSU must detect anti-cheat with the updatable list and the read-only folder check, skip games as the Anti-cheat setting says, and show a one-line reason in the game's panel. Detection must never run or change anything.
 8. **Never during updates or play.** SSU must not change a game while it is running or while its launcher is installing or updating it.
-9. **Re-apply.** When a game update puts back an older library, SSU must re-apply the version it had before. This is silent (log only).
+9. **Re-apply.** When a game update puts back an older library, SSU must re-apply the version it had before. This is silent (log only). Exception: a launcher that puts back the game's own files each time it starts leaves the game on *Original* (spec 06 V8a).
 10. **Overrides.** Every automatic choice (method, version or pin, upgrade on/off, anti-cheat skip, preset) must be overridable per game, and the global ones in Settings (D7). An override is never a required step. *(D17: there is no method choice any more.)*
 
 **Backup and undo**

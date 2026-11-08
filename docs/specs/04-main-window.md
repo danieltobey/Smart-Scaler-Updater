@@ -29,7 +29,7 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
   1. **Update preset** (dropdown; later phases).
   2. **Tasks**: a grid, one row per task: name, **Automatic** box and frequency, **Manual** box, **Run now**. Phase 1: only *Scan for games*, with Automatic unavailable until the background service spec (so phase 1 shows only Manual and Run now for it, per W1).
   3. **Run options** (background service spec).
-  4. **Games**: *Extra game folders* (a list with **Add…** and **Remove**; Add opens the KDE folder picker), *Compatibility mode*, *Watch searched folders* (enabled only when *Scan for games* is automatic on *When something changes*, so it arrives with the service spec), each with a one-line explanation under it. Wording (Daniel, 2026-10-06): extra folders, *Choose the folder that contains a game or games. SSU will search all subfolders.*; compatibility mode, *Searches Steam's and Heroic's game folders, and the ~/Games folder. Only use if a game is missing.*
+  4. **Games**: *Extra game folders* (a list with **Add…** and **Remove**; Add opens the KDE folder picker and stores the folder's real path: when the picker hands back a Flatpak document-portal path, `/run/flatpak/doc/<id>/…` or `/run/user/<uid>/doc/<id>/…`, SSU asks the document portal for the real one (`GetHostPaths`). Folders, and the game keys and folders of games found in them, saved with a portal path by earlier builds are translated the same way when SSU starts; found 2026-11-08, when GTA V's folder was saved as a portal path that only works while the portal runs and never matches the real folder), *Compatibility mode*, *Watch searched folders* (enabled only when *Scan for games* is automatic on *When something changes*, so it arrives with the service spec), each with a one-line explanation under it. Wording (Daniel, 2026-10-06): extra folders, *Choose the folder that contains a game or games. SSU will search all subfolders.*; compatibility mode, *Searches Steam's and Heroic's game folders, and the ~/Games folder. Only use if a game is missing.*
   5. **Upscaler library sources**, **Anti-cheat**, **GPU-aware**, **Notifications**, **Undo everything** (their specs).
   Changes apply at once, no OK or Apply button (KDE's System Settings has one; SSU has nothing a user would want to try and cancel, and one less click, D2). A changed discovery setting takes effect at the next scan, and the status line says *Settings changed: Update All to rescan* until then.
 - **W11. Settings storage: `QSettings` in an INI file** in SSU's config folder (`~/.var/app/<app id>/config/` under Flatpak). Human-readable, standard, and it holds the window state from W7 too. Not a setting of its own.
@@ -70,7 +70,7 @@ Out (and why): the tray icon, run options and scheduling of automatic tasks (bac
 
 **Settings tab**
 18. **Layout** as in W10, with only working controls shown (W1).
-19. **Discovery settings.** Extra game folders, compatibility mode and watch searched folders change what the next scan does (spec 02 items 12-14).
+19. **Discovery settings.** Extra game folders, compatibility mode and watch searched folders change what the next scan does (spec 02 items 12-14). An extra game folder is always stored as its real path, never a document-portal path, and portal paths saved earlier are translated at start (W10).
 20. **Applies at once.** No OK/Apply; changes are saved immediately (W10, W11).
 
 ## Settings
@@ -111,6 +111,7 @@ Window state (W7, W2) is remembered, not a setting.
 7. Automated (queued-update refinement; passes): the table and panel show *Update pending* for a current queued-update state and *Installing or updating* for active work. Saved results show neither as a current state; the panel says *not checked since last scan*.
 
 8. Task controls refinement (passes): automated window test verifies the individual scan action runs when excluded from Update All, both actions disable during scanning, and the menu re-enables after completion. By hand: check compact Settings, labelled inclusion checkbox, arrow-menu discoverability and keyboard access, and scan status/results on Games.
+9. Automated: a document-portal path from the folder picker is stored as the real path the portal gives; extra folders, game keys and game folders saved with a portal path are translated at start; a path the portal can't resolve is kept as it is (item 19).
 
 ## Open questions
 None. Settled in round 1 (2026-10-06), all as recommended: unbuilt controls left out (W1); Platform and Store in the panel only (W2); side pane (W3); last scan shown at start (W4); always reopen on Games (W7); log kept 30 days (W9); settings apply at once (W10); Status column kept in phase 1.

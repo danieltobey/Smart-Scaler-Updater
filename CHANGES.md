@@ -126,3 +126,11 @@ Automated tests pass (20 suites, also under sanitizers). Not yet checked by hand
 | NVIDIA development builds marked in the panel and replaced on *Latest* by the release of the same version, which is downloaded for it | 🟡 |
 | Status column: *Upgrade available*, *Skipped: anti-cheat*, *Waiting until the game closes*, *Waiting until the update has finished*; status line *Upgrading games… 4 of 18* and a summary | 🟡 |
 | Fix: *Latest* no longer puts DLSS Updater's backups back on files SSU never changed (a downgrade on 19 of Daniel's files) | 🟡 |
+
+## Launchers that put files back, folder picker paths (2026-11-08, from Daniel's GTA V run)
+Automated tests pass (20 suites, also under sanitizers). Not yet checked by hand.
+
+| Change | Status |
+|---|---|
+| Spec 06 V8a: when a launcher (or a file check) puts back the files SSU changed, as Rockstar Games Launcher does each time it starts, the game is left on *Original* with one Important log line, instead of SSU swapping again at every scan and the launcher re-downloading the files at every start; Status column *Skipped: launcher puts files back* | 🟡 |
+| Spec 04 W10: *Add…* under *Extra game folders* stores the folder's real path, not the Flatpak document portal's `/run/flatpak/doc/…` path; folders, game keys and game folders saved with a portal path are moved to the real path at start | 🟡 |

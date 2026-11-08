@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "AppSettings.h"
+#include "PortalPaths.h"
 #include "ChoiceController.h"
 #include "GamesModel.h"
 #include "GamesTab.h"
@@ -32,6 +33,7 @@ MainWindow::MainWindow(const AppPaths &paths, LogModel *log, LibraryDownloader::
                                    this);
 
     m_choices = new ChoiceController(m_paths.data, m_scanner->records(), http, officialSources(), this);
+    translatePortalPaths();
     m_libraries = new LibraryController(m_paths.data + u"/libraries"_s, std::move(http), this);
     m_libraries->setVendorVersions(&m_choices->vendorVersions());
     // The downloaded anti-cheat list lives beside the window's other data (spec 07 U4.2).
@@ -333,6 +335,20 @@ void MainWindow::onDownloadFinished(const DownloadSummary &)
     updateUpgradeStatuses(); // newer libraries make upgrades available
     updateStatus();
     runNextTask();
+}
+
+void MainWindow::translatePortalPaths()
+{
+    const DocumentHostPaths lookup = portalHostPaths(); // asks the portal only for portal paths
+    const auto toHost = [lookup](const QString &path) { return hostPath(path, lookup); };
+    QStringList folders;
+    for (const QString &folder : m_settings->extraFolders()) {
+        const QString host = toHost(folder);
+        if (!folders.contains(host))
+            folders.append(host);
+    }
+    m_settings->setExtraFolders(folders);
+    m_choices->translatePortalPaths(toHost);
 }
 
 void MainWindow::updateStatus()

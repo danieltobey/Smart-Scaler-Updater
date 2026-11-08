@@ -73,6 +73,8 @@ QHash<QString, UpgradeStatus> UpgradeController::statuses(const QList<ScannedGam
                 status = UpgradeStatus::Waiting;
             else if (upgrader.skipsForAntiCheat(g, context))
                 status = UpgradeStatus::SkippedAntiCheat; // whether or not it is up to date (Daniel, 2026-10-10)
+            else if (upgrader.skipsForFilesPutBack(g))
+                status = UpgradeStatus::SkippedFilesPutBack;
             else if (upgrader.upgradeAvailable(g, context))
                 status = UpgradeStatus::Available;
             if (status != UpgradeStatus::None)

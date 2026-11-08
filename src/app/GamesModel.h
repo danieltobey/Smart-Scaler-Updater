@@ -15,6 +15,7 @@ enum class UpgradeStatus {
     None,             // nothing to upgrade
     Available,        // "Upgrade available": a Latest upscaler would change
     SkippedAntiCheat, // "Skipped: anti-cheat": one would change, but the game has anti-cheat
+    SkippedFilesPutBack, // "Skipped: launcher puts files back" (spec 06 V8a)
     Waiting,          // "Waiting until the game closes": the last run found it running
     WaitingForUpdate, // "Waiting until the update has finished": the launcher was installing or updating it
 };

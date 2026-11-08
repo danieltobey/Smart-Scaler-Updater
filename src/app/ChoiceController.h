@@ -69,6 +69,11 @@ public:
     // again in `games`.
     void afterScan(QList<ScannedGame> &games, LibraryRecords &records);
 
+    // Spec 04 W10: game keys and folders saved with a document-portal path
+    // (folder-search games in an extra folder picked before the fix) get the
+    // real path `toHost` gives. At start, before any scan or task.
+    void translatePortalPaths(const std::function<QString(const QString &)> &toHost);
+
     // Runs `work` on the calling thread with the applier every task uses: the
     // library store as it is on disk now, these choices, originals and
     // release lists, and `records` (the scan's, or null to read only). For

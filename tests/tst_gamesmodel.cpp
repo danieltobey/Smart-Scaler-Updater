@@ -137,6 +137,8 @@ private Q_SLOTS:
         QCOMPARE(model.upgradeStatus(alpha), UpgradeStatus::Available);
         model.setUpgradeStatuses({{alpha, UpgradeStatus::Available}, {echo, UpgradeStatus::SkippedAntiCheat}});
         QCOMPARE(changed.count(), 1); // the same: nothing to redraw
+        model.setUpgradeStatuses({{alpha, UpgradeStatus::SkippedFilesPutBack}}); // spec 06 V8a
+        QCOMPARE(status(1), u"Skipped: launcher puts files back"_s);
 
         // Kept across a new scan's games, and above the folders' versions.
         model.setUpgradeStatuses({{games.at(0).game.folder, UpgradeStatus::Waiting}});
