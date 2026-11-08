@@ -87,6 +87,8 @@ QString statusText(const ScannedGame &s, bool checked, UpgradeStatus upgrade)
         return u"Waiting until the update has finished"_s;
     case UpgradeStatus::SkippedAntiCheat:
         return u"Skipped: anti-cheat"_s;
+    case UpgradeStatus::SkippedFilesPutBack:
+        return u"Skipped: launcher puts files back"_s;
     case UpgradeStatus::Available:
         return u"Upgrade available"_s;
     case UpgradeStatus::None:

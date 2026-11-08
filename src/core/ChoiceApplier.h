@@ -79,7 +79,10 @@ public:
 
     // V8: files a game update replaced become the new originals, and the
     // game's choices are applied again (silently: logged as info). Returns the
-    // selectors re-applied.
+    // selectors re-applied. V8a: when a file SSU changed is back as the
+    // original (a launcher put it back), every selector is set to Original
+    // instead, the game is marked (GameChoices::filesPutBack) and an
+    // Important line is logged.
     QStringList reapplyAfterGameUpdate(const ScannedGame &game);
 
     // V11: every selector of every game set to Original and applied. Games

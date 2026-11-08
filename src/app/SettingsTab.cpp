@@ -1,4 +1,5 @@
 #include "SettingsTab.h"
+#include "PortalPaths.h"
 #include "AppSettings.h"
 
 #include <QCheckBox>
@@ -113,7 +114,9 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
 
 void SettingsTab::addFolder()
 {
-    const QString folder = QFileDialog::getExistingDirectory(this, u"Add an extra game folder"_s);
+    // The real path, not the document portal's (spec 04 W10).
+    const QString folder = hostPath(QFileDialog::getExistingDirectory(this, u"Add an extra game folder"_s),
+                                    portalHostPaths());
     if (folder.isEmpty() || !m_folders->findItems(folder, Qt::MatchExactly).isEmpty())
         return;
     m_folders->addItem(folder);

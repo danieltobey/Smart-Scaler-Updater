@@ -208,6 +208,15 @@ bool GameUpgrader::skipsForAntiCheat(const ScannedGame &game, const UpgradeConte
     });
 }
 
+bool GameUpgrader::skipsForFilesPutBack(const ScannedGame &game) const
+{
+    const QString key = gameKey(game.game);
+    const QStringList selectors = selectorsOf(game);
+    return m_choices.filesPutBack(key) && !selectors.isEmpty() && std::ranges::none_of(selectors, [&](const QString &selector) {
+        return m_choices.choice(key, selector).kind == VersionChoice::Latest;
+    });
+}
+
 bool GameUpgrader::upgradeAvailable(const ScannedGame &game, const UpgradeContext &context) const
 {
     const QStringList selectors = selectorsOf(game);

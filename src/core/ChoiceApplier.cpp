@@ -358,6 +358,7 @@ QStringList ChoiceApplier::reapplyAfterGameUpdate(const ScannedGame &game)
     const QString key = gameKey(game.game);
     const QString root = rootOf(game);
     QSet<QString> selectors;
+    bool putBack = false;
     const LogScope scope(game.game.name, game.game.folder);
     for (const KeptOriginal &kept : m_originals.forGame(key)) {
         const QFileInfo info(root + u'/' + kept.relativePath);
@@ -365,17 +366,42 @@ QStringList ChoiceApplier::reapplyAfterGameUpdate(const ScannedGame &game)
         const qint64 modified = info.isFile() ? modifiedMs(info.filePath()) : 0;
         if (!m_originals.changedByOthers(key, kept.relativePath, size, modified))
             continue;
+        // V8a: SSU had changed this file, and something put the original
+        // back (a launcher's file check): byte for byte, or removed again
+        // where SSU had added it.
+        const bool back = !kept.installedSha256.isEmpty()
+            && (kept.absent ? size < 0 : size == kept.size && fileSha256(info.filePath()) == kept.sha256);
+        putBack = putBack || back;
         QString error;
         if (!m_originals.replace(key, root, kept.relativePath, &error)) {
             const LogScope important(LogScope::Important);
             qCWarning(lcLibraries).noquote() << u"Couldn't keep the updated %1: %2"_s.arg(kept.relativePath, error);
             continue;
         }
-        qCInfo(lcLibraries).noquote() << u"%1 changed by a game update; it is now the original"_s.arg(kept.relativePath);
+        if (back)
+            qCInfo(lcLibraries).noquote() << u"%1 put back to the game's own file by something else"_s.arg(kept.relativePath);
+        else
+            qCInfo(lcLibraries).noquote() << u"%1 changed by a game update; it is now the original"_s.arg(kept.relativePath);
         for (const LibraryFile &f : game.libraries.files) {
             if (f.relativePath == kept.relativePath && f.entry && !f.entry->selector.isEmpty())
                 selectors.insert(f.entry->selector);
         }
+    }
+    if (putBack) {
+        // V8a: re-applying would be undone at the launcher's next start, so
+        // the whole game goes to Original (which also puts back any other
+        // file SSU changed).
+        for (const LibraryFile &f : game.libraries.files) {
+            if (f.entry && !f.entry->selector.isEmpty())
+                selectors.insert(f.entry->selector);
+        }
+        for (const QString &selector : std::as_const(selectors))
+            m_choices.setChoice(key, selector, VersionChoice::original());
+        m_choices.setFilesPutBack(key, true);
+        const LogScope important(LogScope::Important);
+        qCWarning(lcLibraries).noquote()
+            << u"Left on Original: its launcher or a file check put the game's own upscaler files back, so an "
+               "upgrade wouldn't last. Pick Latest in the game's panel to try again"_s;
     }
     QStringList reapplied;
     for (const QString &selector : Catalogue::selectors()) {

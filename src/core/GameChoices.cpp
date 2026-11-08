@@ -61,6 +61,7 @@ Rating ratingFromText(const QString &text)
 constexpr auto UpgradeAnywayKey = "upgradeAnyway"_L1; // spec 07 phase 1 only: ignored when read
 constexpr auto KnownAntiCheatsKey = "knownAntiCheats"_L1;
 constexpr auto LoggedSkipsKey = "loggedSkips"_L1;
+constexpr auto FilesPutBackKey = "filesPutBack"_L1; // spec 06 V8a
 
 QStringList stringList(const QJsonValue &value)
 {
@@ -105,10 +106,12 @@ bool GameChoices::load()
         GameFlags flags;
         flags.knownAntiCheats = stringList(selectors.value(KnownAntiCheatsKey));
         flags.loggedSkips = stringList(selectors.value(LoggedSkipsKey));
+        flags.filesPutBack = selectors.value(FilesPutBackKey).toBool();
         if (!flags.isEmpty())
             m_flags.insert(g.key(), flags);
         for (auto s = selectors.begin(); s != selectors.end(); ++s) {
-            if (s.key() == UpgradeAnywayKey || s.key() == KnownAntiCheatsKey || s.key() == LoggedSkipsKey)
+            if (s.key() == UpgradeAnywayKey || s.key() == KnownAntiCheatsKey || s.key() == LoggedSkipsKey
+                || s.key() == FilesPutBackKey)
                 continue;
             const QJsonObject o = s.value().toObject();
             SelectorData data;
@@ -171,6 +174,8 @@ bool GameChoices::saveLocked() const
             game.insert(KnownAntiCheatsKey, QJsonArray::fromStringList(f->knownAntiCheats));
         if (!f->loggedSkips.isEmpty())
             game.insert(LoggedSkipsKey, QJsonArray::fromStringList(f->loggedSkips));
+        if (f->filesPutBack)
+            game.insert(FilesPutBackKey, true);
         games.insert(f.key(), game);
     }
     QDir().mkpath(QFileInfo(m_path).path());
@@ -316,6 +321,41 @@ void GameChoices::setLoggedSkips(const QString &gameKey, const QStringList &reas
         return;
     m_flags[gameKey].loggedSkips = sorted;
     flagsChangedLocked(gameKey);
+}
+
+bool GameChoices::filesPutBack(const QString &gameKey) const
+{
+    QMutexLocker lock(&m_mutex);
+    return m_flags.value(gameKey).filesPutBack;
+}
+
+void GameChoices::setFilesPutBack(const QString &gameKey, bool putBack)
+{
+    QMutexLocker lock(&m_mutex);
+    if (m_flags.value(gameKey).filesPutBack == putBack)
+        return;
+    m_flags[gameKey].filesPutBack = putBack;
+    flagsChangedLocked(gameKey);
+}
+
+void GameChoices::renameGame(const QString &from, const QString &to)
+{
+    QMutexLocker lock(&m_mutex);
+    if (from == to || m_games.contains(to) || m_flags.contains(to))
+        return;
+    bool moved = false;
+    if (const auto g = m_games.find(from); g != m_games.end()) {
+        m_games.insert(to, *g);
+        m_games.erase(g);
+        moved = true;
+    }
+    if (const auto f = m_flags.find(from); f != m_flags.end()) {
+        m_flags.insert(to, *f);
+        m_flags.erase(f);
+        moved = true;
+    }
+    if (moved)
+        saveLocked();
 }
 
 QStringList GameChoices::gameKeys() const

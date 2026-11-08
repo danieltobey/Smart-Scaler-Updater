@@ -75,6 +75,10 @@ public:
     // isn't upgraded (the task will leave it on Original). The Status column's
     // "Skipped: anti-cheat". Reads only SSU's own data.
     bool skipsForAntiCheat(const ScannedGame &game, const UpgradeContext &context) const;
+    // True when the game's launcher put back the files SSU changed (spec 06
+    // V8a) and no selector is on Latest: the Status column's "Skipped:
+    // launcher puts files back". Reads only GameChoices.
+    bool skipsForFilesPutBack(const ScannedGame &game) const;
 
 private:
     ChoiceApplier &m_applier;

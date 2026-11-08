@@ -291,6 +291,19 @@ private Q_SLOTS:
         QCOMPARE(readAll(folder(u"Darktide"_s) + u"/binaries/nvngx_dlssg.dll"_s), release);
     }
 
+    // Spec 06 V8a: a game whose launcher put its files back shows "Skipped:
+    // launcher puts files back" while no selector is on Latest.
+    void filesPutBackStatus()
+    {
+        test::writeDll(folder(u"Golf"_s) + u"/nvngx_dlss.dll"_s, ver(310, 2, 0, 0));
+        QVERIFY(!m_upgrader->skipsForFilesPutBack(scan(u"Golf"_s, u"7"_s)));
+        m_choices->setFilesPutBack(u"steam:7"_s, true);
+        QVERIFY(!m_upgrader->skipsForFilesPutBack(scan(u"Golf"_s, u"7"_s))); // still on Latest
+        m_choices->setChoice(u"steam:7"_s, u"DLSS"_s, VersionChoice::original());
+        QVERIFY(m_upgrader->skipsForFilesPutBack(scan(u"Golf"_s, u"7"_s)));
+        QVERIFY(!m_upgrader->upgradeAvailable(scan(u"Golf"_s, u"7"_s), context()));
+    }
+
     // Verification 3 (skip half): an untouched anti-cheat game is left on
     // Original, logged once; picking Latest upgrades it from then on.
     void antiCheatSkipped()

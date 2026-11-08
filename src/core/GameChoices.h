@@ -81,6 +81,10 @@ public:
     // logged once ("anti-cheat", "no NVIDIA"); cleared when the skip ends.
     QStringList loggedSkips(const QString &gameKey) const;
     void setLoggedSkips(const QString &gameKey, const QStringList &reasons);
+    // Spec 06 V8a: the game's launcher (or a file check) put back the files
+    // SSU had changed, so the game was left on Original.
+    bool filesPutBack(const QString &gameKey) const;
+    void setFilesPutBack(const QString &gameKey, bool putBack);
 
     // Games with any stored data.
     QStringList gameKeys() const;
@@ -89,6 +93,9 @@ public:
     QSet<Version> lockedVersions(const QString &selector) const;
     // Forgets everything about a game (V9: it was uninstalled).
     void removeGame(const QString &gameKey);
+    // Moves a game's data to another key (spec 04 W10: a key saved with a
+    // document-portal path). Does nothing if `to` already has data.
+    void renameGame(const QString &from, const QString &to);
 
 private:
     struct VersionData {
@@ -106,7 +113,8 @@ private:
     struct GameFlags {
         QStringList knownAntiCheats;
         QStringList loggedSkips;
-        bool isEmpty() const { return knownAntiCheats.isEmpty() && loggedSkips.isEmpty(); }
+        bool filesPutBack = false;
+        bool isEmpty() const { return knownAntiCheats.isEmpty() && loggedSkips.isEmpty() && !filesPutBack; }
     };
 
     // Saves after a change; drops entries back at their defaults.

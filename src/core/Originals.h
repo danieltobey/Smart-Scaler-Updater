@@ -76,6 +76,9 @@ public:
 
     // Forgets a game's originals and deletes kept files no game uses (V9).
     void release(const QString &gameKey);
+    // Moves a game's originals to another key (spec 04 W10: a key saved with
+    // a document-portal path). Does nothing if `to` already has originals.
+    void renameGame(const QString &from, const QString &to);
 
 private:
     QString indexPath() const;

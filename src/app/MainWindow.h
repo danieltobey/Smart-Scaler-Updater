@@ -92,6 +92,8 @@ private:
     void runQueuedChoices();
     bool taskRunning() const;
     void updateStatus();
+    // Spec 04 W10: real paths for what earlier builds saved as document-portal paths.
+    void translatePortalPaths();
     void updateLogMark();
     void openGame(const QString &folder);
     void saveState();
