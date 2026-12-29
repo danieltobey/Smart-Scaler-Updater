@@ -10,6 +10,11 @@ Status key: ✅ verified · 🟡 built, not yet (fully) verified
 | Repository and spec-driven development environment created (2026-10-05) | ✅ |
 | Toolchain pinned and build script (KDE SDK 6.11, Qt 6.11.2, GCC 15.2, C++23) | ✅ |
 
+## Alpha preparation (2026-12-29)
+
+- Updated the README with Games and Settings screenshots using sample data and a first-run walkthrough.
+- Built a local `0.1.0-alpha.1` x86_64 review archive for the KDE Platform 6.11 runtime. All 20 debug suites passed. The extracted archive launched the GUI offscreen and detected a sample game with the CLI.
+
 ## Game discovery and library detection (specs 02-03, phase 1)
 Automated tests pass; checked by hand on Daniel's machine through the main window (2026-10-06). Still to measure: a cold-disk scan.
 
