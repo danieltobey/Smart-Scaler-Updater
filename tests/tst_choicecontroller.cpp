@@ -10,8 +10,11 @@
 #include "LibraryStore.h"
 #include "Log.h"
 #include "LogModel.h"
+#include "PortalPaths.h"
 #include "TestSupport.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -171,6 +174,47 @@ private Q_SLOTS:
     {
         m_controller.reset();
         installLogHandler(nullptr);
+    }
+
+    // Spec 04 W10, verification 9: data saved under a document-portal path
+    // moves to the real path at start; a path the portal can't resolve stays.
+    void portalPathsTranslated()
+    {
+        const QString real = m_dir->filePath(u"real/Rockstar Games"_s);
+        writeDll(real + u"/Gta/nvngx_dlss.dll"_s, ver(310, 4, 0, 0));
+        const QString portal = u"/run/flatpak/doc/abc123/Rockstar Games/Gta"_s;
+        const QString lost = u"/run/user/1000/doc/gone/Old/Game"_s;
+        const QString portalKey = u"folder:"_s + portal;
+        const QString lostKey = u"folder:"_s + lost;
+        {
+            QJsonObject folders{{portalKey, portal}, {lostKey, lost}};
+            QDir().mkpath(data());
+            QFile f(data() + u"/game-folders.json"_s);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QJsonDocument(folders).toJson());
+        }
+        makeController();
+        m_controller->choices().setChoice(portalKey, u"DLSS"_s, VersionChoice::original());
+        m_controller->choices().setFilesPutBack(portalKey, true);
+        m_controller->choices().setChoice(lostKey, u"DLSS"_s, VersionChoice::original());
+        QVERIFY(m_controller->originals().keep(portalKey, real + u"/Gta"_s, u"nvngx_dlss.dll"_s));
+
+        const DocumentHostPaths lookup = [&](const QString &id) { return id == u"abc123"_s ? real : QString(); };
+        m_controller->translatePortalPaths([&](const QString &path) { return hostPath(path, lookup); });
+
+        const QString realKey = u"folder:"_s + real + u"/Gta"_s;
+        QCOMPARE(m_controller->choices().choice(realKey, u"DLSS"_s).kind, VersionChoice::Original);
+        QVERIFY(m_controller->choices().filesPutBack(realKey));
+        QCOMPARE(m_controller->choices().choice(portalKey, u"DLSS"_s).kind, VersionChoice::Latest);
+        QVERIFY(m_controller->originals().find(realKey, u"nvngx_dlss.dll"_s).has_value());
+        QVERIFY(m_controller->originals().forGame(portalKey).isEmpty());
+        QCOMPARE(m_controller->choices().choice(lostKey, u"DLSS"_s).kind, VersionChoice::Original); // unresolved
+        QFile f(data() + u"/game-folders.json"_s);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QJsonObject saved = QJsonDocument::fromJson(f.readAll()).object();
+        QCOMPARE(saved.value(realKey).toString(), real + u"/Gta"_s);
+        QVERIFY(!saved.contains(portalKey));
+        QCOMPARE(saved.value(lostKey).toString(), lost);
     }
 
     // Verification 1: Latest, the releases down to the launch version, Original.
@@ -416,6 +460,23 @@ private Q_SLOTS:
         QCOMPARE(readFile(dlssPath()), readFile(backup));
         QVERIFY(QFileInfo::exists(backup));
         QCOMPARE(m_controller->gamesToRestore({scan()}), 0);
+    }
+
+    // Spec 07: Upgrade games uses the same applier as picks, and a game
+    // scanned again after a swap keeps its anti-cheat files.
+    void applierAndRescan()
+    {
+        const QByteArray stocked = stock(ver(310, 9, 1, 0));
+        ScannedGame game = scan();
+        game.libraries.antiCheatFiles = {u"Easy Anti-Cheat"_s};
+        ApplyResult result;
+        m_controller->withApplier(m_records.get(), [&](ChoiceApplier &applier) { result = applier.apply(game, u"DLSS"_s); });
+        QCOMPARE(result.status, ApplyResult::Done);
+        QCOMPARE(readFile(dlssPath()), stocked); // the store as on disk, the controller's originals
+        QVERIFY(m_controller->originals().find(key(), u"bin/nvngx_dlss.dll"_s));
+        const ScannedGame again = m_controller->rescan(game);
+        QCOMPARE(again.libraries.files.first().version, ver(310, 9, 1, 0));
+        QCOMPARE(again.libraries.antiCheatFiles, QStringList{u"Easy Anti-Cheat"_s});
     }
 
     // Picks held while another task runs start with runQueued(), on the games as last scanned.

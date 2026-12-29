@@ -1,6 +1,7 @@
 // Library detection (spec 03): finding libraries, versions, backups, change tracking.
 
 #include "LibraryScanner.h"
+#include "PeVersion.h"
 #include "TestSupport.h"
 
 #include <QTemporaryDir>
@@ -174,6 +175,65 @@ private Q_SLOTS:
         QVERIFY(libs.changedByGameUpdate);
         QCOMPARE(file(libs, u"nvngx_dlss.dll")->wentDownFrom, ver(310, 9, 1, 0));
         QCOMPARE(file(libs, u"nvngx_dlss.dll")->original, ver(310, 9, 1, 0)); // first seen is kept
+    }
+
+    // Spec 07 U7: the scan marks NVIDIA development builds, read with the
+    // version; unchanged files take the mark from the records, which keep it.
+    void developmentBuilds()
+    {
+        QTemporaryDir dir;
+        const QString game = dir.filePath(u"Game"_s);
+        const QString dll = game + u"/nvngx_dlss.dll"_s;
+        test::writeFile(dll, test::makeDevelopmentPe(ver(310, 9, 1, 0)));
+        test::PeOptions release;
+        release.pdbPath = test::ReleasePdb;
+        test::writeFile(game + u"/nvngx_dlssg.dll"_s, test::makePe(ver(310, 9, 1, 0), release));
+        // Only NVIDIA's files are checked.
+        test::PeOptions other;
+        other.pdbPath = "C:\\x_develop\\libxess.pdb";
+        test::writeFile(game + u"/libxess.dll"_s, test::makePe(ver(2, 0, 2, 0), other));
+        LibraryRecords store(dir.filePath(u"libraries.json"_s));
+        auto scan = [&] {
+            GameLibraries libs = LibraryScanner(catalogue(), &store).scan(game);
+            store.replaceGame(libs.root, libs.records);
+            return libs;
+        };
+        GameLibraries libs = scan();
+        QVERIFY(file(libs, u"nvngx_dlss.dll")->developmentBuild);
+        QCOMPARE(file(libs, u"nvngx_dlss.dll")->version, ver(310, 9, 1, 0));
+        QVERIFY(!file(libs, u"nvngx_dlssg.dll")->developmentBuild);
+        QVERIFY(!file(libs, u"libxess.dll")->developmentBuild);
+        QVERIFY(store.save());
+
+        // Unchanged: from the saved records (the file isn't read: garbage with
+        // the same size and time still counts as a development build).
+        const QDateTime time = QFileInfo(dll).lastModified(QTimeZone::UTC);
+        test::writeFile(dll, QByteArray(QFileInfo(dll).size(), 'x'));
+        setModified(dll, time);
+        LibraryRecords reloaded(dir.filePath(u"libraries.json"_s));
+        QVERIFY(reloaded.load());
+        QVERIFY(reloaded.find(QFileInfo(dll).canonicalFilePath())->developmentBuild);
+        store = reloaded;
+        libs = scan();
+        QVERIFY(file(libs, u"nvngx_dlss.dll")->developmentBuild);
+        QCOMPARE(file(libs, u"nvngx_dlss.dll")->version, ver(310, 9, 1, 0));
+
+        // Records saved before spec 07 have no mark: read once although unchanged.
+        test::writeFile(dll, test::makeDevelopmentPe(ver(310, 9, 1, 0)));
+        setModified(dll, time);
+        QFile json(dir.filePath(u"libraries.json"_s));
+        QVERIFY(json.open(QIODevice::ReadOnly));
+        QByteArray old = json.readAll();
+        json.close();
+        old.replace("\"developmentBuild\": true", "\"installedBySsu\": false");
+        old.replace("\"developmentBuild\": false", "\"installedBySsu\": false");
+        test::writeFile(json.fileName(), old);
+        QVERIFY(store.load());
+        QVERIFY(store.find(QFileInfo(dll).canonicalFilePath())->developmentBuildUnread);
+        libs = scan();
+        QVERIFY(file(libs, u"nvngx_dlss.dll")->developmentBuild);
+        QVERIFY(!file(libs, u"nvngx_dlssg.dll")->developmentBuild);
+        QVERIFY(!store.find(QFileInfo(dll).canonicalFilePath())->developmentBuildUnread);
     }
 };
 

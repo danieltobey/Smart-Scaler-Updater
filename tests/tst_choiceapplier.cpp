@@ -7,10 +7,13 @@
 #include "LibraryRecords.h"
 #include "LibraryScanner.h"
 #include "LibraryStore.h"
+#include "Log.h"
 #include "Originals.h"
 #include "Scan.h"
 #include "TestSupport.h"
 
+#include <QDateTime>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimeZone>
@@ -267,6 +270,69 @@ private Q_SLOTS:
         QVERIFY(m_applier->reapplyAfterGameUpdate(scan()).isEmpty());
     }
 
+    // V8a: a launcher puts the original back after SSU swapped it: the game
+    // goes to Original, is marked and one Important line is logged, instead
+    // of swapping again (which the launcher would undo at its next start).
+    void filesPutBackLeaveOriginal()
+    {
+        static QStringList important;
+        important.clear();
+        const QtMessageHandler previous = qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &text) {
+            if (currentLogContext().important)
+                important.append(text);
+        });
+        const auto restore = qScopeGuard([previous] { qInstallMessageHandler(previous); });
+
+        const QString live = game() + u"/bin/nvngx_dlss.dll"_s;
+        const QString loader = game() + u"/bin/amd_fidelityfx_loader_dx12.dll"_s;
+        const QByteArray original = readAll(live);
+        const QByteArray originalLoader = readAll(loader);
+        QCOMPARE(m_applier->applyAll(scan()).changed, 4);
+        // The launcher writes the original again, with a new file time; the
+        // FSR files stay as SSU left them.
+        QFile::remove(live);
+        test::writeFile(live, original);
+        QFile(live).setFileTime(QDateTime::currentDateTimeUtc().addSecs(60), QFileDevice::FileModificationTime);
+
+        const QStringList applied = m_applier->reapplyAfterGameUpdate(scan());
+        QVERIFY(applied.contains(u"DLSS"_s));
+        QVERIFY(applied.contains(u"FSR"_s));
+        QCOMPARE(readAll(live), original);
+        QCOMPARE(readAll(loader), originalLoader); // every upscaler went back to Original
+        QCOMPARE(m_choices->choice(key(), u"DLSS"_s).kind, VersionChoice::Original);
+        QCOMPARE(m_choices->choice(key(), u"FSR"_s).kind, VersionChoice::Original);
+        QVERIFY(m_choices->filesPutBack(key()));
+        QCOMPARE(important.size(), 1);
+        QVERIFY(important.first().startsWith(u"Left on Original: its launcher"_s));
+        // Settled: the next scan finds nothing to do and logs nothing.
+        QVERIFY(m_applier->reapplyAfterGameUpdate(scan()).isEmpty());
+        QCOMPARE(important.size(), 1);
+
+        // Picking Latest again works as usual.
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::latest());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        QVERIFY(readAll(live) != original);
+    }
+
+    // V8a: SSU's own Original and a real game update aren't a put-back.
+    void ownRestoreIsNotPutBack()
+    {
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::original());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::latest());
+        QVERIFY(m_applier->reapplyAfterGameUpdate(scan()).isEmpty());
+        QVERIFY(!m_choices->filesPutBack(key()));
+
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        const QString live = game() + u"/bin/nvngx_dlss.dll"_s;
+        QFile::remove(live);
+        test::writeFile(live, test::makePe(ver(310, 8, 0, 0)) + "update");
+        QCOMPARE(m_applier->reapplyAfterGameUpdate(scan()), QStringList{u"DLSS"_s});
+        QVERIFY(!m_choices->filesPutBack(key()));
+        QCOMPARE(m_choices->choice(key(), u"DLSS"_s).kind, VersionChoice::Latest);
+    }
+
     // V11: every game back to its original files.
     void restoreAll()
     {
@@ -277,6 +343,70 @@ private Q_SLOTS:
         QCOMPARE(readAll(game() + u"/bin/nvngx_dlss.dll"_s), dlss);
         QCOMPARE(readAll(game() + u"/bin/amd_fidelityfx_loader_dx12.dll"_s), loader);
         QCOMPARE(m_choices->choice(key(), u"FSR"_s).kind, VersionChoice::Original);
+    }
+
+    // Spec 07 U7: a development build on Latest is older than the release of
+    // its own version, so that release replaces it; Original puts it back.
+    void developmentBuildReplaced()
+    {
+        const QString dll = game() + u"/bin/nvngx_dlss.dll"_s;
+        test::writeFile(dll, test::makeDevelopmentPe(ver(310, 9, 1, 0)));
+        const QByteArray development = readAll(dll);
+        const ScannedGame scanned = scan();
+        QVERIFY(std::ranges::any_of(scanned.libraries.files, [](const LibraryFile &f) {
+            return f.relativePath == u"bin/nvngx_dlss.dll"_s && f.developmentBuild;
+        }));
+
+        // Read-only first: what would change, and nothing changed.
+        const QStringList planned = m_applier->wouldChange(scan(), u"DLSS"_s);
+        QCOMPARE(planned, QStringList{u"nvngx_dlss.dll 310.9.1 (development build) → 310.9.1"_s});
+        QCOMPARE(readAll(dll), development);
+        QVERIFY(m_originals->forGame(key()).isEmpty());
+
+        const ApplyResult r = m_applier->apply(scan(), u"DLSS"_s);
+        QCOMPARE(r.status, ApplyResult::Done);
+        QCOMPARE(r.changes, planned);
+        QCOMPARE(readAll(dll), storeFile(u"nvngx_dlss.dll"_s, ver(310, 9, 1, 0)));
+        // The kept original is the development build: Latest stays on the release.
+        QVERIFY(m_applier->wouldChange(scan(), u"DLSS"_s).isEmpty());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 0);
+        QCOMPARE(readAll(dll), storeFile(u"nvngx_dlss.dll"_s, ver(310, 9, 1, 0)));
+
+        // Original puts the development build back, as the game shipped it.
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::original());
+        QCOMPARE(m_applier->wouldChange(scan(), u"DLSS"_s), QStringList{u"nvngx_dlss.dll 310.9.1 → 310.9.1 (original)"_s});
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 1);
+        QCOMPARE(readAll(dll), development);
+        QVERIFY(m_applier->wouldChange(scan(), u"DLSS"_s).isEmpty());
+    }
+
+    // A development build newer than anything stored stays (never below the game's own).
+    void developmentBuildNewerThanStore()
+    {
+        const QString dll = game() + u"/bin/nvngx_dlss.dll"_s;
+        test::writeFile(dll, test::makeDevelopmentPe(ver(310, 10, 0, 0)));
+        const QByteArray development = readAll(dll);
+        QVERIFY(m_applier->wouldChange(scan(), u"DLSS"_s).isEmpty());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changed, 0);
+        QCOMPARE(readAll(dll), development);
+    }
+
+    // wouldChange agrees with apply and never writes.
+    void wouldChangeReadsOnly()
+    {
+        const QString dll = game() + u"/bin/nvngx_dlss.dll"_s;
+        const QByteArray before = readAll(dll);
+        const QStringList planned = m_applier->wouldChange(scan(), u"DLSS"_s);
+        QCOMPARE(planned, QStringList{u"nvngx_dlss.dll 310.7.128 → 310.9.1"_s});
+        QCOMPARE(readAll(dll), before);
+        QVERIFY(m_originals->forGame(key()).isEmpty());
+        QCOMPARE(m_applier->apply(scan(), u"DLSS"_s).changes, planned);
+        QVERIFY(m_applier->wouldChange(scan(), u"DLSS"_s).isEmpty());
+        // A locked version that isn't stored needs a download first: nothing to say.
+        m_choices->setChoice(key(), u"DLSS"_s, VersionChoice::specific(ver(310, 5, 3, 0)));
+        QVERIFY(m_applier->wouldChange(scan(), u"DLSS"_s).isEmpty());
+        // FSR's set: three files.
+        QCOMPARE(m_applier->wouldChange(scan(), u"FSR"_s).size(), 3);
     }
 
     // V10: locked versions and their release's paired files stay in the store.

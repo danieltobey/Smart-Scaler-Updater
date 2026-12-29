@@ -1,6 +1,7 @@
 #include "GamePanel.h"
 #include "VersionSelector.h"
 
+#include <KColorScheme>
 #include <QDesktopServices>
 #include <QFormLayout>
 #include <QHash>
@@ -70,6 +71,17 @@ GamePanel::GamePanel(QWidget *parent) : QWidget(parent)
     versionsLabel->setToolTip(u"Latest keeps the game on the newest version. Picking another version keeps the "
                               u"game on it; Original puts back the game's own files"_s);
     versionsLayout->addWidget(versionsLabel);
+    // Spec 07 U4: the game's anti-cheat, and why Upgrade games leaves it on Original.
+    m_antiCheat = new QWidget;
+    auto *antiCheatLayout = new QVBoxLayout(m_antiCheat);
+    antiCheatLayout->setContentsMargins(0, 0, 0, 4);
+    antiCheatLayout->setSpacing(2);
+    m_antiCheatText = new QLabel;
+    m_antiCheatText->setWordWrap(true);
+    m_antiCheatText->setTextFormat(Qt::PlainText);
+    antiCheatLayout->addWidget(m_antiCheatText);
+    m_antiCheat->hide();
+    versionsLayout->addWidget(m_antiCheat);
     m_versionRows = new QVBoxLayout;
     m_versionRows->setSpacing(8);
     versionsLayout->addLayout(m_versionRows);
@@ -97,6 +109,7 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
     m_folder = g.folder;
     m_title->setText(g.name);
     setSelectors({});
+    setAntiCheat({}, false);
 
     while (m_facts->rowCount() > 0)
         m_facts->removeRow(0);
@@ -148,12 +161,19 @@ void GamePanel::showGame(const ScannedGame &s, bool checked)
             newest = f.entry->shortVersion(*it);
             anyNewest = true;
         }
+        QString version = f.version ? versionText(f.version) : u"unknown"_s;
+        if (f.developmentBuild)
+            version += u" (development build)"_s; // spec 07 U7
         auto *item = new QTreeWidgetItem(
-            parent, {f.relativePath.section(u'/', -1), f.version ? versionText(f.version) : u"unknown"_s, newest,
-                     library, f.original ? u"%1 (%2)"_s.arg(versionText(f.original), f.originalSource) : QString()});
+            parent, {f.relativePath.section(u'/', -1), version, newest, library,
+                     f.original ? u"%1 (%2)"_s.arg(versionText(f.original), f.originalSource) : QString()});
         item->setToolTip(0, f.relativePath);
         if (!f.version && !f.versionError.isEmpty())
             item->setToolTip(1, f.versionError);
+        if (f.developmentBuild) {
+            item->setToolTip(1, developmentBuildText());
+            item->setForeground(1, KColorScheme(QPalette::Active, KColorScheme::View).foreground(KColorScheme::NeutralText));
+        }
         if (f.wentDownFrom)
             item->setToolTip(1, u"Went down from %1, probably a game update"_s.arg(f.wentDownFrom->toString()));
     }
@@ -189,6 +209,24 @@ void GamePanel::setSelectors(const QList<SelectorRow> &rows)
     for (VersionSelector *s : std::as_const(m_selectors))
         s->nameLabel()->setMinimumWidth(nameWidth);
     m_versions->setVisible(!rows.isEmpty());
+}
+
+void GamePanel::setAntiCheat(const QStringList &antiCheats, bool leftOnOriginal)
+{
+    m_antiCheatText->setText(antiCheats.isEmpty() ? QString() : antiCheatText(antiCheats, leftOnOriginal));
+    m_antiCheat->setVisible(!antiCheats.isEmpty());
+}
+
+QString GamePanel::antiCheatText(const QStringList &antiCheats, bool leftOnOriginal)
+{
+    const QString text = u"%1: upgrading may stop the game working online or get the account banned"_s.arg(
+        antiCheats.join(u", "_s));
+    return leftOnOriginal ? text + u", so SSU leaves it on Original. Pick Latest to upgrade it anyway."_s : text + u'.';
+}
+
+QString GamePanel::developmentBuildText()
+{
+    return u"Development build (shows a watermark)"_s;
 }
 
 VersionSelector *GamePanel::selector(const QString &selector) const

@@ -2,6 +2,7 @@
 
 #include "Catalogue.h"
 #include "KeyValues.h"
+#include "PortalPaths.h"
 #include "TestSupport.h"
 #include "Version.h"
 
@@ -153,6 +154,25 @@ private Q_SLOTS:
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"Ignoring downloaded catalogue"_s));
         const Catalogue loaded = Catalogue::load(bad);
         QCOMPARE(loaded.entries().size(), Catalogue::builtIn().entries().size());
+    }
+
+    // Spec 04 W10: document-portal paths and the real paths behind them.
+    void portalPaths()
+    {
+        const DocumentHostPaths lookup = [](const QString &id) {
+            return id == u"FP9"_s ? u"/var/home/u/Faugus/rockstar/drive_c/Program Files/Rockstar Games"_s : QString();
+        };
+        QVERIFY(isPortalPath(u"/run/flatpak/doc/FP9/Rockstar Games"_s));
+        QVERIFY(isPortalPath(u"/run/user/1000/doc/FP9/Rockstar Games/Gta/"_s));
+        QVERIFY(!isPortalPath(u"/run/flatpak/doc/FP9"_s));
+        QVERIFY(!isPortalPath(u"/var/home/u/Games"_s));
+        QCOMPARE(hostPath(u"/run/flatpak/doc/FP9/Rockstar Games"_s, lookup),
+                 u"/var/home/u/Faugus/rockstar/drive_c/Program Files/Rockstar Games"_s);
+        QCOMPARE(hostPath(u"/run/user/1000/doc/FP9/Rockstar Games/Grand Theft Auto V Enhanced"_s, lookup),
+                 u"/var/home/u/Faugus/rockstar/drive_c/Program Files/Rockstar Games/Grand Theft Auto V Enhanced"_s);
+        QCOMPARE(hostPath(u"/run/flatpak/doc/XYZ/Old"_s, lookup), u"/run/flatpak/doc/XYZ/Old"_s); // unknown: unchanged
+        QCOMPARE(hostPath(u"/var/home/u/Games"_s, lookup), u"/var/home/u/Games"_s);
+        QCOMPARE(hostPath(QString(), lookup), QString());
     }
 };
 

@@ -64,7 +64,7 @@ Automated tests pass, also under sanitizers. A real pass from the command line a
 | Status line shows download progress; the game panel's *Newest* column shows a newer stored version | ✅ |
 | `ssu-scan --download <dir>`: runs a pass from the command line | ✅ |
 | First real pass on Daniel's machine: 9 files, 291 MB, 7 GitHub requests, all checks passed; second pass: 3 requests, nothing downloaded | ✅ |
-| Found: Enshrouded's DLSS and Darktide's DLSS frame generation are NVIDIA's development builds (put there by DLSS Updater); proposed for the upgrade spec | — |
+| Found: Enshrouded's DLSS and Darktide's DLSS frame generation are NVIDIA's development builds (put there by DLSS Updater); to be replaced on *Latest* (agreed in spec 07 U7) | — |
 
 ## Games list and Settings wording (2026-10-06, Daniel's requests)
 | Change | Status |
@@ -112,3 +112,25 @@ Automated tests pass (18 suites, also under sanitizers). Checked by hand by Dani
 | *Original* puts back the game's own file where DLSS Updater replaced it (from the `.dlsss`, which stays); *Restore all* does the same and counts those games (picking *Original* changed nothing on such games) | ✅ |
 | *Original* is dated like the releases, by the build date in the DLL's header: *Original (310.7.128, Jun 12)* | ✅ |
 | Status line: *Downloading libraries… 40% (117 of 291 MB)*, every megabyte, redrawn at most once a second; *Listing available versions…* while the release lists refresh after the downloads (it showed the last download's message for about 20 s) | 🟡 (tests pass; not yet seen by Daniel) |
+
+## Upgrading games (spec 07, phase 1, 2026-10-07)
+Automated tests pass (20 suites, also under sanitizers). Not yet checked by hand; no real game folder has been changed.
+
+| Change | Status |
+|---|---|
+| *Upgrade games* task: in *When Update All is pressed:* (ticked by default) and the arrow menu; runs after the downloads and moves every upscaler on *Latest* to the newest downloaded version; locked versions and *Original* untouched | 🟡 |
+| Only file swaps (D17): launch options are never written; a game whose launch options use Proton's or NVIDIA's own upgrade gets a line in the panel (on Valve's Proton: *has no effect*) | 🟡 |
+| Anti-cheat: read-only folder check plus AreWeAntiCheatYet's list (shipped copy; VAC, FairFight and PunkBuster don't count); such games are left on *Original* (picking *Latest* upgrades them), with a line in the panel; a game already upgraded when its anti-cheat is first found keeps being upgraded | 🟡 |
+| GPU-aware: DLSS is neither upgraded nor downloaded without an NVIDIA card (no setting) | 🟡 |
+| Never while a Steam game runs (Steam's process log) or Steam installs or updates it (re-read before the task); a game with an update pending is upgraded | 🟡 |
+| NVIDIA development builds marked in the panel and replaced on *Latest* by the release of the same version, which is downloaded for it | 🟡 |
+| Status column: *Upgrade available*, *Skipped: anti-cheat*, *Waiting until the game closes*, *Waiting until the update has finished*; status line *Upgrading games… 4 of 18* and a summary | 🟡 |
+| Fix: *Latest* no longer puts DLSS Updater's backups back on files SSU never changed (a downgrade on 19 of Daniel's files) | 🟡 |
+
+## Launchers that put files back, folder picker paths (2026-11-08, from Daniel's GTA V run)
+Automated tests pass (20 suites, also under sanitizers). Not yet checked by hand.
+
+| Change | Status |
+|---|---|
+| Spec 06 V8a: when a launcher (or a file check) puts back the files SSU changed, as Rockstar Games Launcher does each time it starts, the game is left on *Original* with one Important log line, instead of SSU swapping again at every scan and the launcher re-downloading the files at every start; Status column *Skipped: launcher puts files back* | 🟡 |
+| Spec 04 W10: *Add…* under *Extra game folders* stores the folder's real path, not the Flatpak document portal's `/run/flatpak/doc/…` path; folders, game keys and game folders saved with a portal path are moved to the real path at start | 🟡 |

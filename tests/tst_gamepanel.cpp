@@ -1,11 +1,16 @@
-// The game panel's version selectors (spec 06 V1-V5, item 1, 6).
+// The game panel's version selectors (spec 06 V1-V5, item 1, 6), and what it
+// says about Upgrade games (spec 07 U3a, U4, U5, U7).
 
 #include "GamePanel.h"
 #include "TestSupport.h"
+#include "UpgradeController.h"
 #include "VersionSelector.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QCheckBox>
+#include <QTemporaryDir>
+#include <QTreeWidget>
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -236,6 +241,142 @@ private Q_SLOTS:
         panel.setSelectors({xessRow()});
         QCOMPARE(panel.selectors().size(), 1);
         QVERIFY(panel.selector(u"DLSS"_s) == nullptr);
+    }
+
+    // Spec 07 U4: the anti-cheat line above the selectors, saying when
+    // Upgrade games leaves the game on Original.
+    void antiCheatNotice()
+    {
+        GamePanel panel;
+        panel.show();
+        panel.setSelectors({dlssRow()});
+        QVERIFY(!panel.antiCheatLabel()->isVisible()); // none until told
+        panel.setAntiCheat({u"Easy Anti-Cheat"_s}, true);
+        QVERIFY(panel.antiCheatLabel()->isVisible());
+        QCOMPARE(panel.antiCheatLabel()->text(),
+                 u"Easy Anti-Cheat: upgrading may stop the game working online or get the account banned, so SSU "
+                 "leaves it on Original. Pick Latest to upgrade it anyway."_s);
+        // Above the selectors.
+        QVERIFY(panel.antiCheatLabel()->mapTo(&panel, QPoint()).y()
+                < panel.selector(u"DLSS"_s)->mapTo(&panel, QPoint()).y());
+
+        // On Latest (picked by the user, or already upgraded): only the warning.
+        panel.setAntiCheat({u"BattlEye"_s, u"Easy Anti-Cheat"_s}, false);
+        QCOMPARE(panel.antiCheatLabel()->text(),
+                 u"BattlEye, Easy Anti-Cheat: upgrading may stop the game working online or get the account banned."_s);
+
+        // Another game: gone until told again.
+        Game g;
+        g.name = u"Other"_s;
+        g.folder = u"/nonexistent"_s;
+        panel.showGame(ScannedGame{g, {}}, true);
+        panel.setSelectors({dlssRow()});
+        QVERIFY(!panel.antiCheatLabel()->isVisible());
+        panel.setAntiCheat({}, false);
+        QVERIFY(!panel.antiCheatLabel()->isVisible());
+    }
+
+    // Spec 07 U3a, U5: notes under the selectors they're about.
+    void selectorNotes()
+    {
+        GamePanel panel;
+        panel.show();
+        SelectorRow dlss = dlssRow();
+        dlss.notes = {u"Not upgraded: no NVIDIA graphics card"_s, u"PROTON_DLSS_UPGRADE has no effect on Valve's Proton."_s};
+        panel.setSelectors({dlss, xessRow()});
+        QLabel *notes = panel.selector(u"DLSS"_s)->notes();
+        QVERIFY(notes->isVisible());
+        QCOMPARE(notes->text(),
+                 u"Not upgraded: no NVIDIA graphics card\nPROTON_DLSS_UPGRADE has no effect on Valve's Proton."_s);
+        QVERIFY(!panel.selector(u"XeSS FG"_s)->notes()->isVisible());
+        dlss.notes.clear();
+        panel.setSelectors({dlss, xessRow()});
+        QVERIFY(!notes->isVisible());
+    }
+
+    // Spec 07 U3a, U5: which selectors get which notes.
+    void upgradeNotes()
+    {
+        Game g;
+        g.name = u"Game"_s;
+        g.launcher = Launcher::Steam;
+        g.storeId = u"100"_s;
+        g.folder = u"/nonexistent"_s;
+        const ScannedGame game{g, {}};
+        SelectorRow dlss = dlssRow(); // on Latest
+        SelectorRow fg = dlssRow();
+        fg.selector = u"DLSS FG"_s;
+        fg.current = 2; // locked: not the task's business
+        SelectorRow rr = dlssRow();
+        rr.selector = u"DLSS RR"_s;
+        SelectorRow fsr = dlssRow();
+        fsr.selector = u"FSR"_s;
+        const QList<SelectorRow> base{dlss, fg, rr, fsr};
+        const auto notesOf = [](const QList<SelectorRow> &rows) {
+            QList<QStringList> out;
+            for (const SelectorRow &r : rows)
+                out << r.notes;
+            return out;
+        };
+
+        // An AMD card only: DLSS's selectors on Latest say why.
+        QList<SelectorRow> rows = base;
+        addUpgradeNotes(rows, game, GpuVendors{.amd = true}, {});
+        const QString noNvidia = u"Not upgraded: no NVIDIA graphics card"_s;
+        QCOMPARE(notesOf(rows), (QList<QStringList>{{noNvidia}, {}, {noNvidia}, {}}));
+        // An NVIDIA card, or no card readable: nothing skipped.
+        for (const GpuVendors &gpus : {GpuVendors{.nvidia = true, .amd = true}, GpuVendors{}}) {
+            rows = base;
+            addUpgradeNotes(rows, game, gpus, {});
+            QCOMPARE(notesOf(rows), (QList<QStringList>{{}, {}, {}, {}}));
+        }
+
+        // Launch options that replace DLSS: on Valve's Proton they do nothing.
+        const QHash<QString, QString> options{{u"100"_s, u"PROTON_DLSS_UPGRADE=1 %command%"_s}};
+        rows = base;
+        addUpgradeNotes(rows, game, GpuVendors{.nvidia = true}, options);
+        QCOMPARE(rows.at(0).notes, QStringList{u"PROTON_DLSS_UPGRADE has no effect on Valve's Proton."_s});
+        QVERIFY(rows.at(3).notes.isEmpty());
+        // On GE-Proton they replace it.
+        ScannedGame ge = game;
+        ge.game.compatTool = u"GE-Proton10-34"_s;
+        rows = base;
+        addUpgradeNotes(rows, ge, GpuVendors{.nvidia = true}, options);
+        QCOMPARE(rows.at(0).notes, QStringList{u"Proton replaces DLSS when the game starts (PROTON_DLSS_UPGRADE); this "
+                                               "choice has no effect while that option is set."_s});
+        // Only Steam games have them.
+        ScannedGame heroic = game;
+        heroic.game.launcher = Launcher::Heroic;
+        rows = base;
+        addUpgradeNotes(rows, heroic, GpuVendors{.nvidia = true}, options);
+        QCOMPARE(notesOf(rows), (QList<QStringList>{{}, {}, {}, {}}));
+    }
+
+    // Spec 07 U7: the file list marks development builds.
+    void developmentBuildMark()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        test::writeDll(dir.filePath(u"Game/nvngx_dlss.dll"_s), ver(310, 9, 1, 0));
+        test::writeDll(dir.filePath(u"Game/nvngx_dlssg.dll"_s), ver(310, 9, 1, 0));
+        Game g;
+        g.name = u"Game"_s;
+        g.folder = QFileInfo(dir.filePath(u"Game"_s)).canonicalFilePath();
+        ScannedGame game{g, LibraryScanner(Catalogue::builtIn(), nullptr).scan(g.folder)};
+        QCOMPARE(game.libraries.files.size(), 2);
+        game.libraries.files[1].developmentBuild = true; // nvngx_dlssg.dll
+
+        GamePanel panel;
+        panel.showGame(game, true);
+        const QTreeWidgetItem *folder = panel.files()->topLevelItem(0);
+        QCOMPARE(folder->childCount(), 2);
+        const QTreeWidgetItem *release = folder->child(0);
+        const QTreeWidgetItem *development = folder->child(1);
+        QCOMPARE(development->text(GamePanel::FileName), u"nvngx_dlssg.dll"_s);
+        QCOMPARE(development->text(GamePanel::FileVersion), u"310.9.1.0 (development build)"_s);
+        QCOMPARE(development->toolTip(GamePanel::FileVersion), u"Development build (shows a watermark)"_s);
+        QCOMPARE(release->text(GamePanel::FileVersion), u"310.9.1.0"_s);
+        QVERIFY(release->toolTip(GamePanel::FileVersion).isEmpty());
     }
 
     // showGame clears the selectors until the controller sends the new game's.

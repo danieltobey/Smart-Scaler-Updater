@@ -15,11 +15,12 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
 - **Game discovery:** Steam plus the usual locations of other launchers (D8).
 - **Interface:** GUI first; CLI if nearly free (D4).
 - **Upgrade method (was P1):** SSU picks one per game, and the user can override it in the game's details.
-  - *A. Swap the files* in the game folder. Works with any Proton and with native games. If a game update undoes it, the service re-applies it.
+  - *A. Swap the files* in the game folder. Works with any Proton and with native games. If a game update undoes it, the service re-applies it (unless the launcher puts back its own files at every start, spec 06 V8a).
   - *B. Proton upgrade options* (`PROTON_DLSS_UPGRADE`, `PROTON_FSR4_UPGRADE`, `PROTON_XESS_UPGRADE`). Proton fetches the newer DLLs itself. Needs GE-Proton or Proton-CachyOS. Whether Valve's Proton supports them is **to verify**.
   - *C. NVIDIA's updater (NGX) plus driver overrides* (`PROTON_ENABLE_NGX_UPDATER=1`, `DXVK_NVAPI_DRS_NGX_DLSS_*_OVERRIDE`), as in Bazzite's `dlss-swapper` script. DLSS on NVIDIA only.
   - Default: B (C for DLSS) if the game already runs on GE-Proton or CachyOS, A otherwise. SSU never changes a game's Proton on its own.
   - **To verify:** Steam may overwrite `localconfig.vdf` (launch options) while it runs. If so, B and C can only be written while Steam is closed.
+  - *(Amended by D17, 2026-10-07: A is the only method. B and C are dropped, and SSU only notices them in launch options, spec 07 U3a.)*
 - **GUI (from Daniel, round 5; replaces the P3 sketch).** One window, three tabs: **Games** (default), **Log**, **Settings**. Desktop only for now (no Game Mode/controller UI).
   - **Games tab:** only the games table, always shown. The user can hide columns they don't care about (e.g. XeSS). Clicking a game opens that game's panel. Below the table, **Update All** runs, as parallel as possible, every task ticked for manual updates in Settings: check for SSU updates, refresh the anti-cheat list, fetch newer upscaler libraries, scan for new games, upgrade every game that needs it. Until the user scans (Update All, Run now, or an automatic preset), the table is empty: SSU reads nothing before it is allowed to (D13).
   - **Game panel:** the game's information (each library: original → current version and date, upgrade method, anti-cheat reason if skipped) and its settings: method, version (latest or pinned), upgrade on/off, **Undo this game**, open the game folder. **DLSS preset** selection if possible (**to verify**: done through DXVK-NVAPI driver-setting overrides in launch options, so it shares the `localconfig.vdf` question).
@@ -28,7 +29,7 @@ SSU keeps the DLSS, FSR and XeSS libraries in your installed games up to date au
   - **First launch:** opens straight on the Settings tab, with no banner or wizard. The user configures and runs the updates they want from there (from Daniel, Q8: going straight to Settings is the streamlined path, because users who want to start quickly don't have to click through anything first). **SSU does nothing at all until the user allows it** (from Daniel, Q9; D13): no scan, no download, no change. Permission is picking a preset with automatic tasks, ticking an Automatic box, or pressing Update All or Run now.
   - **System tray icon:** shows a mark when something needs attention; a click opens the window. Right-click menu: Update All, Pause automatic updates, Run at startup (D11), Open log, Quit. If *Run in the background* is off, the icon is shown only while the window is open. A pause lasts until the user resumes it, also across restarts (from Daniel, Q10).
 - **Backup:** SSU backs up every file before changing it, so **Undo** can always restore the game's original state. *(Amended by D16: undo is now the per-game version selector's* Original *entry, spec 06; only originals are kept.)*
-- **GPU-aware (was P4):** by default SSU only upgrades what the installed GPU can use.
+- **GPU-aware (was P4):** by default SSU only upgrades what the installed GPU can use. *(Amended by D17: always on, no switch; by vendor, spec 07 U5.)*
 - **Anti-cheat (was P4a):** games with anti-cheat are skipped by default, with a one-line reason in the game's details, and the user can override it per game (D7). Detection is simple and non-invasive, using two checks, and the Settings choice decides which games are skipped (see Settings tab).
   1. *An updatable list* keyed by store ID, refreshed with the daily version check. It starts from the community [AreWeAntiCheatYet](https://areweanticheatyet.com) data (format and licence **to verify**), plus SSU's own override file marking games known to accept or reject swapped DLLs.
   2. *A read-only folder check* for known anti-cheat files (`EasyAntiCheat/`, `BattlEye/`, `start_protected_game.exe`, …). Nothing is run or changed.
@@ -54,13 +55,13 @@ Approved (round 10). Each follow-on spec refines its own items.
 3. **Library sources.** SSU must download newer libraries from the source chosen for each manufacturer (default: the vendor's official releases), and must check each download is intact and authentic before using it (from Daniel, round 10).
 
 **Upgrading**
-4. **Method choice.** For each game SSU must pick the upgrade method: B (C for DLSS on NVIDIA) if the game already runs on GE-Proton or Proton-CachyOS, A otherwise. SSU must never change a game's Proton version.
-5. **Launch options safety.** Methods B and C (and DLSS presets) must not lose the user's existing launch options, and must be written only when Steam won't overwrite them (to verify: Steam closed or not).
-6. **GPU-aware.** When the setting is on (default), SSU must only upgrade libraries a GPU in the machine can use.
+4. **Method choice.** For each game SSU must pick the upgrade method: B (C for DLSS on NVIDIA) if the game already runs on GE-Proton or Proton-CachyOS, A otherwise. SSU must never change a game's Proton version. *(Superseded by D17: method A only, spec 07.)*
+5. **Launch options safety.** Methods B and C (and DLSS presets) must not lose the user's existing launch options, and must be written only when Steam won't overwrite them (to verify: Steam closed or not). *(Superseded by D17 for B and C: SSU writes no launch options. DLSS presets are still undecided.)*
+6. **GPU-aware.** When the setting is on (default), SSU must only upgrade libraries a GPU in the machine can use. *(Amended by D17: always on, no setting, spec 07 U5.)*
 7. **Anti-cheat.** SSU must detect anti-cheat with the updatable list and the read-only folder check, skip games as the Anti-cheat setting says, and show a one-line reason in the game's panel. Detection must never run or change anything.
 8. **Never during updates or play.** SSU must not change a game while it is running or while its launcher is installing or updating it.
-9. **Re-apply.** When a game update puts back an older library, SSU must re-apply the version it had before. This is silent (log only).
-10. **Overrides.** Every automatic choice (method, version or pin, upgrade on/off, anti-cheat skip, preset) must be overridable per game, and the global ones in Settings (D7). An override is never a required step.
+9. **Re-apply.** When a game update puts back an older library, SSU must re-apply the version it had before. This is silent (log only). Exception: a launcher that puts back the game's own files each time it starts leaves the game on *Original* (spec 06 V8a).
+10. **Overrides.** Every automatic choice (method, version or pin, upgrade on/off, anti-cheat skip, preset) must be overridable per game, and the global ones in Settings (D7). An override is never a required step. *(D17: there is no method choice any more.)*
 
 **Backup and undo**
 11. **Backup first.** Before changing any file or launch option, SSU must back up the original. If the backup fails, the change must not happen.
@@ -102,9 +103,9 @@ Defaults in one place (the Settings tab section above describes them).
 | Check for SSU updates | Automatic on/off + Daily / Weekly; Manual on/off | Automatic off (Daily); Manual on |
 | Upscaler Library Source (NVIDIA, AMD, Intel) | official / other suggested sources | official |
 | Anti-cheat | Skip all with anti-cheat / Skip only incompatibility list / Don't skip | Skip all with anti-cheat |
-| GPU-aware | on / off | on |
+| GPU-aware | on / off | on *(dropped by D17: always on)* |
 | Notifications (updates, errors) | on / off each | on |
-| Per game: method, version, upgrade, anti-cheat override, DLSS preset | | automatic |
+| Per game: method, version, upgrade, anti-cheat override, DLSS preset | | automatic *(method dropped by D17)* |
 
 ## Verification
 This overview isn't verified on its own. Each follow-on spec verifies the items it covers. Spec 01 becomes ✅ when every item above is covered by a verified follow-on spec.

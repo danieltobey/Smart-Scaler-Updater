@@ -168,6 +168,14 @@ VersionSelector::VersionSelector(QWidget *parent) : QWidget(parent)
     m_status->setWordWrap(true);
     m_status->hide();
     layout->addWidget(m_status, 2, 1);
+    m_notes = new QLabel;
+    m_notes->setWordWrap(true);
+    m_notes->setTextFormat(Qt::PlainText);
+    QPalette grey = m_notes->palette();
+    grey.setColor(QPalette::WindowText, grey.color(QPalette::PlaceholderText));
+    m_notes->setPalette(grey);
+    m_notes->hide();
+    layout->addWidget(m_notes, 3, 1);
     layout->setColumnStretch(1, 1);
 }
 
@@ -234,6 +242,8 @@ void VersionSelector::setRow(const SelectorRow &row)
     showSelected(sameCurrent);
     m_status->setText(row.status);
     m_status->setVisible(!row.status.isEmpty());
+    m_notes->setText(row.notes.join(u'\n'));
+    m_notes->setVisible(!row.notes.isEmpty());
     updateEnabled();
 }
 

@@ -363,6 +363,19 @@ bool Originals::check(const KeptOriginal &original, QString *error) const
     return false;
 }
 
+void Originals::renameGame(const QString &from, const QString &to)
+{
+    QMutexLocker lock(&m_mutex);
+    if (from == to || m_games.contains(to))
+        return;
+    const auto it = m_games.find(from);
+    if (it == m_games.end())
+        return;
+    m_games.insert(to, *it);
+    m_games.erase(it);
+    saveLocked();
+}
+
 void Originals::release(const QString &gameKey)
 {
     QMutexLocker lock(&m_mutex);

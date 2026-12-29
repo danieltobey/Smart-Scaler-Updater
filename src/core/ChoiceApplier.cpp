@@ -5,6 +5,7 @@
 #include "Log.h"
 #include "Originals.h"
 #include "Scan.h"
+#include "PeVersion.h"
 #include "VendorVersions.h"
 
 #include <QFileInfo>
@@ -29,6 +30,12 @@ QString rootOf(const ScannedGame &game)
 struct Step {
     const LibraryFile *file = nullptr;
     std::optional<StoredLibrary> install; // empty: put back the original
+};
+
+// Every file of one selector and what its choice does with it (V3).
+struct Plan {
+    QList<Step> steps;
+    QList<MissingLibrary> missing; // non-empty: nothing may change until fetched
 };
 
 std::optional<StoredLibrary> stored(const LibraryStore &store, const QString &name, const Version &version)
@@ -59,43 +66,42 @@ qint64 modifiedMs(const QString &path)
     return QFileInfo(path).lastModified(QTimeZone::UTC).toMSecsSinceEpoch();
 }
 
-} // namespace
-
-ChoiceApplier::ChoiceApplier(LibraryStore &store, Originals &originals, GameChoices &choices, LibraryRecords *records)
-    : m_store(store), m_originals(originals), m_choices(choices), m_records(records)
+// One file's change for the log and the task's results (spec 07 U10):
+// "nvngx_dlss.dll 310.2.0 → 310.9.1"; `name` is the file name or its path.
+QString changeText(const QString &name, const LibraryFile &f, const QString &to)
 {
+    QString from = f.shortVersion();
+    if (f.developmentBuild)
+        from += u" (development build)"_s;
+    return u"%1 %2 → %3"_s.arg(name, from, to);
 }
 
-ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selector)
+QString installText(const QString &name, const Step &step)
 {
-    ApplyResult result;
+    return changeText(name, *step.file, step.file->entry->shortVersion(step.install->version));
+}
+
+QString restoreText(const QString &name, const Step &step, const std::optional<KeptOriginal> &kept)
+{
+    if (kept && kept->absent)
+        return changeText(name, *step.file, u"removed (SSU added it)"_s);
+    const std::optional<Version> version = kept ? kept->version : step.file->original;
+    return changeText(name, *step.file,
+                      (version ? step.file->entry->shortVersion(*version) : u"unknown"_s) + u" (original)"_s);
+}
+
+// With `indexOnly`, nothing is read but the scan, the kept originals' index
+// and the store's index (wouldChange, on the GUI thread).
+Plan makePlan(const LibraryStore &store, const Originals &originals, const VendorVersions *versions,
+              const ScannedGame &game, const QString &selector, const VersionChoice &choice, bool indexOnly = false)
+{
+    Plan result;
     const QString key = gameKey(game.game);
-    const QString root = rootOf(game);
-    QList<const LibraryFile *> files;
+    QHash<QString, QList<const LibraryFile *>> byFolder;
     for (const LibraryFile &f : game.libraries.files) {
         if (f.entry && f.entry->selector == selector)
-            files.append(&f);
+            byFolder[f.folder()].append(&f);
     }
-    if (files.isEmpty())
-        return result;
-    const LogScope scope(game.game.name, game.game.folder);
-
-    // Never while the launcher works on the game (spec 01 item 8, V3).
-    if (game.game.installState != InstallState::Installed) {
-        m_choices.setWaiting(key, selector, true);
-        qCInfo(lcLibraries).noquote() << u"%1 choice saved; it will be applied once %2 has finished updating"_s.arg(
-            selector, game.game.name);
-        result.status = ApplyResult::Waiting;
-        return result;
-    }
-
-    const VersionChoice choice = m_choices.choice(key, selector);
-
-    // Plan every file first, so a missing download changes nothing (V3).
-    QList<Step> plan;
-    QHash<QString, QList<const LibraryFile *>> byFolder;
-    for (const LibraryFile *f : std::as_const(files))
-        byFolder[f->folder()].append(f);
     for (auto it = byFolder.cbegin(); it != byFolder.cend(); ++it) {
         QList<const LibraryFile *> folderFiles = it.value();
         // The lead whose version labels the selector: the highest-version lead
@@ -111,14 +117,39 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
         // What the game holds without SSU's changes: the kept original, else
         // the file itself (SSU never changed it). Latest never goes below it.
         const auto originalVersion = [&](const LibraryFile *f) -> std::optional<Version> {
-            if (const auto kept = m_originals.find(key, f->relativePath))
+            if (const auto kept = originals.find(key, f->relativePath))
                 return kept->absent ? std::nullopt : kept->version;
             return f->version;
+        };
+        // Whether that is an NVIDIA development build (spec 07 U7).
+        const auto originalIsDevelopment = [&](const LibraryFile *f) {
+            const auto kept = originals.find(key, f->relativePath);
+            if (!kept)
+                return f->developmentBuild;
+            if (kept->absent || f->entry->brand != "DLSS"_L1)
+                return false;
+            if (!indexOnly)
+                return isDevelopmentBuildFile(originals.filePath(*kept));
+            // From the index: SSU put a file of the original's own version in
+            // its place, which Latest does only for a development build.
+            return !kept->installedSha256.isEmpty() && f->version == kept->version && !f->developmentBuild;
+        };
+        // Latest's target: the newest stored version above the game's own. A
+        // development build counts as older than the release of its own
+        // version (spec 07 U7); an unknown version is never upgraded (spec 03 L3).
+        const auto latest = [&](const LibraryFile *f) -> std::optional<StoredLibrary> {
+            const auto newest = store.newest(fileName(*f));
+            const auto own = originalVersion(f);
+            if (!newest || !own)
+                return std::nullopt;
+            if (newest->version > *own || (newest->version == *own && originalIsDevelopment(f)))
+                return newest;
+            return std::nullopt;
         };
         // The game's launch version, which Original puts back (V6): as above,
         // but DLSS Updater's backup beside a file SSU never changed.
         const auto launchVersion = [&](const LibraryFile *f) -> std::optional<Version> {
-            if (!m_originals.find(key, f->relativePath) && f->original && f->originalSource == DlssUpdaterSource)
+            if (!originals.find(key, f->relativePath) && f->original && f->originalSource == DlssUpdaterSource)
                 return f->original;
             return originalVersion(f);
         };
@@ -127,19 +158,22 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
         switch (choice.kind) {
         case VersionChoice::Original:
             break;
-        case VersionChoice::Latest: {
-            const auto newest = m_store.newest(fileName(*lead));
-            const auto own = originalVersion(lead);
-            // Never below what the game ships itself; an unknown version is never upgraded (spec 03 L3).
-            if (newest && own && newest->version > *own)
-                leadTarget = newest;
+        case VersionChoice::Latest:
+            leadTarget = latest(lead);
             break;
-        }
         case VersionChoice::Specific:
-            leadTarget = stored(m_store, fileName(*lead), choice.version);
+            leadTarget = stored(store, fileName(*lead), choice.version);
             break;
         }
-        plan.append({lead, leadTarget});
+        // Latest with nothing newer stored means the game's own file: put back
+        // only what SSU changed. A file SSU never changed stays as it is, even
+        // when another tool (DLSS Updater) replaced it: that is the game's
+        // file as far as Latest goes, never a reason to go below it.
+        const auto leaveAlone = [&](const LibraryFile *f, const std::optional<StoredLibrary> &target) {
+            return choice.kind == VersionChoice::Latest && !target && !originals.find(key, f->relativePath);
+        };
+        if (!leaveAlone(lead, leadTarget))
+            result.steps.append({lead, leadTarget});
         MissingLibrary missing{fileName(*lead), choice.version, {}};
         bool leadMissing = choice.kind == VersionChoice::Specific && !leadTarget
                            && launchVersion(lead) != choice.version;
@@ -149,26 +183,24 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
                 continue;
             std::optional<StoredLibrary> target;
             if (leadTarget) {
-                target = storedFromRelease(m_store, fileName(*f), leadTarget->tag);
-                if (!target && m_versions) {
-                    if (const auto leadRelease = m_versions->find(fileName(*lead), leadTarget->version)) {
-                        if (const auto alongside = m_versions->releaseAlongside(fileName(*f), *leadRelease))
-                            target = stored(m_store, fileName(*f), alongside->version);
+                target = storedFromRelease(store, fileName(*f), leadTarget->tag);
+                if (!target && versions) {
+                    if (const auto leadRelease = versions->find(fileName(*lead), leadTarget->version)) {
+                        if (const auto alongside = versions->releaseAlongside(fileName(*f), *leadRelease))
+                            target = stored(store, fileName(*f), alongside->version);
                     }
                 }
                 if (!target && choice.kind == VersionChoice::Latest) {
                     // Not in the lead's release: its own newest, if newer than the game's.
-                    const auto newest = m_store.newest(fileName(*f));
-                    const auto own = originalVersion(f);
-                    if (newest && own && newest->version > *own)
-                        target = newest;
+                    target = latest(f);
                 } else if (!target) {
                     missing.followers.append(fileName(*f));
                 }
             } else if (leadMissing) {
                 missing.followers.append(fileName(*f));
             }
-            plan.append({f, target});
+            if (!leaveAlone(f, target))
+                result.steps.append({f, target});
         }
         if (leadMissing || !missing.followers.isEmpty()) {
             missing.followers.removeDuplicates();
@@ -176,14 +208,49 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
                 result.missing.append(missing);
         }
     }
-    if (!result.missing.isEmpty()) {
+    return result;
+}
+
+} // namespace
+
+ChoiceApplier::ChoiceApplier(LibraryStore &store, Originals &originals, GameChoices &choices, LibraryRecords *records)
+    : m_store(store), m_originals(originals), m_choices(choices), m_records(records)
+{
+}
+
+ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selector)
+{
+    ApplyResult result;
+    const QString key = gameKey(game.game);
+    const QString root = rootOf(game);
+    const bool has = std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {
+        return f.entry && f.entry->selector == selector;
+    });
+    if (!has)
+        return result;
+    const LogScope scope(game.game.name, game.game.folder);
+
+    // Never while the launcher works on the game (spec 01 item 8, V3).
+    if (game.game.installState != InstallState::Installed) {
+        m_choices.setWaiting(key, selector, true);
+        qCInfo(lcLibraries).noquote() << u"%1 choice saved; it will be applied once %2 has finished updating"_s.arg(
+            selector, game.game.name);
+        result.status = ApplyResult::Waiting;
+        return result;
+    }
+
+    // Plan every file first, so a missing download changes nothing (V3).
+    const Plan plan = makePlan(m_store, m_originals, m_versions, game, selector, m_choices.choice(key, selector));
+    if (!plan.missing.isEmpty()) {
         result.status = ApplyResult::NeedsDownload;
+        result.missing = plan.missing;
         return result;
     }
 
     GameWriter writer(m_originals);
-    for (const Step &step : std::as_const(plan)) {
+    for (const Step &step : std::as_const(plan.steps)) {
         const QString path = root + u'/' + step.file->relativePath;
+        const QString name = QFileInfo(step.file->relativePath).fileName();
         QString error;
         if (step.install) {
             const QString source = m_store.filePath(*step.install);
@@ -201,9 +268,8 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
             }
             if (m_records)
                 m_records->recordWrite(path, QFileInfo(path).size(), modifiedMs(path), step.install->version, true);
-            qCInfo(lcLibraries).noquote() << u"%1: %2 → %3"_s.arg(step.file->relativePath,
-                                                                  step.file->shortVersion(),
-                                                                  step.file->entry->shortVersion(step.install->version));
+            result.changes.append(installText(name, step));
+            qCInfo(lcLibraries).noquote() << installText(step.file->relativePath, step);
         } else {
             auto kept = m_originals.find(key, step.file->relativePath);
             if (!kept && step.file->originalSource == DlssUpdaterSource) {
@@ -233,12 +299,42 @@ ApplyResult ChoiceApplier::apply(const ScannedGame &game, const QString &selecto
             }
             if (m_records && !kept->absent)
                 m_records->recordWrite(path, QFileInfo(path).size(), modifiedMs(path), kept->version, false);
-            qCInfo(lcLibraries).noquote() << u"%1: original put back"_s.arg(step.file->relativePath);
+            result.changes.append(restoreText(name, step, kept));
+            qCInfo(lcLibraries).noquote() << restoreText(step.file->relativePath, step, kept);
         }
         ++result.changed;
     }
     m_choices.setWaiting(key, selector, false);
     return result;
+}
+
+QStringList ChoiceApplier::wouldChange(const ScannedGame &game, const QString &selector) const
+{
+    const QString key = gameKey(game.game);
+    const Plan plan =
+        makePlan(m_store, m_originals, m_versions, game, selector, m_choices.choice(key, selector), true);
+    if (!plan.missing.isEmpty())
+        return {};
+    // By the scanned versions and sizes only: no file is read.
+    QStringList changes;
+    for (const Step &step : plan.steps) {
+        const LibraryFile &f = *step.file;
+        const QString name = QFileInfo(f.relativePath).fileName();
+        if (step.install) {
+            if (!f.version || *f.version != step.install->version || f.developmentBuild || f.size != step.install->size)
+                changes.append(installText(name, step));
+            continue;
+        }
+        const auto kept = m_originals.find(key, f.relativePath);
+        bool change = false;
+        if (kept)
+            change = kept->absent || f.version != kept->version || f.size != kept->size;
+        else if (f.originalSource == DlssUpdaterSource)
+            change = f.original && f.original != f.version;
+        if (change)
+            changes.append(restoreText(name, step, kept));
+    }
+    return changes;
 }
 
 ApplyResult ChoiceApplier::applyAll(const ScannedGame &game)
@@ -262,6 +358,7 @@ QStringList ChoiceApplier::reapplyAfterGameUpdate(const ScannedGame &game)
     const QString key = gameKey(game.game);
     const QString root = rootOf(game);
     QSet<QString> selectors;
+    bool putBack = false;
     const LogScope scope(game.game.name, game.game.folder);
     for (const KeptOriginal &kept : m_originals.forGame(key)) {
         const QFileInfo info(root + u'/' + kept.relativePath);
@@ -269,17 +366,42 @@ QStringList ChoiceApplier::reapplyAfterGameUpdate(const ScannedGame &game)
         const qint64 modified = info.isFile() ? modifiedMs(info.filePath()) : 0;
         if (!m_originals.changedByOthers(key, kept.relativePath, size, modified))
             continue;
+        // V8a: SSU had changed this file, and something put the original
+        // back (a launcher's file check): byte for byte, or removed again
+        // where SSU had added it.
+        const bool back = !kept.installedSha256.isEmpty()
+            && (kept.absent ? size < 0 : size == kept.size && fileSha256(info.filePath()) == kept.sha256);
+        putBack = putBack || back;
         QString error;
         if (!m_originals.replace(key, root, kept.relativePath, &error)) {
             const LogScope important(LogScope::Important);
             qCWarning(lcLibraries).noquote() << u"Couldn't keep the updated %1: %2"_s.arg(kept.relativePath, error);
             continue;
         }
-        qCInfo(lcLibraries).noquote() << u"%1 changed by a game update; it is now the original"_s.arg(kept.relativePath);
+        if (back)
+            qCInfo(lcLibraries).noquote() << u"%1 put back to the game's own file by something else"_s.arg(kept.relativePath);
+        else
+            qCInfo(lcLibraries).noquote() << u"%1 changed by a game update; it is now the original"_s.arg(kept.relativePath);
         for (const LibraryFile &f : game.libraries.files) {
             if (f.relativePath == kept.relativePath && f.entry && !f.entry->selector.isEmpty())
                 selectors.insert(f.entry->selector);
         }
+    }
+    if (putBack) {
+        // V8a: re-applying would be undone at the launcher's next start, so
+        // the whole game goes to Original (which also puts back any other
+        // file SSU changed).
+        for (const LibraryFile &f : game.libraries.files) {
+            if (f.entry && !f.entry->selector.isEmpty())
+                selectors.insert(f.entry->selector);
+        }
+        for (const QString &selector : std::as_const(selectors))
+            m_choices.setChoice(key, selector, VersionChoice::original());
+        m_choices.setFilesPutBack(key, true);
+        const LogScope important(LogScope::Important);
+        qCWarning(lcLibraries).noquote()
+            << u"Left on Original: its launcher or a file check put the game's own upscaler files back, so an "
+               "upgrade wouldn't last. Pick Latest in the game's panel to try again"_s;
     }
     QStringList reapplied;
     for (const QString &selector : Catalogue::selectors()) {
@@ -344,6 +466,22 @@ QHash<QString, QSet<Version>> ChoiceApplier::versionsInUse(const QList<ScannedGa
             inUse[e.name].insert(e.version);
     }
     return inUse;
+}
+
+bool differsFromOriginals(const Originals &originals, const ScannedGame &game)
+{
+    const QString key = gameKey(game.game);
+    for (const KeptOriginal &kept : originals.forGame(key)) {
+        const bool present = std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {
+            return f.relativePath == kept.relativePath;
+        });
+        if (!kept.installedSha256.isEmpty() || (kept.absent && present))
+            return true;
+    }
+    return std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {
+        return f.entry && !f.entry->selector.isEmpty() && f.originalSource == DlssUpdaterSource && f.original
+               && f.original != f.version && !originals.find(key, f.relativePath);
+    });
 }
 
 QString fetchMissing(const QList<MissingLibrary> &missing, const VendorVersions &versions, LibraryStore &store,

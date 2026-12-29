@@ -1,4 +1,5 @@
 #include "SettingsTab.h"
+#include "PortalPaths.h"
 #include "AppSettings.h"
 
 #include <QCheckBox>
@@ -58,6 +59,12 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
     download->setChecked(m_settings->downloadManual());
     connect(download, &QCheckBox::toggled, m_settings, &AppSettings::setDownloadManual);
     tasksLayout->addWidget(download);
+    auto *upgrade = new QCheckBox(u"Upgrade games"_s);
+    upgrade->setToolTip(u"Update All moves every upscaler set to Latest to the newest downloaded version. Games "
+                        "with anti-cheat are skipped unless you choose otherwise in the game's panel"_s);
+    upgrade->setChecked(m_settings->upgradeManual());
+    connect(upgrade, &QCheckBox::toggled, m_settings, &AppSettings::setUpgradeManual);
+    tasksLayout->addWidget(upgrade);
     layout->addWidget(tasks);
 
     // Games (spec 02 items 12-13).
@@ -107,7 +114,9 @@ SettingsTab::SettingsTab(AppSettings *settings, QWidget *parent) : QWidget(paren
 
 void SettingsTab::addFolder()
 {
-    const QString folder = QFileDialog::getExistingDirectory(this, u"Add an extra game folder"_s);
+    // The real path, not the document portal's (spec 04 W10).
+    const QString folder = hostPath(QFileDialog::getExistingDirectory(this, u"Add an extra game folder"_s),
+                                    portalHostPaths());
     if (folder.isEmpty() || !m_folders->findItems(folder, Qt::MatchExactly).isEmpty())
         return;
     m_folders->addItem(folder);

@@ -73,6 +73,19 @@ public:
     // selector list's markers, V2).
     QSet<Version> annotatedVersions(const QString &gameKey, const QString &selector) const;
 
+    // Spec 07 U4: the anti-cheat SSU last saw for the game (sorted names,
+    // empty for none), to tell when it is first found.
+    QStringList knownAntiCheats(const QString &gameKey) const;
+    void setKnownAntiCheats(const QString &gameKey, const QStringList &antiCheats);
+    // Spec 07 U10: skip reasons already logged for the game, so each is
+    // logged once ("anti-cheat", "no NVIDIA"); cleared when the skip ends.
+    QStringList loggedSkips(const QString &gameKey) const;
+    void setLoggedSkips(const QString &gameKey, const QStringList &reasons);
+    // Spec 06 V8a: the game's launcher (or a file check) put back the files
+    // SSU had changed, so the game was left on Original.
+    bool filesPutBack(const QString &gameKey) const;
+    void setFilesPutBack(const QString &gameKey, bool putBack);
+
     // Games with any stored data.
     QStringList gameKeys() const;
     // Versions some game is locked to for this selector: kept by the library
@@ -80,6 +93,9 @@ public:
     QSet<Version> lockedVersions(const QString &selector) const;
     // Forgets everything about a game (V9: it was uninstalled).
     void removeGame(const QString &gameKey);
+    // Moves a game's data to another key (spec 04 W10: a key saved with a
+    // document-portal path). Does nothing if `to` already has data.
+    void renameGame(const QString &from, const QString &to);
 
 private:
     struct VersionData {
@@ -93,14 +109,23 @@ private:
         bool isEmpty() const { return !choice.isLocked() && !waiting && versions.isEmpty(); }
     };
     using GameData = QHash<QString, SelectorData>; // selector -> data
+    // Per game, not per selector (spec 07 U4, U10).
+    struct GameFlags {
+        QStringList knownAntiCheats;
+        QStringList loggedSkips;
+        bool filesPutBack = false;
+        bool isEmpty() const { return knownAntiCheats.isEmpty() && loggedSkips.isEmpty() && !filesPutBack; }
+    };
 
     // Saves after a change; drops entries back at their defaults.
     void changedLocked(const QString &gameKey, const QString &selector);
+    void flagsChangedLocked(const QString &gameKey);
     bool saveLocked() const;
 
     QString m_path;
     mutable QMutex m_mutex;
     QHash<QString, GameData> m_games;
+    QHash<QString, GameFlags> m_flags;
 };
 
 } // namespace ssu

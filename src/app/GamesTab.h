@@ -5,6 +5,7 @@
 #include "Version.h"
 
 #include <QHash>
+#include <QStringList>
 #include <QWidget>
 #include <functional>
 
@@ -36,6 +37,7 @@ public:
     void setTaskRunning(bool running);
     QAction *scanAction() const { return m_scanAction; }
     QAction *downloadAction() const { return m_downloadAction; }
+    QAction *upgradeAction() const { return m_upgradeAction; }
     // The newest version of each library in the library store, for the game panel (spec 05 S7).
     void setNewestLibraries(const QHash<QString, Version> &newest);
     // Whether any scan result exists, for the placeholder line (W6).
@@ -46,6 +48,14 @@ public:
     // The game panel's version selectors for a game (spec 06), shown with it.
     using SelectorProvider = std::function<QList<SelectorRow>(const ScannedGame &)>;
     void setSelectorProvider(SelectorProvider provider) { m_selectors = std::move(provider); }
+    // The game's anti-cheats and whether Upgrade games leaves it on Original
+    // for them (spec 07 U4), for the panel's line above the selectors.
+    struct AntiCheatNotice {
+        QStringList antiCheats;
+        bool leftOnOriginal = false;
+    };
+    using AntiCheatProvider = std::function<AntiCheatNotice(const ScannedGame &)>;
+    void setAntiCheatProvider(AntiCheatProvider provider) { m_antiCheats = std::move(provider); }
     // Shows the panel's game again if it is `folder` (any game when empty),
     // after its files or selectors changed.
     void refreshPanel(const QString &folder = {});
@@ -55,12 +65,14 @@ public:
     GamesProxy *proxy() const { return m_proxy; }
     GamePanel *panel() const { return m_panel; }
     QPushButton *updateAllButton() const { return m_updateAll; }
+    QLabel *statusLabel() const { return m_status; }
     QLabel *placeholder() const { return m_placeholder; }
 
 Q_SIGNALS:
     void updateAllRequested();
     void runScanRequested();
     void downloadRequested();
+    void upgradeRequested();
     void openSettingsRequested();
     // From the game panel's selectors (spec 06 V3-V5), for the game in `folder`.
     void versionPicked(const QString &folder, const QString &selector, const ssu::VersionChoice &choice);
@@ -91,10 +103,12 @@ private:
     QToolButton *m_taskMenu;
     QAction *m_scanAction;
     QAction *m_downloadAction;
+    QAction *m_upgradeAction;
     QString m_panelFolder; // the game shown in the panel, kept across rescans
     bool m_scanned = false;
     bool m_fitColumns = false;
     SelectorProvider m_selectors;
+    AntiCheatProvider m_antiCheats;
 };
 
 } // namespace ssu

@@ -20,6 +20,9 @@ struct LibraryFile {
     QString versionError;
     std::optional<Version> original;
     QString originalSource; // "DLSS Updater backup", "first seen"
+    // An NVIDIA development build (PDB path in a "_develop" folder, spec 05
+    // S4.4), which shows a watermark in game (spec 07 U7).
+    bool developmentBuild = false;
     // Set when this scan found the version lower than last time (L7): the
     // version it went down from.
     std::optional<Version> wentDownFrom;
@@ -33,6 +36,9 @@ struct GameLibraries {
     QList<LibraryFile> files;
     // A library's version went down, or a file SSU installed was replaced (L7).
     bool changedByGameUpdate = false;
+    // Spec 07 U4.1: anti-cheats found by the folder check (findAntiCheatFiles),
+    // filled after the library scan and saved in the last scan.
+    QStringList antiCheatFiles;
     // The game folder scanned (canonical), and the records to save for it:
     // pass both to LibraryRecords::replaceGame.
     QString root;

@@ -27,9 +27,10 @@ public:
 
     // Fetches what the scanned games need, keeping `inUse` (installed or
     // locked versions, spec 06 V10) when pruning, and refreshes the vendor
-    // release lists of the libraries the games have (spec 06 V2). Does
-    // nothing if already running.
-    void start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse = {});
+    // release lists of the libraries the games have (spec 06 V2). DLSS isn't
+    // fetched when `gpus` can't use it (spec 07 U5). Does nothing if already running.
+    void start(const QList<ScannedGame> &games, const QHash<QString, QSet<Version>> &inUse = {},
+               const GpuVendors &gpus = {});
     // The release lists to refresh during the task; none if unset.
     void setVendorVersions(VendorVersions *versions) { m_versions = versions; }
     bool isRunning() const { return m_thread != nullptr; }

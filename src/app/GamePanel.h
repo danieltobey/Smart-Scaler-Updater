@@ -29,6 +29,17 @@ public:
     // The game's version selectors (spec 06 V1), hidden when empty. Rows for
     // the same selectors as shown update in place, keeping a note being typed.
     void setSelectors(const QList<SelectorRow> &rows);
+    // Spec 07 U4: the line above the selectors for a game with anti-cheat,
+    // saying when Upgrade games leaves it on Original; hidden when
+    // `antiCheats` is empty. showGame() hides it.
+    void setAntiCheat(const QStringList &antiCheats, bool leftOnOriginal);
+    QLabel *antiCheatLabel() const { return m_antiCheatText; }
+    // "Not upgraded automatically: Easy Anti-Cheat. Upgrading may stop the
+    // game working online or get the account banned."
+    static QString antiCheatText(const QStringList &antiCheats, bool leftOnOriginal);
+    // The file list's mark for an NVIDIA development build (spec 07 U7), in
+    // the version cell's tooltip.
+    static QString developmentBuildText();
     // The selector widget of `selector` ("DLSS", ...), or null.
     VersionSelector *selector(const QString &selector) const;
     QList<VersionSelector *> selectors() const { return m_selectors; }
@@ -52,6 +63,8 @@ private:
     QLabel *m_title;
     QFormLayout *m_facts;
     QWidget *m_versions;
+    QWidget *m_antiCheat;
+    QLabel *m_antiCheatText;
     QVBoxLayout *m_versionRows;
     QList<VersionSelector *> m_selectors;
     QTreeWidget *m_files;

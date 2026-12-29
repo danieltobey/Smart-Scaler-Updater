@@ -1,9 +1,11 @@
-// The Games table model and proxy (spec 04 items 5-8, verification 1-2).
+// The Games table model and proxy (spec 04 items 5-8, verification 1-2), and
+// the Status column's Upgrade games values (spec 07 U10).
 
 #include "GamesModel.h"
 #include "Scan.h"
 #include "TestSupport.h"
 
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -110,6 +112,54 @@ private Q_SLOTS:
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Update pending"_s);
         model.setGames(games, false);
         QCOMPARE(model.index(1, GamesModel::statusColumn()).data().toString(), u"Version went down"_s);
+    }
+
+    // Spec 07 U10: Upgrade available, Skipped: anti-cheat, Waiting until the
+    // game closes; after what the launcher is doing and what a game update did.
+    void upgradeStatuses()
+    {
+        QList<ScannedGame> games = m_games;
+        GamesModel model;
+        model.setGames(games, true);
+        const QString alpha = games.at(1).game.folder;
+        const QString echo = games.at(2).game.folder;
+        const QString bravo = games.at(3).game.folder;
+        const auto status = [&](int row) { return model.index(row, GamesModel::statusColumn()).data().toString(); };
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setUpgradeStatuses({{alpha, UpgradeStatus::Available}, {echo, UpgradeStatus::SkippedAntiCheat},
+                                  {bravo, UpgradeStatus::None}});
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(status(1), u"Upgrade available"_s);
+        QCOMPARE(status(2), u"Skipped: anti-cheat"_s);
+        QCOMPARE(status(3), QString());
+        QCOMPARE(status(0), u"Versions differ between folders"_s); // Delta: none of its own
+        QCOMPARE(model.upgradeStatus(alpha), UpgradeStatus::Available);
+        model.setUpgradeStatuses({{alpha, UpgradeStatus::Available}, {echo, UpgradeStatus::SkippedAntiCheat}});
+        QCOMPARE(changed.count(), 1); // the same: nothing to redraw
+        model.setUpgradeStatuses({{alpha, UpgradeStatus::SkippedFilesPutBack}}); // spec 06 V8a
+        QCOMPARE(status(1), u"Skipped: launcher puts files back"_s);
+
+        // Kept across a new scan's games, and above the folders' versions.
+        model.setUpgradeStatuses({{games.at(0).game.folder, UpgradeStatus::Waiting}});
+        model.setGames(games, true);
+        QCOMPARE(status(0), u"Waiting until the game closes"_s);
+        QCOMPARE(status(1), QString());
+        model.setUpgradeStatuses({{games.at(0).game.folder, UpgradeStatus::WaitingForUpdate}});
+        QCOMPARE(status(0), u"Waiting until the update has finished"_s);
+
+        // The launcher at work and a version that went down come first.
+        model.setUpgradeStatuses({{alpha, UpgradeStatus::Available}});
+        games[1].game.installState = InstallState::Busy;
+        model.setGames(games, true);
+        QCOMPARE(status(1), u"Installing or updating"_s);
+        games[1].game.installState = InstallState::Installed;
+        games[1].libraries.files[1].wentDownFrom = ver(310, 9, 2, 0);
+        model.setGames(games, true);
+        QCOMPARE(status(1), u"Version went down"_s);
+        games[1].libraries.files[1].wentDownFrom.reset();
+        model.setGames(games, false);
+        QCOMPARE(status(1), u"Upgrade available"_s);
     }
 
     // Spec 06 V1: six library columns, no FSR FG; the FSR cell shows the

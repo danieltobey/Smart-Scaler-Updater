@@ -1,4 +1,5 @@
 #include "ChoiceController.h"
+#include "PortalPaths.h"
 #include "LibraryController.h"
 #include "ChoiceApplier.h"
 #include "LibraryRecords.h"
@@ -47,23 +48,6 @@ const LibraryFile *leadFile(const QList<const LibraryFile *> &files)
 QString rootOf(const ScannedGame &game)
 {
     return game.libraries.root.isEmpty() ? game.game.folder : game.libraries.root;
-}
-
-// Whether Original would change any of the game's files (V11's count): SSU
-// changed one, or DLSS Updater replaced one SSU hasn't kept yet (V6; by
-// version, so counting doesn't read whole files).
-bool anyNotOriginal(const Originals &originals, const ScannedGame &game)
-{
-    const QString root = rootOf(game);
-    const QString key = gameKey(game.game);
-    for (const KeptOriginal &kept : originals.forGame(key)) {
-        if (!kept.installedSha256.isEmpty() || (kept.absent && QFileInfo::exists(root + u'/' + kept.relativePath)))
-            return true;
-    }
-    return std::ranges::any_of(game.libraries.files, [&](const LibraryFile &f) {
-        return f.entry && !f.entry->selector.isEmpty() && f.originalSource == u"DLSS Updater backup"_s && f.original
-               && f.original != f.version && !originals.find(key, f.relativePath);
-    });
 }
 
 } // namespace
@@ -272,7 +256,7 @@ void ChoiceController::setRating(const ScannedGame &game, const QString &selecto
 
 int ChoiceController::gamesToRestore(const QList<ScannedGame> &games) const
 {
-    return int(std::ranges::count_if(games, [this](const ScannedGame &g) { return anyNotOriginal(m_originals, g); }));
+    return int(std::ranges::count_if(games, [this](const ScannedGame &g) { return differsFromOriginals(m_originals, g); }));
 }
 
 void ChoiceController::restoreAll(const QList<ScannedGame> &games, bool hold)
@@ -375,7 +359,20 @@ QString ChoiceController::fetch(const QList<MissingLibrary> &missing, LibrarySto
 ScannedGame ChoiceController::rescan(const ScannedGame &game)
 {
     const QList<ScannedGame> again = scanLibraries({game.game}, Catalogue::builtIn(), m_records);
-    return again.isEmpty() ? game : again.first();
+    if (again.isEmpty())
+        return game;
+    ScannedGame fresh = again.first();
+    fresh.libraries.antiCheatFiles = game.libraries.antiCheatFiles; // a file swap doesn't change them
+    return fresh;
+}
+
+void ChoiceController::withApplier(LibraryRecords *records, const std::function<void(ChoiceApplier &)> &work)
+{
+    LibraryStore store(m_storeRoot);
+    store.load();
+    ChoiceApplier applier(store, m_originals, m_choices, records);
+    applier.setVendorVersions(&m_versions);
+    work(applier);
 }
 
 void ChoiceController::runJob(const Job &job)
@@ -390,7 +387,7 @@ void ChoiceController::runJob(const Job &job)
         Q_EMIT progress(u"Restoring original upscaler versions…"_s);
         QList<ScannedGame> changed;
         for (const ScannedGame &g : job.games) {
-            if (anyNotOriginal(m_originals, g))
+            if (differsFromOriginals(m_originals, g))
                 changed.append(g);
         }
         applier.restoreAllOriginals(job.games);
@@ -533,6 +530,44 @@ void ChoiceController::afterScan(QList<ScannedGame> &games, LibraryRecords &reco
         if (!again.isEmpty())
             games[i] = again.first();
     }
+}
+
+void ChoiceController::translatePortalPaths(const std::function<QString(const QString &)> &toHost)
+{
+    const QString prefix = u"folder:"_s;
+    QStringList keys = m_choices.gameKeys() + m_originals.games();
+    {
+        QMutexLocker lock(&m_mutex);
+        keys += m_folders.keys();
+    }
+    keys.removeDuplicates();
+    bool foldersChanged = false;
+    for (const QString &key : std::as_const(keys)) {
+        if (!key.startsWith(prefix) || !isPortalPath(key.mid(prefix.size())))
+            continue;
+        const QString to = prefix + toHost(key.mid(prefix.size()));
+        if (to == key)
+            continue;
+        m_choices.renameGame(key, to);
+        m_originals.renameGame(key, to);
+        QMutexLocker lock(&m_mutex);
+        if (m_folders.contains(key) && !m_folders.contains(to))
+            m_folders.insert(to, m_folders.take(key));
+        foldersChanged = true;
+        qCInfo(lcApp).noquote() << u"Moved the saved data of %1 to %2"_s.arg(key.mid(prefix.size()), to.mid(prefix.size()));
+    }
+    {
+        QMutexLocker lock(&m_mutex);
+        for (auto it = m_folders.begin(); it != m_folders.end(); ++it) {
+            if (!isPortalPath(it.value()))
+                continue;
+            const QString host = toHost(it.value());
+            foldersChanged = foldersChanged || host != it.value();
+            it.value() = host;
+        }
+    }
+    if (foldersChanged)
+        saveFolders();
 }
 
 void ChoiceController::rememberFolder(const Game &game)
